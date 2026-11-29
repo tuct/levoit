@@ -1,0 +1,61 @@
+# Levoit Sprout - replacement Seeed XIAO ESP32-S3, wired to the pads the
+# original ESP32 uses (see "4. Add your own ESP32" in README.md).
+#
+# Untested on hardware: the pads and the original's GPIOs are from the photos
+# and the logic-analyzer capture; the XIAO pins below are a choice.
+#
+#   Signal          original ESP32   XIAO ESP32-S3
+#   MCU TX -> ESP   GPIO23           D4  (GPIO5)
+#   ESP TX -> MCU   GPIO22           D5  (GPIO6)
+#   I2S BCLK        GPIO5            D8  (GPIO7)
+#   I2S LRCLK       GPIO18           D9  (GPIO8)
+#   I2S SD          GPIO17           D10 (GPIO9)
+#   Amp ENABLE      GPIO19           D0  (GPIO1)
+#
+# Keeps the 4 MB partition layout of the original (partitions_4mb.csv), so the
+# assets partition stays at 0x290000 where build_assets.py puts it.
+
+substitutions:
+  device_name: levoit-sprout-s3
+  wifi_ap_ssid: "Levoit-Sprout"
+  rx_pin: GPIO5   # XIAO ESP32-S3 pad D4
+  tx_pin: GPIO6   # XIAO ESP32-S3 pad D5
+
+esphome:
+  name: ${device_name}
+  platformio_options:
+    extra_scripts:
+      - pre:../../../build_assets.py
+    board_build.cmake_extra_components:
+      - ../../../../components/levoit_audio
+
+esp32:
+  board: seeed_xiao_esp32s3
+  flash_size: 8MB
+  partitions: partitions_4mb.csv
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: ../../components
+    components: [levoit_audio]
+
+levoit_audio:
+  bclk_pin: 7        # D8
+  lrclk_pin: 8       # D9
+  dout_pin: 9        # D10
+  amp_enable_pin: 1  # D0
+
+select:
+  # Audio files must be present in data/ — see data/README.md
+  - platform: levoit_audio
+    name: "White Noise Sound"
+    sounds:
+      - "Summer Rain"         # ./data/100001.mp3
+      - "Gentle Stream"       # ./data/100002.mp3
+
+packages:
+  common: !include common.yaml
+  source: !include ../packages/source_git.yaml

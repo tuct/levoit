@@ -135,7 +135,7 @@
       "spec": "6 L",
       "summary": "Warm and cool mist, one EU unit on MCU 1.0.56",
       "open": "easy",
-      "routes": ["flash"]
+      "routes": ["flash", "add_esp"]
     },
     {
       "id": "levoit-dual200s",
