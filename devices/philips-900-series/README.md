@@ -313,7 +313,7 @@ if it resists, back off and re-check the wide slat rather than pushing.
 
 ## Other routes
 
-Until that works, an AC0950/AC0951 on stock firmware can already be run
+Without opening the case, an AC0950/AC0951 on stock firmware can be run
 cloud-free over local CoAP — see
 [Cloud-free without ESPHome](../../docs/philips-coap.md)
 in the docs.
@@ -331,6 +331,8 @@ of captures are in [PROTOCOL.md](./PROTOCOL.md).
 | [`philips-900-uart-sniffer.yaml`](./philips-900-uart-sniffer.yaml) | ✅ usable | Passive both-direction UART capture, with the stock module left running: for re-checking the pads on another board revision and capturing unmapped datapoints. Not a purifier config; use the board configs below |
 | [`common.yaml`](./common.yaml) | ✅ | Shared entity config |
 | [`philips-ac0950.yaml`](./philips-ac0950.yaml) | ⚠️ untested | AC0950 board config — same protocol assumed, never verified |
+| [`philips-ac0950-s3.yaml`](./philips-ac0950-s3.yaml) | ⚠️ untested | AC0950 on a Seeed XIAO ESP32-S3 — same pads (D7 / D10) as the C3 config |
+| [`philips-ac0950-builder.yaml`](./philips-ac0950-builder.yaml), [`philips-ac0950-builder-s3.yaml`](./philips-ac0950-builder-s3.yaml) | ⚠️ untested | The two AC0950 configs with everything inlined, for the Device Builder / web builder; generated, do not edit |
 | [`philips-ac0951-c3_dev.yaml`](./philips-ac0951-c3_dev.yaml) | ✅ working | AC0951 board config; adds PM2.5, allergen index and the standby-sensor switch |
 | [`secrets-example.yaml`](./secrets-example.yaml) | ✅ | Template — copy to `secrets.yaml` |
 | [`captures/`](./captures) | — | UART captures — see [Captures](./PROTOCOL.md#captures) |
