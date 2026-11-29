@@ -55,4 +55,6 @@ levoit_audio_sound_name(size_t index); // const char*
 - Playback runs on a background FreeRTOS task (8 KB stack, priority 5) — ESPHome main loop is not blocked.
 - Mono output: stereo sources are mixed down before writing to I2S.
 - `levoit_audio_play()` while playing stops the current track first, then starts the new one.
-- The SPIFFS image is built by `build_assets.py` using `spiffsgen.py` (bundled with ESP-IDF — no extra pip install).
+- The SPIFFS image is built with ESP-IDF's `spiffsgen.py` (no extra pip install): by `build_assets.py` under PlatformIO (ESPHome before 2026.11),
+  and by ESP-IDF itself under the native toolchain (2026.11 and later), as `assets.bin` in the build folder. Both take the MP3s from the device's `data/` that fit the `assets` partition.
+- The component adds the `esp_driver_i2s` and `spiffs` IDF components and the `vendor/` include path itself.
