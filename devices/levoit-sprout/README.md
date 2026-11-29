@@ -160,7 +160,7 @@ Two partition tables are provided — choose based on your flash size:
 | `partitions_4mb.csv` | 4 MB | 2 × 1.25 MB | ~1.44 MB at `0x290000` |
 | `partitions_custom.csv` | 8 MB | 2 × 1.5 MB | 2 MB at `0x320000` |
 
-`levoit-sprout.yaml` defaults to `partitions_4mb.csv` + `flash_size: 4MB`. To use the 8 MB table, change both values in the yaml and update the offsets in `build_assets.py`:
+`levoit-sprout.yaml` defaults to `partitions_4mb.csv` + `flash_size: 4MB`. To use the 8 MB table, change both values in the yaml and update the offsets in `build_assets.py` (PlatformIO builds, before ESPHome 2026.11; the native build reads the size from the csv) and `SPIFFS_OFFSET` in `flash_assets.py`:
 
 ```yaml
 esp32:
@@ -218,8 +218,14 @@ python extract_assets.py firmware-backup.bin
 
 The SPIFFS image is built automatically during `esphome compile` and placed at:
 ```
-.esphome/build/levoit-sprout/.pioenvs/levoit-sprout/assets_spiffs.bin
+.esphome/build/levoit-sprout/build/assets.bin                         # ESPHome 2026.11 and later
+.esphome/build/levoit-sprout/.pioenvs/levoit-sprout/assets_spiffs.bin # earlier (PlatformIO)
 ```
+
+From ESPHome 2026.11 the build uses the native ESP-IDF toolchain, which does
+not run `build_assets.py`; `levoit_audio` then has ESP-IDF build the image from
+the MP3s in `data/` that fit the `assets` partition of the partitions csv, and
+warns about each one it leaves out.
 
 **OTA does not flash the assets partition** — it only transfers the firmware binary. A **full wired USB flash is required the first time** to write the new partition table (which adds the `assets` entry) together with the firmware and SPIFFS image. After that, firmware updates can be done via OTA, and audio-only updates via the assets-only mode.
 
@@ -238,10 +244,11 @@ python flash_assets.py full COM3
 
 If no mode is given the script will ask interactively.
 
-Or manually with esptool (assets only):
+Or manually with esptool (assets only, ESPHome 2026.11 path; for the earlier
+one see above):
 ```bash
 python -m esptool --chip esp32 --port COMx --baud 460800 write_flash \
-  0x290000 .esphome/build/levoit-sprout/.pioenvs/levoit-sprout/assets_spiffs.bin
+  0x290000 .esphome/build/levoit-sprout/build/assets.bin
 ```
 
 ### Flash

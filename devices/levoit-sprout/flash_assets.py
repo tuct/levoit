@@ -15,12 +15,24 @@ import subprocess
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).parent
-BUILD_DIR  = SCRIPT_DIR / ".esphome/build/levoit-sprout/.pioenvs/levoit-sprout"
+PROJECT_DIR = SCRIPT_DIR / ".esphome/build/levoit-sprout"
+
+# ESPHome 2026.11 builds with the native ESP-IDF toolchain into build/, where
+# ESP-IDF writes the sound image as assets.bin. Before that, PlatformIO built
+# into .pioenvs/ and build_assets.py wrote assets_spiffs.bin.
+NATIVE_DIR = PROJECT_DIR / "build"
+if (NATIVE_DIR / "firmware.factory.bin").exists():
+    BUILD_DIR      = NATIVE_DIR
+    PARTITIONS_BIN = BUILD_DIR / "partition_table" / "partition-table.bin"
+    FIRMWARE_BIN   = BUILD_DIR / "levoit-sprout.bin"
+    SPIFFS_IMAGE   = BUILD_DIR / "assets.bin"
+else:
+    BUILD_DIR      = PROJECT_DIR / ".pioenvs/levoit-sprout"
+    PARTITIONS_BIN = BUILD_DIR / "partitions.bin"
+    FIRMWARE_BIN   = BUILD_DIR / "firmware.bin"
+    SPIFFS_IMAGE   = BUILD_DIR / "assets_spiffs.bin"
 
 FACTORY_IMAGE   = BUILD_DIR / "firmware.factory.bin"   # merged: bootloader+pt+app
-PARTITIONS_BIN  = BUILD_DIR / "partitions.bin"
-FIRMWARE_BIN    = BUILD_DIR / "firmware.bin"
-SPIFFS_IMAGE    = BUILD_DIR / "assets_spiffs.bin"
 
 FACTORY_OFFSET   = "0x0"
 PARTITIONS_OFFSET = "0x8000"
