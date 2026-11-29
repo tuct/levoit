@@ -24,6 +24,7 @@
 
 #include "../../components/levoit/levoit_device.h"
 #include "../../components/levoit/levoit_message.h"
+#include "../../components/levoit/superior_commands.h"
 
 using namespace levoit;
 
@@ -1095,11 +1096,185 @@ static void test_superior_humidity_selects_timer() {
   sent({2, 0x19, 0x50, 0, 1, 4, 0x20, 0x1C, 0, 0});
 }
 
+// Status and panel-timer reports from
+// devices/levoit-superior-6000s/uart/protocol_sheet_1.0.5.txt (MCU 1.0.5,
+// Jyers' unit, issue #10). Comments name the file's sections.
+static void test_superior_sheet_status() {
+  Rig rig("SUPERIOR6000S");
+  auto near = [](float a, float b) { return a > b - 0.01f && a < b + 0.01f; };
+  uint32_t idx = 9;
+  // s01-fan-level-5: Manual 5, everything at rest
+  rig.feed(hex("A5 22 C5 5A 00 9E 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 37 09 01 34 0A 01 13 0B 01 01 0C 01 05 11 01 00 13 01 02 14 05 06 07 00 02 02 15 01 05 16 01 78 17 01 63 18 01 00 1E 02 C7 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 1000);
+  CHECK(rig.host.texts[TextSensorType::MCU_VERSION] == "1.0.5");
+  CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 5 && rig.host.fan_mode == 0);
+  CHECK(rig.host.sensors[SensorType::HUMIDITY] == 52);
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 55);
+  CHECK(near(rig.host.sensors[SensorType::TEMPERATURE], 19.9f));
+  CHECK(rig.host.sensors[SensorType::FILTER_LIFE_MCU] == 99);
+  CHECK(rig.host.switches[SwitchType::DISPLAY] == true);
+  CHECK(rig.host.switches[SwitchType::CHILD_LOCK] == false);
+  CHECK(rig.host.binaries[BinarySensorType::COVER_OPEN] == false);
+  CHECK(rig.host.binaries[BinarySensorType::WATER_TANK_EMPTY] == false);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == true);
+  CHECK(rig.host.binaries[BinarySensorType::DRY_ACTIVE] == false);
+  CHECK(rig.host.switches[SwitchType::AUTO_DRY_POWER_OFF] == false);
+  CHECK(rig.device.get_dry_remaining() == 1798);
+  CHECK(rig.device.state().get_select(SelectType::AUTO_PROFILE, idx) && idx == 1);
+  CHECK(rig.device.state().get_select(SelectType::HUMIDITY_SUBTYPE, idx) && idx == 0);
+  // s03-temp-reads-68-0f-17-8c: tag 1E is tenths of a degree
+  rig.feed(hex("A5 22 A1 5A 00 D5 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 37 09 01 40 0A 01 11 0B 01 01 0C 01 01 11 01 00 13 01 02 14 05 06 07 00 02 02 15 01 01 16 01 78 17 01 63 18 01 00 1E 02 B2 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 2000);
+  CHECK(near(rig.host.sensors[SensorType::TEMPERATURE], 17.8f));
+  CHECK(rig.host.sensors[SensorType::HUMIDITY] == 64);
+  CHECK(rig.host.fan_speed == 1);
+  // s11-auto-mode-home: tag 13 is 1 for Home
+  rig.feed(hex("A5 22 ED 5A 00 7F 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 3C 09 01 37 0A 01 12 0B 01 04 0C 01 05 11 01 00 13 01 01 14 05 06 07 00 02 02 15 01 01 16 01 78 17 01 63 18 01 00 1E 02 B9 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 3000);
+  CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 5 && rig.host.fan_mode == 2);
+  CHECK(rig.device.state().get_select(SelectType::AUTO_PROFILE, idx) && idx == 0);
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 60);
+  // s12-auto-mode-away: Away, idle: running speed 0, not humidifying
+  rig.feed(hex("A5 22 FF 5A 00 6F 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 00 08 01 37 09 01 37 0A 01 13 0B 01 04 0C 01 00 11 01 00 13 01 02 14 05 06 07 00 02 02 15 01 01 16 01 78 17 01 63 18 01 00 1E 02 C0 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 4000);
+  CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 0 && rig.host.fan_mode == 2);
+  CHECK(rig.device.state().get_select(SelectType::AUTO_PROFILE, idx) && idx == 1);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
+  // s13-filter-life-99: Sleep; display setting on, screen dark (tag 05 01 00)
+  rig.feed(hex("A5 22 57 5A 00 1C 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 01 00 06 01 01 07 01 01 08 01 37 09 01 3B 0A 01 12 0B 01 02 0C 01 01 11 01 00 13 01 02 14 05 06 07 00 02 02 15 01 01 16 01 78 17 01 63 18 01 00 1E 02 B9 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 5000);
+  CHECK(rig.host.fan_mode == 1);
+  CHECK(rig.host.switches[SwitchType::DISPLAY] == true);
+  // s14-filter-life-100
+  rig.feed(hex("A5 22 5D 5A 00 15 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 01 00 06 01 01 07 01 01 08 01 37 09 01 3B 0A 01 12 0B 01 02 0C 01 01 11 01 00 13 01 02 14 05 06 07 00 02 02 15 01 01 16 01 78 17 01 64 18 01 00 1E 02 B9 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 6000);
+  CHECK(rig.host.sensors[SensorType::FILTER_LIFE_MCU] == 100);
+  // s16-dry-mode-high: tag 14 FB 06 00 01 02 = 1,787 s, active, High
+  rig.feed(hex("A5 22 82 5A 00 00 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 00 08 01 37 09 01 39 0A 01 12 0B 01 02 0C 01 00 11 01 00 13 01 02 14 05 FB 06 00 01 02 15 01 01 16 01 78 17 01 64 18 01 00 1E 02 B9 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 7000);
+  CHECK(rig.host.fan_power == 1 && rig.host.fan_mode == 6);
+  CHECK(rig.host.binaries[BinarySensorType::DRY_ACTIVE] == true);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
+  CHECK(rig.device.get_dry_remaining() == 1787);
+  CHECK(rig.device.get_dry_level_preference() == 1);
+  // s17-dry-mode-low: 1F 1C 00 01 01 = 7,199 s, active, Low
+  rig.feed(hex("A5 22 87 5A 00 C4 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 00 08 01 37 09 01 37 0A 01 12 0B 01 02 0C 01 00 11 01 00 13 01 02 14 05 1F 1C 00 01 01 15 01 01 16 01 78 17 01 64 18 01 00 1E 02 B9 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 8000);
+  CHECK(rig.host.fan_mode == 6);
+  CHECK(rig.device.get_dry_remaining() == 7199);
+  CHECK(rig.device.get_dry_level_preference() == 0);
+  // s24-display-off: setting off (tag 05 00 00); drying stopped, Low kept
+  rig.feed(hex("A5 22 78 5A 00 98 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 00 00 06 01 01 07 01 01 08 01 37 09 01 3E 0A 01 11 0B 01 01 0C 01 01 11 01 00 13 01 02 14 05 60 17 00 02 01 15 01 01 16 01 78 17 01 64 18 01 00 1E 02 B2 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 9000);
+  CHECK(rig.host.switches[SwitchType::DISPLAY] == false);
+  CHECK(rig.host.fan_mode == 0);
+  CHECK(rig.host.binaries[BinarySensorType::DRY_ACTIVE] == false);
+  CHECK(rig.device.get_dry_level_preference() == 0);
+  // s26-display-lock-enabled
+  rig.feed(hex("A5 22 61 5A 00 BA 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 00 00 06 01 01 07 01 01 08 01 37 09 01 40 0A 01 10 0B 01 01 0C 01 01 11 01 00 13 01 02 14 05 60 17 00 02 01 15 01 01 16 01 78 17 01 64 18 01 01 1E 02 A5 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 10000);
+  CHECK(rig.host.switches[SwitchType::CHILD_LOCK] == true);
+  // s27-humidity-mode-smart, s28-humidity-mode-fan: tag 21 is 1 / 2
+  rig.feed(hex("A5 22 98 5A 00 81 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 00 08 01 32 09 01 3E 0A 01 11 0B 01 03 0C 01 00 11 01 00 13 01 02 14 05 60 17 00 02 01 15 01 01 16 01 78 17 01 64 18 01 00 1E 02 AC 00 1F 01 00 20 01 00 21 01 01 27 04 00 00 00 00"), 11000);
+  CHECK(rig.host.fan_mode == 3);
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 50);
+  CHECK(rig.device.state().get_select(SelectType::HUMIDITY_SUBTYPE, idx) && idx == 0);
+  rig.feed(hex("A5 22 9D 5A 00 76 02 30 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 00 08 01 32 09 01 3E 0A 01 11 0B 01 03 0C 01 05 11 01 00 13 01 02 14 05 60 17 00 02 01 15 01 01 16 01 78 17 01 64 18 01 00 1E 02 AC 00 1F 01 00 20 01 00 21 01 02 27 04 00 00 00 00"), 12000);
+  CHECK(rig.host.fan_mode == 3 && rig.host.fan_speed == 5);
+  CHECK(rig.device.state().get_select(SelectType::HUMIDITY_SUBTYPE, idx) && idx == 1);
+  // s33-powered-off, s34-water-tank-empty, s35-cover-lifted
+  rig.feed(hex("A5 22 91 5A 00 9E 02 30 55 00 00 01 01 01 03 05 00 01 02 01 00 03 01 00 04 01 00 05 02 01 00 06 01 01 07 01 00 08 01 32 09 01 36 0A 01 15 0B 01 03 0C 01 00 11 01 00 13 01 02 14 05 20 1C 00 02 02 15 01 01 16 01 78 17 01 64 18 01 00 1E 02 D5 00 1F 01 00 20 01 00 21 01 02 27 04 00 00 00 00"), 13000);
+  CHECK(rig.host.fan_power == 0);
+  CHECK(rig.host.binaries[BinarySensorType::WATER_TANK_EMPTY] == false);
+  rig.feed(hex("A5 22 D5 5A 00 59 02 30 55 00 00 01 01 01 03 05 00 01 02 01 00 03 01 00 04 01 01 05 02 01 00 06 01 01 07 01 00 08 01 32 09 01 36 0A 01 15 0B 01 03 0C 01 00 11 01 00 13 01 02 14 05 20 1C 00 02 02 15 01 01 16 01 78 17 01 64 18 01 00 1E 02 D5 00 1F 01 00 20 01 00 21 01 02 27 04 00 00 00 00"), 14000);
+  CHECK(rig.host.binaries[BinarySensorType::WATER_TANK_EMPTY] == true);
+  CHECK(rig.host.binaries[BinarySensorType::COVER_OPEN] == false);
+  rig.feed(hex("A5 22 E2 5A 00 4C 02 30 55 00 00 01 01 01 03 05 00 01 02 01 00 03 01 01 04 01 01 05 02 01 00 06 01 01 07 01 00 08 01 32 09 01 35 0A 01 15 0B 01 03 0C 01 00 11 01 00 13 01 02 14 05 20 1C 00 02 02 15 01 01 16 01 78 17 01 64 18 01 00 1E 02 D5 00 1F 01 00 20 01 00 21 01 02 27 04 00 00 00 00"), 15000);
+  CHECK(rig.host.binaries[BinarySensorType::COVER_OPEN] == true);
+  CHECK(rig.host.binaries[BinarySensorType::WATER_TANK_EMPTY] == true);
+
+  // c29-panel-timer-5h, c30-panel-timer-7h, c28-panel-timer-stop (02 1B 50):
+  // tag 01 total and tag 02 remaining, seconds LE; each one is acknowledged.
+  const size_t acks = rig.platform.acks();
+  rig.feed(hex("A5 22 13 10 00 71 02 1B 50 00 01 04 50 46 00 00 02 04 50 46 00 00"), 16000);
+  CHECK(near(rig.host.numbers[NumberType::TIMER], 5.0f));
+  CHECK(near(rig.host.sensors[SensorType::TIMER_CURRENT], 5.0f));
+  rig.feed(hex("A5 22 2E 10 00 DE 02 1B 50 00 01 04 70 62 00 00 02 04 70 62 00 00"), 17000);
+  CHECK(near(rig.host.numbers[NumberType::TIMER], 7.0f));
+  CHECK(near(rig.host.sensors[SensorType::TIMER_CURRENT], 7.0f));
+  rig.feed(hex("A5 22 F7 10 00 B9 02 1B 50 00 01 04 00 00 00 00 02 04 00 00 00 00"), 18000);
+  CHECK(rig.host.numbers[NumberType::TIMER] == 0);
+  CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 0);
+  CHECK(rig.platform.acks() == acks + 3);
+  const Bytes *ack = rig.platform.last_with(0x1B, 0x50);
+  CHECK(ack && ack->size() == 10 && (*ack)[1] == 0x12 && (*ack)[6] == 0x02);
+}
+
+// Stock-app commands from protocol_sheet_1.0.5.txt, byte for byte: at the
+// sheet's sequence the builder gives the sheet's frame, checksum included.
+static void test_superior_sheet_commands() {
+  Rig rig("SUPERIOR6000S");
+  const struct
+  {
+    CommandType cmd;
+    const char *frame;
+  } fixed[] = {
+      {CommandType::setFanModeAuto, "A5 22 41 07 00 61 02 32 55 00 01 01 04"}, // c00
+      {CommandType::setAutoProfileHome, "A5 22 42 07 00 5E 02 37 55 00 01 01 01"}, // c00
+      {CommandType::setFanModeAuto, "A5 22 43 07 00 5F 02 32 55 00 01 01 04"}, // c01
+      {CommandType::setAutoProfileAway, "A5 22 44 07 00 5B 02 37 55 00 01 01 02"}, // c01
+      {CommandType::setFanModeSleep, "A5 22 45 07 00 5F 02 32 55 00 01 01 02"}, // c02
+      {CommandType::setDryLevelLow, "A5 22 4D 07 00 43 02 46 55 00 02 01 01"}, // c03
+      {CommandType::setDryLevelHigh, "A5 22 50 07 00 3F 02 46 55 00 02 01 02"}, // c04
+      {CommandType::setFanModeHumidity, "A5 22 67 07 00 3C 02 32 55 00 01 01 03"}, // c05
+      {CommandType::setHumiditySubtypeSmart, "A5 22 68 07 00 37 02 37 55 00 02 01 01"}, // c05
+      {CommandType::setFanModeHumidity, "A5 22 65 07 00 3E 02 32 55 00 01 01 03"}, // c06
+      {CommandType::setHumiditySubtypeFan, "A5 22 66 07 00 38 02 37 55 00 02 01 02"}, // c06
+      {CommandType::setFanModeManual, "A5 22 75 07 00 30 02 32 55 00 01 01 01"}, // c09
+      {CommandType::setDeviceFanLvl1, "A5 22 76 07 00 2E 02 33 55 00 01 01 01"}, // c10
+      {CommandType::setDeviceFanLvl2, "A5 22 77 07 00 2C 02 33 55 00 01 01 02"}, // c11
+      {CommandType::setDeviceFanLvl5, "A5 22 78 07 00 28 02 33 55 00 01 01 05"}, // c12
+      {CommandType::setDisplayOff, "A5 22 7A 07 00 54 02 0F 50 00 01 01 00"}, // c13
+      {CommandType::setDisplayOn, "A5 22 7B 07 00 52 02 0F 50 00 01 01 01"}, // c14
+      {CommandType::setDisplayLockOff, "A5 22 7E 07 00 1E 02 40 51 00 01 01 00"}, // c15
+      {CommandType::setDisplayLockOn, "A5 22 7D 07 00 1E 02 40 51 00 01 01 01"}, // c16
+      {CommandType::setAutoDryPowerOffOn, "A5 22 81 07 00 10 02 46 55 00 01 01 01"}, // c17
+      {CommandType::setAutoDryPowerOffOff, "A5 22 82 07 00 10 02 46 55 00 01 01 00"}, // c18
+      {CommandType::setAutoDryWaterEmptyOn, "A5 22 83 07 00 0C 02 46 55 00 03 01 01"}, // c19
+      {CommandType::setAutoDryWaterEmptyOff, "A5 22 84 07 00 0C 02 46 55 00 03 01 00"}, // c20
+      {CommandType::resetFilter, "A5 22 9C 04 00 FD 02 44 55 00"}, // c21
+      {CommandType::setDeviceON, "A5 22 AD 07 00 2F 02 00 50 00 01 01 01"}, // c22
+      {CommandType::setDeviceOFF, "A5 22 AE 07 00 2F 02 00 50 00 01 01 00"}, // c23
+  };
+  for (const auto &row : fixed)
+  {
+    const Bytes want = hex(row.frame);
+    messageUpCounter = want[2];
+    CHECK(build_superior_command(&rig.device, row.cmd) == want);
+  }
+  // The target and the timer come from the number entities, in % and hours.
+  const struct
+  {
+    NumberType type;
+    float value;
+    const char *frame;
+  } numbers[] = {
+      {NumberType::HUMIDITY_TARGET, 45, "A5 22 57 07 00 1E 02 36 55 00 01 01 2D"}, // c07
+      {NumberType::HUMIDITY_TARGET, 55, "A5 22 58 07 00 13 02 36 55 00 01 01 37"}, // c08
+      {NumberType::TIMER, 1.0f, "A5 22 B8 0A 00 E8 02 19 50 00 01 04 10 0E 00 00"}, // c24
+      {NumberType::TIMER, 1.75f, "A5 22 C8 0A 00 42 02 19 50 00 01 04 9C 18 00 00"}, // c25
+      {NumberType::TIMER, 2.5f, "A5 22 CB 0A 00 A8 02 19 50 00 01 04 28 23 00 00"}, // c26
+      {NumberType::TIMER, 0.0f, "A5 22 BA 0A 00 04 02 19 50 00 01 04 00 00 00 00"}, // c27
+  };
+  for (const auto &row : numbers)
+  {
+    const Bytes want = hex(row.frame);
+    messageUpCounter = want[2];
+    rig.platform.tx.clear();
+    rig.device.on_number_command(row.type, row.value);
+    CHECK(rig.platform.tx.size() == 1);
+    if (!rig.platform.tx.empty())
+      CHECK(rig.platform.tx.front() == want);
+  }
+}
+
 int main() {
   test_superior_capture();
   test_superior_dry_controls_capture();
   test_superior_power_and_commands();
   test_superior_humidity_selects_timer();
+  test_superior_sheet_status();
+  test_superior_sheet_commands();
   test_core300s_capture();
   test_command();
   test_dedup();

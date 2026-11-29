@@ -56,3 +56,35 @@ Changing only ACK protocol `01` to `02` gives 15 status pushes with
 recorded window. Power on/off, High Dry countdown and return to Manual/off
 were checked through MCU reports. No sequence-counter or reserved-byte
 change was needed: ACKs still use the ESP counter and byte 4 = FF.
+
+## MCU 1.0.5 protocol sheet
+
+[protocol_sheet_1.0.5.txt](protocol_sheet_1.0.5.txt) is Jyers' spreadsheet
+from [#10](https://github.com/tuct/levoit/issues/10#issuecomment-4043424907)
+([xlsx](https://github.com/user-attachments/files/25954385/Levoit.6000s.UART.Protocol.1.xlsx)),
+March 2026: a second ESP32 in the unit listened to the stock ESP32-C3 and the
+MCU, which reports **1.0.5** in tag 01. Commands came from the stock VeSync
+app and the panel, so this is the only stock-firmware traffic in this folder.
+Each line names the sheet cell it came from; the bytes are unchanged, and all
+108 frames pass the length and checksum checks. The sheet has no times, and
+its rows are not one session.
+
+| Sections | What to check |
+|---|---|
+| c00–c27 | Every app command with the MCU's ACK. Auto sends `02 32 55 / 01 01 04`, then `02 37 55 / 01 01 <1 Home, 2 Away>`; Humidity sends mode 3, then `02 37 55 / 02 01 <1 Smart, 2 Fan>`. Timer is `02 19 50 / 01 04 <seconds LE32>`, 0 stops it |
+| c28–c30 | Panel timer: the MCU sends `02 1B 50` with tag 01 (total) and tag 02 (remaining), seconds LE32. The stock ESP ACKs with the MCU's sequence and byte 4 = 00 |
+| s00–s02 | Manual 1, 5, 9: tags 0C (running) and 15 (manual setting) follow |
+| s03–s08 | Tag 1E is tenths of a degree (`B2 00` = 17.8 °C); 09 humidity, 08 target |
+| s10–s12 | Auto: tag 13 is 2 for Away (target 55) and 1 for Home (target 60). In s12 the running speed and tag 07 drop to 0 |
+| s13–s15 | Sleep (mode 2); filter tag 17 goes 99 → 100. Tag 05 `01 00`: display setting on, screen dark |
+| s16–s22 | Drying: tag 14 = seconds LE16, byte 2, active (1) / inactive (2), level (1 Low, 2 High); High starts at about 1,800 s and Low at 7,199 s |
+| s24–s26 | Display off (tag 05 `00 00`), lock on (tag 18) |
+| s27–s31 | Humidity mode: tag 21 Smart (1) / Fan (2) |
+| s32 | After a full cycle tag 14 reads `20 1C 00 02 02`: 7,200 s, inactive, High |
+| s33–s35 | Off (tag 02 = 0, tag 00 stays 1), tank empty (04), cover lifted (03) |
+| s36–s37 | Timer running: no status tag changes with it |
+
+Compared with MCU 1.0.9 above: the status length is `5A` instead of `5D` (no
+tag 2C). Tag 14 byte 2 is 0 in every 1.0.5 frame, and no status follows the
+auto-dry commands c17–c20. Tags 06, 11, 16, 1F, 20 and 27 never change here.
+s15 repeats s14 byte for byte, as in the sheet.
