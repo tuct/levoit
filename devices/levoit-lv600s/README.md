@@ -5,7 +5,8 @@
 Local ESPHome support for the ultrasonic warm/cool-mist LV600S, tested on one
 EU `LUH-A602S-WEUR` with the original ESP32-SOLO-1C and MCU 1.0.56. See
 [Verification](#verification) for what was checked on that unit.
-Flashing the original ESP32 is the route documented for this model. The steps
+Flashing the original ESP32 is the route tested on this model; adding your
+own ESP32 has configs and wiring but has not been run on hardware yet. The steps
 shared by all devices are in the [install guide](../../docs/installing.md);
 this page has what is particular to the LV600S.
 
@@ -90,6 +91,7 @@ local checkout. [Step by step](../../docs/installing.md#manually).
 |------|-----|
 | [`levoit-lv600s-shared_dev.yaml`](levoit-lv600s-shared_dev.yaml) | `levoit:` with `model: LV600S`, the shared model; includes `network.yaml` and `common-shared.yaml` |
 | [`levoit-lv600s_dev.yaml`](levoit-lv600s_dev.yaml) | The standalone `lv600s_humidifier` component; includes `common.yaml` |
+| [`levoit-lv600s-shared-c3_dev.yaml`](levoit-lv600s-shared-c3_dev.yaml), [`levoit-lv600s-shared-s3_dev.yaml`](levoit-lv600s-shared-s3_dev.yaml) | The shared model on an [added](#4-add-your-own-esp32-recommended) Seeed XIAO ESP32-C3 / ESP32-S3; untested on hardware |
 | `lv600s-controls.yaml` | The controls, included by `common-shared.yaml` and `common.yaml` |
 | `network.yaml` | Logger, API, OTA and Wi-Fi, included by both |
 | `secrets-example.yaml` | Copy to `secrets.yaml` and fill in |
@@ -146,8 +148,31 @@ Recover over UART0 if the network paths are unavailable.
 
 ## 4. Add your own ESP32 (recommended)
 
-Not documented for this model yet. The MCU link is in [Quick Facts](#quick-facts);
-the generic steps are in the [install guide](../../docs/installing.md#4-add-your-own-esp32).
+Configs: [`levoit-lv600s-shared-c3_dev.yaml`](levoit-lv600s-shared-c3_dev.yaml)
+(Seeed XIAO ESP32-C3) and
+[`levoit-lv600s-shared-s3_dev.yaml`](levoit-lv600s-shared-s3_dev.yaml) (Seeed
+XIAO ESP32-S3), both with the shared model. **Untested on hardware**: the
+original ESP32's pins and the 5 V input are from
+[HARDWARE.md](HARDWARE.md#disassembly), the XIAO pins are a choice made in the
+configs. Flash it [over USB first](../../docs/installing.md#flash-it-first).
+
+| Signal | Original ESP32-SOLO-1C | XIAO ESP32-C3 | XIAO ESP32-S3 |
+|--------|------------------------|---------------|---------------|
+| MCU TX → ESP RX | GPIO16 | D3 (GPIO5) | D4 (GPIO5) |
+| ESP TX → MCU RX | GPIO17 | D4 (GPIO6) | D5 (GPIO6) |
+| +5 V, GND | — | 5V, GND | 5V, GND |
+| Park the original | `EN` → GND | — | — |
+
+- Take the MCU link at the original module's GPIO16 and GPIO17 pins: they are
+  what the stock firmware uses (9600 8N1). Find them by continuity, with all
+  power off, as for the [serial wires](HARDWARE.md#disassembly).
+- Power: the `+5V` and `GND` contacts on CN1, outlined in green in
+  [Figure 3](HARDWARE.md#figure-3--esp32-programming-wires-and-5-v-input), are
+  the verified 5 V input on this board. The connector's `RX` and `TX` pins are
+  not traced; leave them alone.
+- Park the original by pulling its `EN` to GND.
+
+The generic steps are in the [install guide](../../docs/installing.md#4-add-your-own-esp32).
 
 ## 5. Assembly
 

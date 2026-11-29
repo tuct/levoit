@@ -9,8 +9,9 @@ Air purifier with 4 fan speeds. Unlike other Levoit models, the Sprout has two u
 
 Uses the Vital flat-TLV protocol (`CMD=02 00 55`) as a base, with Sprout-specific extensions for the LED ring, white noise, PM sensors, and MCU async events.
 
-Flashing the original ESP32 is the route written up here; the teardown, the
-debug header and the wiring for your own ESP32 are still TODO. The steps
+Flashing the original ESP32 is the route tested here. Adding your own ESP32
+has a config and a wiring table but has not been run on hardware yet; the
+teardown and the debug header are still TODO. The steps
 shared by all devices are in the [install guide](../../docs/installing.md);
 this page has what is particular to the Sprout.
 
@@ -122,10 +123,11 @@ into the Device Builder. [Step by step](../../docs/installing.md#manually).
 | Board | ESPHome CLI | Device Builder / web builder |
 |-------|-------------|------------------------------|
 | original ESP32 | `levoit-sprout.yaml` | `levoit-sprout-builder.yaml` (no sound) |
+| Seeed XIAO ESP32-S3, [added](#4-add-your-own-esp32-recommended) (untested) | `levoit-sprout-s3.yaml` | — |
 
 The builder file is **kept by hand and has no sound**: the full config needs the local `levoit_audio` component and asset build script, which the Device Builder cannot use, so `make-builder-yaml.ps1` skips the Sprout.
 
-Before building `levoit-sprout.yaml`:
+Before building `levoit-sprout.yaml` or `levoit-sprout-s3.yaml`:
 
 1. Download the vendored MP3 decoder header (required once per checkout, gitignored — without it the build fails with `fatal error: dr_mp3.h: No such file or directory`):
    ```bash
@@ -263,8 +265,52 @@ esphome run levoit-sprout.yaml
 - [Seeed XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 - [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 
-> TODO: add wiring photos and pin mapping
-![Open Vital 100s](./images/uart_2_i2c.jpg)
+Config: [`levoit-sprout-s3.yaml`](./levoit-sprout-s3.yaml), for a XIAO
+ESP32-S3. **Untested on hardware**: the pads and the original's GPIOs come from
+the photos below and the logic-analyzer capture, the XIAO pins are a choice
+made in the config. The S3 is the one with a config here: the Sprout needs six
+signals (UART and four I2S lines) and plays MP3s.
+
+Flash it [over USB first](../../docs/installing.md#flash-it-first). The XIAO
+starts empty, so the first flash writes the partition table with the firmware;
+then write the audio assets, [built with the firmware](#flash-audio-assets),
+with the S3's chip and build folder (`flash_assets.py` is for the original
+ESP32). With ESPHome 2026.11 and later:
+
+```bash
+python -m esptool --chip esp32s3 --port COMx --baud 460800 write_flash \
+  0x290000 .esphome/build/levoit-sprout-s3/build/assets.bin
+```
+
+(Before 2026.11 the image is
+`.esphome/build/levoit-sprout-s3/.pioenvs/levoit-sprout-s3/assets_spiffs.bin`.)
+
+**Wiring.** Every signal is taken at the pad the original ESP32 drives, and
+the original is parked:
+
+| Signal | Original ESP32 | Where on the board | XIAO ESP32-S3 |
+|--------|----------------|--------------------|---------------|
+| MCU TX → ESP RX | GPIO23 | pad marked RX/GPIO23 next to J3 | D4 (GPIO5) |
+| ESP TX → MCU RX | GPIO22 | pad marked TX/GPIO22 next to J3 | D5 (GPIO6) |
+| I2S BCLK | GPIO5 | audio pads, see photos | D8 (GPIO7) |
+| I2S LRCLK / WS | GPIO18 | audio pads | D9 (GPIO8) |
+| I2S SD | GPIO17 | audio pads | D10 (GPIO9) |
+| Amp ENABLE / MUTE | GPIO19 | audio pads | D0 (GPIO1) |
+| +5 V, GND | — | marked +5V POWER / GND in the module-pins photo | 5V, GND |
+| Park the original | EN | J3 `EN` → J3 `GND` | — |
+
+J3 is the 6-pin header next to the module: `IO0`, `RXD0`, `TXD0`, `+3V3_W`,
+`GND`, `EN`.
+
+The I2C sensors (SHT4x and SGP40: GPIO14 SCL, GPIO27 SDA) and the CO2 sensor's
+UART (GPIO2 / GPIO15) also go to the original ESP32, but no config here reads
+them yet, so they need no wire for this config.
+
+![MCU UART and audio pads, J3](./images/mcu_uart_audio.jpg)
+
+![Audio lines: SD, BCLK, WS, EN](./images/audio_connection.jpg)
+
+![Module pins: MCU UART, I2C sensors, CO2 UART, audio, +5 V and GND](./images/uart_2_i2c.jpg)
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.
