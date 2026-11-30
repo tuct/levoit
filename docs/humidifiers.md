@@ -21,6 +21,7 @@ handful of entities the purifiers do not have.
 | **Superior 6000S** (LEH-S601S / S602S) | TLV, 115200, `cmd[0] = 02`, status `02 30 55` | `model: SUPERIOR6000S` since #64; runs on the stock module on two units | decode by Jyers, pins and tests by egoleos, jasongill, rebpdx | [issue #10](https://github.com/tuct/levoit/issues/10), [discussion #78](https://github.com/tuct/levoit/discussions/78), [`devices/levoit-superior-6000s`](../devices/levoit-superior-6000s/) |
 | **LV600S** (LUH-A602S-WEUR, EU) | fixed layout, **9600**, `cmd[0] = 01`, status `01 10 41` / `01 11 41`, 20 bytes in the captures | development component `lv600s_humidifier` merged in [#152](https://github.com/tuct/levoit/pull/152), tested on one EU unit with MCU 1.0.56 | mvs90 | [device notes and UART captures](../devices/levoit-lv600s/) |
 | **Dual 200S** (LUH-D302S-WDE) | fixed layout, **9600**, `cmd[0] = 01`, status `01 C1 40`, 25 bytes | standalone single-file YAML (MIT) with an inline parser, works on one unit with a XIAO ESP32-C3 added | gorischek | [issue #66](https://github.com/tuct/levoit/issues/66) |
+| **OasisMist 450S** (LUH-O451S-WEU, EU) | fixed layout, **9600**, `cmd[0] = 01`, status `01 11 41` / `01 10 41`, 28 bytes; the MCU pushes status on every panel press | captures only, stock ESP and MCU 1.0.21 | tuct | [UART captures](../devices/levoit-oasismist-450s/uart/) |
 | OasisMist LV450S / LV600S (US) | unknown | FCC filings only, nobody has opened one | — | [adding-a-new-device.md](./adding-a-new-device.md) |
 
 The tested EU LV600S uses the original ESP32-SOLO-1C with the MCU link on
@@ -235,7 +236,9 @@ what the report says.
 * **Unknown bytes** in the Dual 200S status (5..8, 14..24): display, auto-off
   and water-shortage are the candidates, by analogy with the LV600S.
 * **OasisMist LV450S / LV600S (US)**: likely the same family as the EU LV600S,
-  but nobody has opened one; a request in the discussion thread.
+  but nobody has opened one; a request in the discussion thread. The EU
+  OasisMist 450S is captured: LV600S offsets 0–14 shifted by one byte, plus
+  a night light, in [its captures](../devices/levoit-oasismist-450s/uart/).
 * **Home Assistant's `humidifier` entity: parked.** HA has a
   [humidifier domain](https://www.home-assistant.io/integrations/humidifier/)
   (on/off, target humidity, current humidity, modes, action) that would hold
