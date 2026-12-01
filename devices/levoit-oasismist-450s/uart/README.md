@@ -13,6 +13,7 @@ ESP's TX, **9600 8N1**. The room humidity was 48–49 %.
 | [session4.txt](session4.txt) | Tank refilled, panel power on until it mists. 6 frames in 37 s, captured on 2026-12-01 |
 | [session5.txt](session5.txt) | App: Auto at an 80 % target, then targets 67, 60 and 40 % in Auto. 19 frames in 35 s, captured on 2026-12-01 |
 | [session6.txt](session6.txt) | App timer 1 min until the unit switches off. 4 frames in 87 s, captured on 2026-12-01 |
+| [session7.txt](session7.txt) | Auto at 46 % until the target is reached, then target 50 %. 8 frames in 254 s, captured on 2026-12-01 |
 | [saleae/](saleae/) | The Logic 2 sessions the text files were decoded from |
 
 Every frame in the text files passes the length and checksum checks in
@@ -53,7 +54,7 @@ moved by one byte; from offset 16 the layout differs.
 | 17 | `01` | constant |
 | 18..20 | `F7 00 D4` … | night light R, G, B; brightness scales all three |
 | 21 | `00` | constant |
-| 22 | `00` / `01` | 1 once, in Auto with humidity 51 % above a 40 % target and no mist (session6); meaning unconfirmed |
+| 22 | `00` / `01` | target reached: 1 in Auto once humidity reaches the target (46 % at 46 %, session7; 51 % at 40 %, session6), with offset 8 = 1 and power on; the app shows "Target reached". Back to 0 when the target is raised above the humidity or the unit is switched off |
 | 23 | `00` off, `01`..`09` | running mist level |
 | 24..27 | `00` | constant |
 

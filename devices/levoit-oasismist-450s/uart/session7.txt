@@ -1,0 +1,20 @@
+# OasisMist 450S EU LUH-O451S-WEU, MCU 1.0.21, stock ESP firmware
+# Saleae Logic 8 at 2 MS/s, D0 = MCU TX (MCU->ESP), D1 = ESP TX (ESP->MCU), 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+# Session file: saleae/session7.sal
+
+## Auto, target 46 %, humidity 44-45 %, misting at level 1; auto-off on (last set in session1)
+  53.210  MCU->ESP  A5 02 07 20 00 36 01 11 41 00 01 15 00 01 01 00 00 64 00 2E 2D 17 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00
+ 114.758  MCU->ESP  A5 02 08 20 00 36 01 11 41 00 01 15 00 01 01 00 00 64 00 2E 2C 17 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00
+ 176.308  MCU->ESP  A5 02 09 20 00 33 01 11 41 00 01 15 00 01 01 00 00 64 00 2E 2D 18 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00
+
+## a glitch on both lines at 177.1 s, not a frame
+
+## humidity reaches 46 %: offset 8 = 1 (no mist) and offset 22 = 1, power stays on; the app shows Target reached
+ 185.558  MCU->ESP  A5 02 0A 20 00 30 01 11 41 00 01 15 00 01 01 00 00 64 01 2E 2E 17 00 01 00 00 00 01 43 87 ED 00 01 01 00 00 00 00
+
+## app: target 50 %, then the status request; misting again, offset 22 = 0
+ 241.508  ESP->MCU  A5 22 07 06 00 6E 01 E8 A2 00 00 32
+ 241.527  MCU->ESP  A5 12 07 04 00 B2 01 E8 A2 00
+ 241.550  ESP->MCU  A5 22 08 04 00 DA 01 10 41 00
+ 241.677  MCU->ESP  A5 12 08 20 00 22 01 10 41 00 01 15 00 01 01 00 00 64 00 32 2D 17 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00
