@@ -155,34 +155,61 @@ with `write-flash 0 stock.bin` restores the stock firmware.
 
 ## 4. Add your own ESP32 (recommended)
 
-No config for an added ESP32 yet. The points for one are measured
-([PROTOCOL.md](PROTOCOL.md#board-points), Figure 7); **untested on hardware**:
+No config for an added ESP32 yet, and **untested on hardware**: the points
+below are measured ([PROTOCOL.md](PROTOCOL.md#board-points), Figure 7), and the
+photos show one unit wired for a Seeed XIAO.
 
-| Signal | Board point |
-|--------|-------------|
-| MCU TX → ESP RX | Blue analyzer tap, GPIO16 of the original; 3.3 V logic |
-| ESP TX → MCU RX | Yellow analyzer tap, GPIO17 of the original; 3.3 V logic |
-| 3.3 V, GND | `JR6`, `JR3` |
-| Park the original | `EN` pad → GND |
+| Signal | Board point | Wire in Figure 9 |
+|--------|-------------|------------------|
+| 3.3 V | `JR6` | red |
+| GND | `JR3` | black |
+| ESP TX → MCU RX | the GPIO17 tap of the original | yellow |
+| MCU TX → ESP RX | the GPIO16 tap of the original | blue |
+| Park the original | `EN` pad → GND | — |
 
-The 3.3 V rail powers the original module, so an ESP that replaces it, with
-the original held in reset, stays within what the board already supplies. How
-much more the 5 V rail (`JR2`) can deliver is not known. The generic steps are
-in the [install guide](../../docs/installing.md#4-add-your-own-esp32).
+- Hold the original module in reset by tying its **EN** pad to GND.
+- Feed the added ESP from `JR6` (3.3 V) into its 3V3 pin. The 3.3 V rail
+  powers the original module, so an ESP that replaces it stays within what
+  the board already supplies; how much more the 5 V rail (`JR2`) can deliver
+  is not known. Do not plug the ESP's USB in while it is fed from `JR6`.
+- The four wires leave the housing at the bottom (Figure 9). A XIAO ESP32-C3
+  or ESP32-S3 with its external antenna can be pushed into the opening at the
+  front corner of the base (Figures 10 and 11). For a bigger board, remove
+  all six screws on the underside: that leaves more room to work.
+
+The generic steps are in the [install guide](../../docs/installing.md#4-add-your-own-esp32).
+
+### Figure 9 — Wires for an added ESP
+
+![The panel side of the control board on the unit, with red, black, yellow and blue wires leaving the base, labelled 3.3 V, GND, ESP TX to MCU RX and MCU TX to ESP RX](images/11-external-wires.jpg)
+
+### Figure 10 — XIAO pushed into the base
+
+![A Seeed XIAO with its external antenna pushed into the opening at the front corner of the base](images/13-xiao-pushed-in.jpg)
+
+### Figure 11 — XIAO in the base, close up
+
+![Close-up of the XIAO inside the opening of the base, its antenna cable running out](images/14-xiao-in-base.jpg)
 
 ## 5. Assembly
 
-1. Place the control board in the front cover (Figure 9).
+1. Place the control board in the front cover (Figure 12). Route the added
+   wires so the board does not pinch them against its mounting posts
+   (Figure 13).
 2. Slide the front cover back on from the top, the reverse of taking it off.
-3. Refit the four screws behind the tank and the two under the front feet,
-   then the feet and the tank.
+3. Refit the screws on the underside and the four behind the tank, then the
+   feet and the tank.
 
 Reconnect mains only with the housing closed.
 [What to check](../../docs/installing.md#5-assembly) once it is powered.
 
-### Figure 9 — Control board in the front cover
+### Figure 12 — Control board in the front cover
 
 ![The front cover lying open with the control board placed in it, the base with the tank bay below](images/10-reassembly.jpg)
+
+### Figure 13 — Wires behind the board, clear of the post
+
+![Wires running behind the control board past a mounting post, not trapped under it](images/12-wires-behind-board.jpg)
 
 ## Hardware & protocol notes
 
