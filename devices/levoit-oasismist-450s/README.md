@@ -82,10 +82,10 @@ flashing.
 
 ### Figure 6 — Solder points, module side
 
-![Module side of the control board with the GND, 5 V and 3.3 V jumpers, the regulator pins, the EN and IO0 pads, the flashing UART pins and the MCU link taps labelled](images/06-module-side-points.jpg)
+![Module side of the control board with the GND, 5 V and 3.3 V jumpers, the regulator pins, the EN, IO0, TXD0 and RXD0 pads, the module shield and the MCU link taps labelled](images/06-module-side-points.jpg)
 
 Measured on the unit, by continuity with the power off and by voltage with
-it on:
+it on, or used to read the stock firmware (Figure 7):
 
 | Point | Signal |
 |---|---|
@@ -93,8 +93,10 @@ it on:
 | `JR2` | 5 V |
 | `JR6` | 3.3 V |
 | U2 (`BR1117C`): pin nearest the module, middle pin, far pin, tab | GND, 3.3 V, 5 V (regulator input), GND |
-| Pads below the module's `EN` pin | EN: to GND holds the original module in reset |
+| Module shield | GND |
+| Pads below the module's `EN` pin | EN: to GND holds the original module in reset, a pulse resets it |
 | Pad below-right of the module's last right-hand pin | IO0: to GND at reset to start the ROM bootloader |
+| The two round pads right of the module's top-right corner, upper and lower | TXD0 (to the adapter's RX) and RXD0 (from the adapter's TX), the ESP's UART0 |
 | Blue analyzer wire (channel 0) | MCU TX → ESP RX, GPIO16; idles at 3.3 V |
 | Yellow analyzer wire (channel 1) | ESP TX, GPIO17 → MCU RX; idles at 3.3 V |
 
@@ -107,13 +109,20 @@ side's blue connector brings `+12V` and `GND` onto the board.
 
 ### Flashing the original module
 
-The module's UART0 is on its castellated pins, as on the LV600S, which has the
-same module: with the antenna up, the right-hand column from the top is pin 38
-GND, 37, 36, **35 TXD0** (to the adapter's RX), **34 RXD0** (to the adapter's
-TX). Count the pins, and check that pin 38 beeps to GND before soldering. Use
-a 3.3 V adapter and a common GND, hold IO0 to GND while EN is pulsed to GND,
-then release IO0. The printed test points `RXD`, `TXD` on the panel side were
-not used.
+### Figure 7 — Flash wiring
+
+![Control board turned 180 degrees with the USB-UART adapter on the TXD0 and RXD0 pads, IO0 and EN wires on their pads and 3.3 V and GND on JR6 and JR3](images/07-flash-wiring.jpg)
+
+The stock firmware was read with this wiring and a 3.3 V USB-UART adapter:
+adapter TX to the **RXD0** pad, adapter RX to the **TXD0** pad (the module's
+UART0, pins 34 and 35), GND to `JR3` or the module shield, and the adapter's
+3.3 V to `JR6`, with the unit unplugged from mains. To enter the ROM
+bootloader, hold the **IO0** pad to GND and pulse the **EN** pad to GND; the
+boot message on UART0 then reads `boot:0x3 (DOWNLOAD_BOOT…) waiting for
+download` instead of `boot:0x13 (SPI_FAST_FLASH_BOOT)`. With the adapter
+powering the board, the adapter dropped off USB on some EN pulses; an
+external 3.3 V or 5 V supply (`JR6` or `JR2`) avoids that before writing.
+The printed test points `RXD`, `TXD` on the panel side were not used.
 
 **Back up the stock firmware before the first flash.** On the observed unit
 (ESP32-S0WD rev 1.1, 4 MB) this read the whole flash in about two minutes:
@@ -135,7 +144,7 @@ back with `write-flash 0 stock.bin` restores the stock firmware.
 
 ## Not covered yet
 
-- Flashing the original module has not been done on this board; the UART0
-  pins come from the module datasheet and the LV600S.
+- Writing ESPHome to the original module: the UART0 wiring was used to read
+  the stock firmware (Figure 7), nothing has been written yet.
 - With auto-off on, whether Auto resumes by itself once the humidity has
   dropped well below the target; see [uart/README.md](uart/README.md).
