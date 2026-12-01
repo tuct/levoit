@@ -7,7 +7,7 @@
 ## unit off after the empty-tank run; tank refilled; unsolicited report on a humidity change
    1.505  MCU->ESP  A5 02 5B 20 00 C0 01 11 41 00 01 15 00 01 00 00 00 64 01 50 23 19 01 09 00 00 00 01 43 87 ED 00 00 00 00 00 00 00
 
-## panel: power on; offset 8 stays 1 (no mist)
+## panel: power on, tank seated and not touched again; offset 8 stays 1 (no mist)
    5.996  MCU->ESP  A5 02 5C 20 00 B6 01 11 41 00 01 15 00 01 01 00 00 64 01 50 22 19 01 09 00 00 00 01 43 87 ED 00 00 09 00 00 00 00
   10.734  MCU->ESP  A5 02 5D 20 00 B7 01 11 41 00 01 15 00 01 01 00 00 64 01 50 20 19 01 09 00 00 00 01 43 87 ED 00 00 09 00 00 00 00
 

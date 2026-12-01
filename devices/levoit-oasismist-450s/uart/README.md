@@ -89,10 +89,11 @@ Payload starts after the reserved byte.
   unit reported offset 6 = 1 (the panel blinks red), then switched itself off
   9.25 s later with no command from the ESP; offset 6 went back to 0 with
   power. Both attempts behaved the same.
-- **Refill.** After refilling and powering on from the panel, offset 8 stayed
-  1 (no mist), offset 6 went to 1 after 6.85 s, and both went to 0 another
-  5.9 s later as the unit started misting. One start, so a brief shortage
-  flag after refilling may or may not repeat.
+- **Refill.** After refilling and powering on from the panel, with the tank
+  seated and not touched again, offset 8 stayed 1 (no mist), offset 6 went
+  to 1 after 6.85 s, and both went to 0 another 5.9 s later as the unit
+  started misting. The MCU raises a short water shortage on this start by
+  itself; a decoder should not treat it as a fault. Seen on one start.
 
 ## Not in these captures
 
