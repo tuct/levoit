@@ -138,6 +138,19 @@
       "routes": ["flash", "add_esp"]
     },
     {
+      "id": "levoit-oasismist-450s",
+      "models": ["OASISMIST450S"],
+      "title": "OasisMist 450S",
+      "photo": "docs/images/devices/levoit-oasismist-450s.jpg",
+      "guide": "devices/levoit-oasismist-450s",
+      "status": "untested",
+      "status_note": "Untested on hardware",
+      "spec": "4.5 L",
+      "summary": "Warm and cool mist, RGB night light, one EU unit on MCU 1.0.21",
+      "open": "easy",
+      "routes": ["flash", "add_esp"]
+    },
+    {
       "id": "levoit-dual200s",
       "title": "Dual 200S",
       "photo": "docs/images/devices/levoit-dual200s.jpg",
