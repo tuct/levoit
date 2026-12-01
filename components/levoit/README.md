@@ -477,7 +477,7 @@ The MCU runs the quiet period itself. For the Timer trigger it needs the local t
 
 #### OasisMist 450S (humidifier)
 
-`model: OASISMIST450S`, with the UART at **9600** baud. Decoded from captures of an EU LUH-O451S-WEU with MCU 1.0.21 and the stock ESP ([uart/](../../devices/levoit-oasismist-450s/uart/)); the entities are in [common.yaml](../../devices/levoit-oasismist-450s/common.yaml). **Not tested on hardware.**
+`model: OASISMIST450S`, with the UART at **9600** baud. Decoded from captures of an EU LUH-O451S-WEU with MCU 1.0.21 and the stock ESP ([uart/](../../devices/levoit-oasismist-450s/uart/)); the entities are in [common.yaml](../../devices/levoit-oasismist-450s/common.yaml). Tested on hardware with an added XIAO ESP32-C3.
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
