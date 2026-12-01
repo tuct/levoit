@@ -42,6 +42,9 @@ Both speak the identical protocol; the component selects model-specific behaviou
 2. Wire a new ESP32 (e.g. **[Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link)**) to the MCU↔module UART:
    - Power (3.3 V) and GND from the purifier PCB
    - **ESP TX → MCU RX**, **ESP RX → MCU TX**
+
+   <a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32c3.jpg" width="150" alt="Seeed XIAO ESP32-C3, top"></a>
+
 3. The link runs at **115200 baud, 8N1**.
 
 > On the ESP32-C3 the default logger UART (UART0) shares GPIO20/21 with the MCU link, so log over the native USB instead: `logger: { hardware_uart: USB_SERIAL_JTAG }`.

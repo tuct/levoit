@@ -87,6 +87,8 @@ into the Device Builder. [Step by step](../../docs/installing.md#manually).
 * Custom PCB
 * 3D Printed parts
 
+<a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32s3.jpg" width="150" alt="Seeed XIAO ESP32-S3, top"></a>
+
 ### Custom PCB
 
 ![Custom PCB](./photos/pcb.png)

@@ -26,6 +26,8 @@ the LV-PUR 131S.
 - PM5003 particle sensor
 - Wires and some connectors
 
+<a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32c3.jpg" width="150" alt="Seeed XIAO ESP32-C3, top"></a>
+
 ### Required Tools
 
 - Soldering Iron
