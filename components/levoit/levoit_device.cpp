@@ -1201,7 +1201,7 @@ namespace levoit
                     const bool expired = elapsed_secs >= esp_timer_duration_secs_;
                     if (expired || this->state_.fan.power == 0)
                     {
-                        ESP_LOGI(TAG, expired ? "ESP timer finished, turning off device" : "Device off, timer cleared");
+                        ESP_LOGI(TAG, "%s", expired ? "ESP timer finished, turning off device" : "Device off, timer cleared");
                         this->stop_esp_timer();
                         this->publish_number(NumberType::TIMER, 0.0f);
                         this->publish_sensor(SensorType::TIMER_CURRENT, 0.0f);

@@ -19,7 +19,7 @@ every command the component sends is one the stock ESP sent in
 | Captured MCU FW | 1.0.21 |
 | Module | ESP32-SOLO, single core (Figure 3) |
 | MCU UART | GPIO17 TX → MCU RX, GPIO16 RX ← MCU TX, **9600 8N1**, as on the [LV600S](../levoit-lv600s/README.md) |
-| Config | [levoit-oasismist-450s.yaml](levoit-oasismist-450s.yaml) for the original module; the entities are in [common.yaml](common.yaml) |
+| Config | [levoit-oasismist-450s_dev.yaml](levoit-oasismist-450s_dev.yaml) for the original module; the entities are in [common.yaml](common.yaml) |
 
 ## Features
 
