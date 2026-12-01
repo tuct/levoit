@@ -80,13 +80,13 @@ There are no Device Builder files for this model yet.
 ## 2. Disassembly
 
 Unplug the mains cord first, and empty and dry the appliance before opening
-it. The rating label is on the underside (Figure 1); the rubber feet lift off
-(Figure 2). The control board carries the ESP32-SOLO-1C on one side (Figure 3)
+it. On the underside, lift off the two **front** rubber feet, at the end away
+from the cord, and remove the screw under each (Figures 1 and 2). The control board carries the ESP32-SOLO-1C on one side (Figure 3)
 and the display, buttons and connectors on the other (Figure 4).
 
-### Figure 1 — Rating label
+### Figure 1 — Underside, front feet
 
-![Underside of the unit with the rating label; the serial number and QR code are blurred](images/01-rating-label.jpg)
+![Underside of the unit with the two front feet circled, the screws to remove are under them; the serial number and QR code on the rating label are blurred](images/01-rating-label.jpg)
 
 ### Figure 2 — Rubber foot
 
