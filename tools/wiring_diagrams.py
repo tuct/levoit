@@ -235,9 +235,12 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     lanes = {f[0]: 135 + 25 * i for i, f in enumerate(by_point)}
     for point, pin, colour, dashed in feeds:
         sx, sy = board.at(point)
+        # `exit` on a point: a sideways jog (canvas px) before the wire turns up,
+        # for points in a column that would otherwise share one line
+        ex = sx + board.points[point].get("exit", 0)
         drop = bx0 - 40 - 30 * order[pin]
         py = pins[pin][1]
-        cv.wire([(sx, sy), (sx, lanes[point]), (drop, lanes[point]), (drop, py), (pins[pin][0], py)], colour, dashed)
+        cv.wire([(sx, sy), (ex, sy), (ex, lanes[point]), (drop, lanes[point]), (drop, py), (pins[pin][0], py)], colour, dashed)
     # the MCU link under the XIAO to its right row; the two cross once: the TX/RX swap
     mtx, mrx = board.at("MCU_TX"), board.at("MCU_RX")
     if spec.get("layout", {}).get("data_route") == "down":
@@ -328,7 +331,8 @@ def flash(folder: Path, spec: dict) -> None:
         lanes = {first: 160, second: 185}
         for point, pin, colour, drop in ((gnd, "GND", "black", ax0 - 40), (v33, "3V3", "red", ax0 - 70)):
             sx, sy = board.at(point)
-            cv.wire([(sx, sy), (sx, lanes[point]), (drop, lanes[point]), (drop, rows[pin]), (ax0 - 6, rows[pin])], colour)
+            ex = sx + board.points[point].get("exit", 0)
+            cv.wire([(sx, sy), (ex, sy), (ex, lanes[point]), (drop, lanes[point]), (drop, rows[pin]), (ax0 - 6, rows[pin])], colour)
         tx0, rx0 = board.at(f["txd0"]), board.at(f["rxd0"])
         cv.wire([tx0, (ax0 - 110, tx0[1]), (ax0 - 110, rows["RX"]), (ax0 - 6, rows["RX"])], "blue")
         cv.wire([rx0, (ax0 - 140, rx0[1]), (ax0 - 140, rows["TX"]), (ax0 - 6, rows["TX"])], "yellow")
@@ -344,7 +348,8 @@ def flash(folder: Path, spec: dict) -> None:
         cv.wire([en, (en[0], touch[1] - 10), (touch[0] + side, touch[1] - 10)], "green", dashed=True, width=5)
     else:
         cv.wire([io, (touch[0] + 14, io[1]), (touch[0] + 14, touch[1] + 12)], "purple", dashed=True, width=5)
-        cv.wire([en, (en[0], touch[1]), (touch[0] - 12, touch[1])], "green", dashed=True, width=5)
+        ex = en[0] + board.points["EN"].get("exit", 0)
+        cv.wire([en, (ex, en[1]), (ex, touch[1]), (touch[0] - 12, touch[1])], "green", dashed=True, width=5)
     for point, colour in ((gnd, "black"), (v33, "red"), (f["txd0"], "blue"), (f["rxd0"], "yellow"), (f["io0"], "purple"), ("EN", "green"), (f["touch"], "black")):
         cv.ring(board.at(point), colour)
     board.label(cv, gnd, "black")
@@ -353,8 +358,10 @@ def flash(folder: Path, spec: dict) -> None:
     board.label(cv, f["rxd0"], "yellow")
     touch_label = spec["points"][f["touch"]]["label"]
     short = spec["points"][f["touch"]].get("short", touch_label)
-    board.label(cv, f["io0"], "purple", f"IO0: hold to the {short}")
-    board.label(cv, "EN", "green", f"EN: tap to the {short}")
+    # layout.short_touch_tags: "IO0: hold" / "EN: tap" where the header is crowded
+    terse = spec.get("layout", {}).get("short_touch_tags")
+    board.label(cv, f["io0"], "purple", "IO0: hold" if terse else f"IO0: hold to the {short}")
+    board.label(cv, "EN", "green", "EN: tap" if terse else f"EN: tap to the {short}")
     board.label(cv, f["touch"], "black")
     pts = spec["points"]
     v33_name = pts[v33].get("name", pts[v33]["label"])
@@ -367,7 +374,8 @@ def flash(folder: Path, spec: dict) -> None:
         ("purple", f"by hand: hold IO0 against the {touch_label} ..."),
         ("green", "... and tap EN against it once: the module starts in its ROM bootloader"),
     ])
-    cv.text((40, y + 10), "esptool --chip esp32 --before no-reset --after no-reset read-flash 0 ALL stock.bin   (twice, and compare)", 14, True, fill=MUTED)
+    # `chip` in wiring.json: the original module's chip for esptool (esp32, esp32c3, ...)
+    cv.text((40, y + 10), f"esptool --chip {spec.get('chip', 'esp32')} --before no-reset --after no-reset read-flash 0 ALL stock.bin   (twice, and compare)", 14, True, fill=MUTED)
     cv.save(folder / "images" / "wiring-flash.jpg")
 
 
