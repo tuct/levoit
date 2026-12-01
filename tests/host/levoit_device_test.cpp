@@ -1457,11 +1457,25 @@ static void test_oasismist_commands() {
   rig.device.send_nightlight_color(false, 0, 0, 0);
   CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 30 09 00 C1 01 C2 40 00 00 01 FE 00 3C"));
 
-  // Auto-off goes out through the switch
-  messageUpCounter = 0x32;
+  // Auto-off is an Auto setting: refused in Manual (session2 61.792), the
+  // switch goes back
+  rig.feed(hex("A5 02 08 20 00 8B 01 11 41 00 01 15 00 01 01 00 00 64 00 50 30 18 01 01 00 00 00 01 FE 00 3C 00 00 01 00 00 00 00"), 2500);
+  CHECK(rig.host.fan_mode == 0);
   rig.platform.tx.clear();
   rig.device.on_switch_command(SwitchType::AUTO_OFF, true);
-  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 32 05 00 75 01 E5 A5 00 01"));
+  CHECK(rig.platform.tx.empty());
+  CHECK(rig.host.switches.count(SwitchType::AUTO_OFF) == 1 && rig.host.switches[SwitchType::AUTO_OFF] == false);
+  // session8 13.828: Auto at 50 %; then auto-off on as at 24.502
+  rig.feed(hex("A5 02 1E 20 00 18 01 11 41 00 01 15 00 01 01 00 00 64 00 32 30 17 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00"), 3000);
+  CHECK(rig.host.fan_mode == 2);
+  messageUpCounter = 0x26;
+  rig.platform.tx.clear();
+  rig.device.on_switch_command(SwitchType::AUTO_OFF, true);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 26 05 00 81 01 E5 A5 00 01"));
+  // session8 13.700: Auto at 50 %, the same five fixed bytes
+  messageUpCounter = 0x25;
+  CHECK(build_oasismist_command(&rig.device, CommandType::setFanModeAuto) ==
+        hex("A5 22 25 0A 00 7D 01 80 40 00 32 04 FE 3F 54 04"));
 }
 
 // The timer runs on the ESP and ends in a plain power off (session6), and

@@ -263,6 +263,18 @@ namespace levoit
                     lv600s_->set_display(state);
                 return;
             }
+            // OasisMist 450S: auto-off is an Auto setting. The app offers it only
+            // in Auto and every captured command was sent there (uart/session1,
+            // session8); outside Auto nothing is sent and the switch goes back.
+            if (type == SwitchType::AUTO_OFF && this->model_ == ModelType::OASISMIST450S &&
+                this->state_.fan.mode != 2)
+            {
+                ESP_LOGW(TAG, "Auto off can only be set in Auto mode");
+                bool last = false;
+                this->state_.get_switch(type, last);
+                host_->switch_changed(type, last);
+                return;
+            }
             // The requested value is the state until the MCU reports back,
             // which is what the builders read through try_get_switch_state.
             this->state_.set_switch(type, state);

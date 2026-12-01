@@ -28,14 +28,17 @@ unit has no sleep mode); an RGB night light; target humidity 40–80 %; warm
 mist 0–3; display; auto-off; a timer; humidity, temperature, the running mist
 level, tank removed, water tank empty, humidifying and target reached.
 
-- **Auto** sends the current target with it. In Auto the MCU picks the mist
-  level itself, and once the humidity reaches the target it stops misting
-  with the unit still on: *Target Reached* turns on, as the app shows
-  "Target reached", until the target is raised above the humidity.
+- **Auto** sends the current target with it, plus five bytes that were the
+  same in every captured Auto command. In Auto the MCU picks the mist level
+  itself, and once the humidity reaches the target it stops misting with the
+  unit still on: *Target Reached* turns on, as the app shows "Target reached",
+  until the target is raised above the humidity. Selecting Auto resets warm
+  mist to 0; warm can be set again while in Auto.
 - **Timer**: the MCU keeps none. Like the stock ESP, the component counts down
   and sends power off at the end; switching the unit off clears it.
-- **Auto off**: the MCU never reports it, so the switch shows what was last
-  sent.
+- **Auto off**: an Auto setting, as in the app; outside Auto the component
+  sends nothing and the switch goes back. The MCU never reports it, so the
+  switch shows what was last sent.
 - **Empty tank**: the MCU reports a water shortage and switches the unit off
   itself about 9 s later. After a refill the first start reports a short
   shortage before it mists.
@@ -111,6 +114,5 @@ not used.
 
 - Flashing the original module has not been done on this board; the UART0
   pins come from the module datasheet and the LV600S.
-- The meaning of the last five bytes of the Auto command, and whether the
-  auto-off switch is what makes Auto pause at its target; see
-  [uart/README.md](uart/README.md).
+- Whether the auto-off switch is what makes Auto pause at its target: the
+  pause was captured with auto-off on only; see [uart/README.md](uart/README.md).

@@ -53,7 +53,8 @@ switch:
     levoit: humidifier
     type: display
     name: Display
-  # The MCU never reports it: the switch shows what was last sent
+  # Only in Auto, as in the app. The MCU never reports it: the switch shows
+  # what was last sent
   - platform: levoit
     levoit: humidifier
     type: auto_off

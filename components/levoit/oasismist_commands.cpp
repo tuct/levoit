@@ -68,8 +68,9 @@ namespace levoit
             break;
         }
 
-        // session1 and session5: auto. The first byte is the target (3C, 50);
-        // the other five were the same both times and are sent as captured.
+        // session1, session5, session8: auto. The first byte is the target; the
+        // other five are fixed, the same in all five captured commands (targets
+        // 50-80 %, auto-off on and off, warm 0 and 2, two days).
         case CommandType::setFanModeAuto:
             msg_type = {0x01, 0x80, 0x40};
             payload = {target_humidity_(self), 0x04, 0xFE, 0x3F, 0x54, 0x04};
