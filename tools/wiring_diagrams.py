@@ -369,7 +369,8 @@ def flash(folder: Path, spec: dict) -> None:
     else:
         cv.wire([io, (touch[0] + 14, io[1]), (touch[0] + 14, touch[1] + 12)], "purple", dashed=True, width=5)
         ex = en[0] + board.points["EN"].get("exit", 0)
-        cv.wire([en, (ex, en[1]), (ex, touch[1]), (touch[0] - 12, touch[1])], "green", dashed=True, width=5)
+        side = -12 if touch[0] > ex else 12
+        cv.wire([en, (ex, en[1]), (ex, touch[1]), (touch[0] + side, touch[1])], "green", dashed=True, width=5)
     for point, colour in ((gnd, "black"), (v33, "red"), (f["txd0"], "blue"), (f["rxd0"], "yellow"), (f["io0"], "purple"), ("EN", "green"), (f["touch"], "black")):
         cv.ring(board.at(point), colour)
     board.label(cv, gnd, "black")
