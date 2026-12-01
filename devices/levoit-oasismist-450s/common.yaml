@@ -96,7 +96,7 @@ binary_sensor:
     type: humidifying
     name: Humidifying
     icon: mdi:scent
-  # Auto reached its target and paused misting; the app's "Target reached"
+  # Auto-off stopped Auto at its target; the app's "Target reached"
   - platform: levoit
     levoit: humidifier
     type: target_reached

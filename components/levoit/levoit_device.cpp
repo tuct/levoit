@@ -907,10 +907,10 @@ namespace levoit
                 }
             }
 
-            // OasisMist 450S: the MCU pushes status only on a change, and keeps
-            // no timer (the stock ESP does; uart/session1.txt, timer). Ask for
-            // the status once, as the stock ESP does at boot (session2.txt),
-            // and do not poll a timer.
+            // OasisMist 450S: the MCU pushes status on a change and about once a
+            // minute, and keeps no timer (the stock ESP does; uart/session1.txt,
+            // timer). Ask for the status once, as the stock ESP does at boot
+            // (session2.txt), and do not poll a timer.
             if (this->model_ == ModelType::OASISMIST450S) {
                 this->stop_timer();
                 platform_->set_timeout("oasismist_boot_status", 1000, [this]() {

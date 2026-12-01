@@ -36,9 +36,13 @@ namespace levoit
         self->publish_binary_sensor(BinarySensorType::WATER_TANK_EMPTY, payload[6] != 0);
         // Offset 8 is 1 while off, with the tank out and with an empty tank
         self->publish_binary_sensor(BinarySensorType::HUMIDIFYING, power && payload[8] == 0);
-        // Offset 22: Auto reached its target and paused misting; 0 again once
-        // the target is above the humidity (session6, session7)
+        // Offset 22: with auto-off on, Auto reached its target and stopped
+        // misting, power on. With auto-off off it stays 0 and the unit keeps
+        // misting (session9; session6, session7). So a 1 also proves auto-off
+        // is on; a 0 proves nothing about it.
         self->publish_binary_sensor(BinarySensorType::TARGET_REACHED, power && payload[22] != 0);
+        if (payload[22] != 0)
+            self->publish_switch(SwitchType::AUTO_OFF, true);
         self->publish_switch(SwitchType::DISPLAY, payload[7] != 0);
         if (target >= 40 && target <= 80)
             self->publish_number(NumberType::HUMIDITY_TARGET, target);

@@ -486,14 +486,14 @@ The MCU runs the quiet period itself. For the Timer trigger it needs the local t
 | Target Humidity | number | `humidity_target` | 40–80 %; set `min_value`/`max_value` in YAML. Also sent with Auto |
 | Warm Mist Level | number | `warm_level` | 0–3 (CMD `01 12 41`) |
 | Timer | number | `timer` | Minutes. Runs on the ESP, as on the stock firmware, and ends with a power off; switching the unit off clears it |
-| Auto Off | switch | `auto_off` | The app's auto-off (CMD `01 E5 A5`), an Auto setting: outside Auto nothing is sent and the switch goes back. The MCU does not report it, so the switch shows what was last sent |
+| Auto Off | switch | `auto_off` | The app's auto-off (CMD `01 E5 A5`), an Auto setting: on, Auto stops misting at the target; off, it keeps misting. Outside Auto nothing is sent and the switch goes back. The MCU does not report it; the switch shows what was last sent and turns on when Target Reached does |
 | Display | switch | `display` | Display on/off |
 | Humidity, Temperature | sensor | `humidity`, `temperature` | Humidity reads unknown until the sensor has read after mains power |
 | Mist Level | sensor | `mist_level` | The level the mister runs at; 0 while off |
 | Water Tank Empty, Tank Removed, Humidifying | binary_sensor | `water_tank_empty`, `tank_removed`, `humidifying` | With an empty tank the MCU switches the unit off itself after about 9 s |
-| Target Reached | binary_sensor | `target_reached` | Auto reached its target and paused misting, the app's "Target reached" (status offset 22) |
+| Target Reached | binary_sensor | `target_reached` | Auto-off stopped Auto at its target (status offset 22), the app's "Target reached" |
 
-The MCU pushes its status only on a change, so the component asks once at boot and after each target change, as the stock ESP does. The light platform's `type` defaults to `sprout`, so existing Sprout configs are unchanged.
+The MCU pushes its status on a change and about once a minute, so the component asks once at boot and after each target change, as the stock ESP does. The light platform's `type` defaults to `sprout`, so existing Sprout configs are unchanged.
 
 
 #### Display / Light

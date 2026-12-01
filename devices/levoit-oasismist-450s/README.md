@@ -30,20 +30,23 @@ level, tank removed, water tank empty, humidifying and target reached.
 
 - **Auto** sends the current target with it, plus five bytes that were the
   same in every captured Auto command. In Auto the MCU picks the mist level
-  itself, and once the humidity reaches the target it stops misting with the
-  unit still on: *Target Reached* turns on, as the app shows "Target reached",
-  until the target is raised above the humidity. Selecting Auto resets warm
-  mist to 0; warm can be set again while in Auto.
+  itself. Selecting Auto resets warm mist to 0; warm can be set again while
+  in Auto.
+- **Auto off**: an Auto setting, as in the app. With it on, Auto stops misting
+  once the humidity reaches the target, with the unit still on: *Target
+  Reached* turns on, as the app shows "Target reached", until the humidity
+  drops or the target is raised. With it off, the unit keeps misting at the
+  target. Outside Auto the component sends nothing and the switch goes back.
+  The MCU does not report the setting; the switch shows what was last sent,
+  and turns on by itself when *Target Reached* does.
 - **Timer**: the MCU keeps none. Like the stock ESP, the component counts down
   and sends power off at the end; switching the unit off clears it.
-- **Auto off**: an Auto setting, as in the app; outside Auto the component
-  sends nothing and the switch goes back. The MCU never reports it, so the
-  switch shows what was last sent.
 - **Empty tank**: the MCU reports a water shortage and switches the unit off
   itself about 9 s later. After a refill the first start reports a short
   shortage before it mists.
-- **Status**: the MCU pushes it only on a change. The component asks once at
-  boot and after each target change, as the stock ESP does.
+- **Status**: the MCU pushes it on a change and about once a minute. The
+  component asks once at boot and after each target change, as the stock ESP
+  does.
 
 ## Hardware
 
@@ -114,5 +117,5 @@ not used.
 
 - Flashing the original module has not been done on this board; the UART0
   pins come from the module datasheet and the LV600S.
-- Whether the auto-off switch is what makes Auto pause at its target: the
-  pause was captured with auto-off on only; see [uart/README.md](uart/README.md).
+- With auto-off on, whether Auto resumes by itself once the humidity has
+  dropped well below the target; see [uart/README.md](uart/README.md).

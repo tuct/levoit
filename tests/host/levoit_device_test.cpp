@@ -1347,6 +1347,9 @@ static void test_oasismist_status() {
   CHECK(rig.host.sensors[SensorType::TEMPERATURE] == 13);
   CHECK(rig.host.binaries[BinarySensorType::TARGET_REACHED] == true);
 
+  // A 1 in offset 22 proves auto-off is on
+  CHECK(rig.host.switches[SwitchType::AUTO_OFF] == true);
+
   // session7 241.677: target raised to 50 %, misting again, offset 22 back to 0
   rig.feed(hex("A5 12 08 20 00 22 01 10 41 00 01 15 00 01 01 00 00 64 00 32 2D 17 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00"), 7100);
   CHECK(rig.host.binaries[BinarySensorType::TARGET_REACHED] == false);
@@ -1357,6 +1360,12 @@ static void test_oasismist_status() {
   CHECK(rig.host.binaries[BinarySensorType::TARGET_REACHED] == true);
   CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
   CHECK(rig.host.fan_power == 1);
+  // session9 119.904: auto-off switched off at the target, misting again;
+  // the switch keeps its state, since a 0 proves nothing about auto-off
+  rig.feed(hex("A5 02 38 20 00 04 01 11 41 00 01 15 00 01 01 00 00 64 00 2E 2E 17 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00"), 7300);
+  CHECK(rig.host.binaries[BinarySensorType::TARGET_REACHED] == false);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == true);
+  CHECK(rig.host.switches[SwitchType::AUTO_OFF] == true);
 
   // The MCU's reports and ACK replies get no ACK, as with the stock ESP
   CHECK(rig.platform.tx.empty());
