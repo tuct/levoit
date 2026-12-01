@@ -4,6 +4,7 @@
 #include "../esphome_ns.h"
 #include "esphome/core/log.h"
 #include "esphome/core/version.h"
+#include <algorithm>
 
 namespace esphome {
 namespace levoit_component {
@@ -88,6 +89,55 @@ void LevoitSproutLight::apply_from_mcu(bool on, float brightness, float color_te
   }
   call.perform();
   // publishing_ is reset inside write_state when the perform()-triggered call arrives
+}
+
+light::LightTraits LevoitNightlight::get_traits() {
+  auto traits = light::LightTraits();
+  traits.set_supported_color_modes({light::ColorMode::RGB});
+  return traits;
+}
+
+static uint8_t to_byte_(float value) {
+  if (!(value > 0.0f)) return 0;
+  if (value >= 1.0f) return 255;
+  return static_cast<uint8_t>(value * 255.0f + 0.5f);
+}
+
+void LevoitNightlight::write_state(light::LightState *state) {
+  if (parent_ == nullptr) return;
+  // During a transition ESPHome writes every loop; send the end value only.
+  if (state->is_transformer_active()) return;
+  const auto &values = state->current_values;
+  const bool on = values.is_on();
+  const float brightness = values.get_brightness() * values.get_color_brightness();
+  const uint8_t red = to_byte_(values.get_red() * brightness);
+  const uint8_t green = to_byte_(values.get_green() * brightness);
+  const uint8_t blue = to_byte_(values.get_blue() * brightness);
+  // Nothing to send when the light only shows what the MCU reported
+  if (reported_ && on == reported_on_ &&
+      (!on || (red == reported_rgb_[0] && green == reported_rgb_[1] && blue == reported_rgb_[2])))
+    return;
+  ESP_LOGD(TAG, "Night light %s: %02X %02X %02X", on ? "on" : "off", red, green, blue);
+  parent_->send_nightlight_color(on, red, green, blue);
+}
+
+void LevoitNightlight::apply_from_mcu(bool on, uint8_t red, uint8_t green, uint8_t blue) {
+  reported_ = true;
+  reported_on_ = on;
+  reported_rgb_[0] = red;
+  reported_rgb_[1] = green;
+  reported_rgb_[2] = blue;
+  if (state_ == nullptr) return;
+  if (state_->is_transformer_active()) return;
+  auto call = state_->make_call();
+  call.set_transition_length(0);
+  call.set_state(on);
+  const uint8_t peak = std::max(red, std::max(green, blue));
+  if (peak > 0) {
+    call.set_brightness(peak / 255.0f);
+    call.set_rgb(red / float(peak), green / float(peak), blue / float(peak));
+  }
+  call.perform();
 }
 
 }  // namespace levoit_component

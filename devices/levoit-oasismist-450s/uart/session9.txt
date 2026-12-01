@@ -1,0 +1,28 @@
+# OasisMist 450S EU LUH-O451S-WEU, MCU 1.0.21, stock ESP firmware
+# Saleae Logic 8 at 2 MS/s, D0 = MCU TX (MCU->ESP), D1 = ESP TX (ESP->MCU), 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+# Session file: saleae/session9.sal
+
+## Auto, auto-off on (last set in session8): target 46 % at 46 % humidity; misting stopped (offset 8 = 1), offset 22 = 1, power on
+  17.584  ESP->MCU  A5 22 34 06 00 45 01 E8 A2 00 00 2E
+  17.610  MCU->ESP  A5 12 34 04 00 85 01 E8 A2 00
+  17.633  ESP->MCU  A5 22 35 04 00 AD 01 10 41 00
+  17.759  MCU->ESP  A5 12 35 20 00 F6 01 10 41 00 01 15 00 01 01 00 00 64 01 2E 2E 17 00 01 00 00 00 01 43 87 ED 00 01 01 00 00 00 00
+
+## unchanged status, pushed about 61 s after the last one
+  78.848  MCU->ESP  A5 02 36 20 00 04 01 11 41 00 01 15 00 01 01 00 00 64 01 2E 2E 17 00 01 00 00 00 01 43 87 ED 00 01 01 00 00 00 00
+
+## app: auto-off off; offset 22 goes to 0 and misting resumes 0.5 s later, at 46 % humidity
+ 119.343  ESP->MCU  A5 22 36 05 00 72 01 E5 A5 00 00
+ 119.355  MCU->ESP  A5 12 36 04 00 83 01 E5 A5 00
+ 119.463  MCU->ESP  A5 02 37 20 00 04 01 11 41 00 01 15 00 01 01 00 00 64 01 2E 2E 17 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00
+ 119.904  MCU->ESP  A5 02 38 20 00 04 01 11 41 00 01 15 00 01 01 00 00 64 00 2E 2E 17 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00
+
+## unchanged status, about 61 s later; still misting at the target
+ 181.469  MCU->ESP  A5 02 39 20 00 03 01 11 41 00 01 15 00 01 01 00 00 64 00 2E 2E 17 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00
+
+## app: auto-off on; offset 22 goes to 1 and misting stops 0.6 s later, power on
+ 221.743  ESP->MCU  A5 22 37 05 00 70 01 E5 A5 00 01
+ 221.769  MCU->ESP  A5 12 37 04 00 82 01 E5 A5 00
+ 221.877  MCU->ESP  A5 02 3A 20 00 00 01 11 41 00 01 15 00 01 01 00 00 64 00 2E 2F 17 00 01 00 00 00 01 43 87 ED 00 01 01 00 00 00 00
+ 222.523  MCU->ESP  A5 02 3B 20 00 FE 01 11 41 00 01 15 00 01 01 00 00 64 01 2E 2F 17 00 01 00 00 00 01 43 87 ED 00 01 01 00 00 00 00

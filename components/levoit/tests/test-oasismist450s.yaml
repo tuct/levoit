@@ -1,0 +1,30 @@
+substitutions:
+  rx_pin: GPIO16
+  tx_pin: GPIO17
+
+esphome:
+  name: test-levoit-oasismist450s
+  min_version: 2026.6.0
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  baud_rate: 0
+
+# The cleaning reminder takes Home Assistant's clock
+api:
+
+wifi:
+  ssid: compile-test
+  password: compile-test
+
+packages:
+  device: !include ../../../devices/levoit-oasismist-450s/common.yaml
+  cleaning: !include ../../../devices/levoit-oasismist-450s/cleaning-reminder.yaml
+
+external_components:
+  - source: ../..
+    components: [levoit]

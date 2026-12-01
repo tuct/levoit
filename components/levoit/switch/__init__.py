@@ -28,6 +28,8 @@ TYPE_MAP = {
     "adaptive_start": SwitchType.ADAPTIVE_START,
     "dynamic_manual": SwitchType.DYNAMIC_MANUAL,
     "dynamic_sleep": SwitchType.DYNAMIC_SLEEP,
+    # OasisMist 450S only below
+    "auto_off": SwitchType.AUTO_OFF,
 }
 
 CONFIG_SCHEMA = switch.switch_schema(LevoitSwitch).extend(

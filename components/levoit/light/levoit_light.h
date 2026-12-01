@@ -47,5 +47,26 @@ class LevoitSproutLight : public light::LightOutput {
   bool publishing_{false};
 };
 
+// OasisMist 450S night light (CMD 01 C2 40): on/off and R, G, B bytes. The app
+// sets the brightness by scaling all three (devices/levoit-oasismist-450s/uart/
+// session1.txt, night-light), so brightness here is the largest of them.
+class LevoitNightlight : public light::LightOutput {
+ public:
+  void set_parent(Levoit *parent) { parent_ = parent; }
+  void setup_state(light::LightState *state) override { state_ = state; }
+  light::LightTraits get_traits() override;
+  // Called by ESPHome whenever HA changes the light
+  void write_state(light::LightState *state) override;
+  // The MCU's report; a write_state that only echoes it sends nothing
+  void apply_from_mcu(bool on, uint8_t red, uint8_t green, uint8_t blue);
+
+ private:
+  Levoit *parent_{nullptr};
+  light::LightState *state_{nullptr};
+  bool reported_{false};
+  bool reported_on_{false};
+  uint8_t reported_rgb_[3]{0, 0, 0};
+};
+
 }  // namespace levoit_component
 }  // namespace esphome

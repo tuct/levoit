@@ -1,0 +1,79 @@
+# Weekly cleaning reminder for the OasisMist 450S, on the ESP. Needs the
+# entities of common.yaml and Home Assistant's clock (the api of network.yaml).
+#
+# Cleaning Due turns on when the reminder is on, the tank had water the last
+# time the unit ran, and a week has passed since Cleaning Done was pressed
+# (or since the reminder first saw the clock). The clock is the wall clock, so
+# the week also counts while the ESP is off.
+
+substitutions:
+  cleaning_interval_days: "7"
+
+time:
+  - platform: homeassistant
+    id: cleaning_clock
+
+globals:
+  # Wall clock (epoch seconds) of the last cleaning; 0 until the clock is known
+  - id: cleaning_since
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  # Whether the tank had water the last time the unit was on
+  - id: cleaning_had_water
+    type: bool
+    restore_value: true
+    initial_value: "false"
+
+switch:
+  - platform: template
+    id: cleaning_reminder
+    name: Cleaning Reminder
+    icon: mdi:calendar-refresh
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_off:
+      - binary_sensor.template.publish:
+          id: cleaning_due
+          state: false
+
+binary_sensor:
+  - platform: template
+    id: cleaning_due
+    name: Cleaning Due
+    icon: mdi:spray-bottle
+    device_class: problem
+
+button:
+  - platform: template
+    name: Cleaning Done
+    icon: mdi:check-circle-outline
+    on_press:
+      - lambda: |-
+          auto now = id(cleaning_clock).now();
+          if (now.is_valid())
+            id(cleaning_since) = now.timestamp;
+      - binary_sensor.template.publish:
+          id: cleaning_due
+          state: false
+
+interval:
+  - interval: 1min
+    then:
+      - lambda: |-
+          auto now = id(cleaning_clock).now();
+          if (!now.is_valid())
+            return;
+          const uint32_t t = now.timestamp;
+          // Water in the tank, as seen while the unit runs: the MCU reports
+          // a shortage only while misting (uart/session3.txt)
+          if (id(humidifier_fan).state && id(water_tank_empty).has_state() && id(tank_removed).has_state())
+            id(cleaning_had_water) = !id(water_tank_empty).state && !id(tank_removed).state;
+          if (id(cleaning_since) == 0)
+            id(cleaning_since) = t;
+          const uint32_t interval = ${cleaning_interval_days} * 24u * 3600u;
+          const bool due = id(cleaning_reminder).state && id(cleaning_had_water) &&
+                           t >= id(cleaning_since) && t - id(cleaning_since) >= interval;
+          if (!id(cleaning_due).has_state() || id(cleaning_due).state != due)
+            id(cleaning_due).publish_state(due);

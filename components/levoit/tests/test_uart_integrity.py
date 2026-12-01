@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[3]
 COMPONENT = ROOT / 'components' / 'levoit'
 CORE_SOURCES = [
     'levoit_device.cpp', 'decoder.cpp',
-    'core_status.cpp', 'vital_status.cpp', 'sprout_status.cpp', 'superior_status.cpp', 'lv600s_status.cpp',
-    'core_commands.cpp', 'vital_commands.cpp', 'sprout_commands.cpp', 'superior_commands.cpp',
+    'core_status.cpp', 'vital_status.cpp', 'sprout_status.cpp', 'superior_status.cpp', 'lv600s_status.cpp', 'oasismist_status.cpp',
+    'core_commands.cpp', 'vital_commands.cpp', 'sprout_commands.cpp', 'superior_commands.cpp', 'oasismist_commands.cpp',
     'tlv.cpp', 'levoit_message.cpp',
 ]
 

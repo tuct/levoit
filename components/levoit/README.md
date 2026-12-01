@@ -116,7 +116,8 @@ Specify your model (must match device):
 levoit:
   id: air_purifier
   model: CORE300S  # Options: VITAL100S, VITAL200S, CORE200S, CORE300S, CORE400S,
-                   #          CORE600S, SPROUT, EVERESTAIR, SUPERIOR6000S, ELEVA300X
+                   #          CORE600S, SPROUT, EVERESTAIR, SUPERIOR6000S, ELEVA300X,
+                   #          LV600S, OASISMIST450S
 ```
 
 #### Step 5: Compile and Flash
@@ -207,7 +208,8 @@ uart:
 levoit:
   id: air_purifier
   model: CORE300S  # or VITAL100S, VITAL200S, CORE200S, CORE400S, CORE600S,
-                   #    SPROUT, EVERESTAIR, ELEVA300X, SUPERIOR6000S (humidifier)
+                   #    SPROUT, EVERESTAIR, ELEVA300X, SUPERIOR6000S (humidifier),
+                   #    LV600S, OASISMIST450S (humidifiers, uart at 9600)
 
 fan:
   - platform: levoit
@@ -435,6 +437,7 @@ Available speed levels and presets are based on model.
 | Sprout | 1–4 | Auto, Manual |
 | EverestAir | 1–3 | Auto, Turbo, Manual |
 | Eleva 300X | 1–4 (4 = Turbo) | Auto, Manual, Sleep |
+| OasisMist 450S | 1–9 (mist level) | Auto, Manual |
 
 The `fan_operating_mode` select exposes the active fan mode as a normal ESPHome select for dashboards that do not render fan presets directly. It stays synchronized with MCU fan-mode status and uses the same Manual / Sleep / Auto / Pet / Turbo model-specific modes as the fan preset path.
 
@@ -470,6 +473,27 @@ The Eleva 300X speaks the Vital protocol, with a few additions. Its MCU pushes s
 | Dynamic Sleep | switch | `dynamic_sleep` | Dynamic sleep (key `0x04`) **Eleva 300X only** |
 
 The MCU runs the quiet period itself. For the Timer trigger it needs the local time, which it asks for at boot (`02 22 55`): give the `levoit:` block a `time_id` (e.g. Home Assistant or SNTP time) and the component answers that request and re-sends the time after every clock sync. The timer uses the Vital `timer` number; the MCU pushes its countdown as a REPORT every second. Filter life is estimated on the ESP as for the other models: the `reset_filter_stats` button also sends the stock reset pair to the MCU (`02 05 55` + `03 00`, then `04 01 00` = not a genuine filter), and a filter reset on the unit's panel (`02 05 55` + `03 01 00` from the MCU) resets the ESP counters. At boot the component reports "not a genuine filter" (`04 01 00`), as a stock unit with an unlinked filter does. The protocol notes are in [the Eleva 300X folder](../../devices/levoit-eleva-300x/PROTOCOL.md).
+
+
+#### OasisMist 450S (humidifier)
+
+`model: OASISMIST450S`, with the UART at **9600** baud. Decoded from captures of an EU LUH-O451S-WEU with MCU 1.0.21 and the stock ESP ([uart/](../../devices/levoit-oasismist-450s/uart/)); the entities are in [common.yaml](../../devices/levoit-oasismist-450s/common.yaml). **Not tested on hardware.**
+
+| Feature | Type | Config Key | Description |
+|---------|----|------------|-------------|
+| Humidifier | fan | — | Power, mist level 1–9 as the speed, Manual / Auto as the preset |
+| Night Light | light | `type: nightlight` | RGB night light; the brightness is carried in the colour, as the app sends it (CMD `01 C2 40`) |
+| Target Humidity | number | `humidity_target` | 40–80 %; set `min_value`/`max_value` in YAML. Also sent with Auto |
+| Warm Mist Level | number | `warm_level` | 0–3 (CMD `01 12 41`) |
+| Timer | number | `timer` | Minutes. Runs on the ESP, as on the stock firmware, and ends with a power off; switching the unit off clears it |
+| Auto Off | switch | `auto_off` | The app's auto-off (CMD `01 E5 A5`), an Auto setting: on, Auto stops misting at the target; off, it keeps misting. Outside Auto nothing is sent and the switch goes back. The MCU does not report it; the switch shows what was last sent and turns on when Target Reached does |
+| Display | switch | `display` | Display on/off |
+| Humidity, Temperature | sensor | `humidity`, `temperature` | Humidity reads unknown until the sensor has read after mains power |
+| Mist Level | sensor | `mist_level` | The level the mister runs at; 0 while off |
+| Water Tank Empty, Tank Removed, Humidifying | binary_sensor | `water_tank_empty`, `tank_removed`, `humidifying` | With an empty tank the MCU switches the unit off itself after about 9 s |
+| Target Reached | binary_sensor | `target_reached` | Auto-off stopped Auto at its target (status offset 22), the app's "Target reached" |
+
+The MCU pushes its status on a change and about once a minute, so the component asks once at boot and after each target change, as the stock ESP does. The light platform's `type` defaults to `sprout`, so existing Sprout configs are unchanged.
 
 
 #### Display / Light

@@ -22,6 +22,8 @@ TYPE_MAP = {
     "mcu_fault": BinarySensorType.MCU_FAULT,
     "heating_enabled": BinarySensorType.HEATING_ENABLED,
     "mcu_connection": BinarySensorType.MCU_CONNECTION,
+    # OasisMist 450S only below
+    "target_reached": BinarySensorType.TARGET_REACHED,
     # Eleva 300X only below
     "quiet_active": BinarySensorType.QUIET_ACTIVE,
     # Core models

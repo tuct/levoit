@@ -80,6 +80,8 @@ namespace esphome
 
             if (isLv600s)
                 preset_modes = {"Manual", "Sleep", "Humidity"};
+            if (model == ModelType::OASISMIST450S)
+                preset_modes = {"Manual", "Auto"};  // no Sleep on this unit
             this->speed_count_ = parent_->device().speed_count();
 
             // Construct traits

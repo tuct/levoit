@@ -1,0 +1,27 @@
+# LUH-O451S-WEU: original ESP32-SOLO module, MCU link on the same pins as the
+# LV600S. Not tested on hardware; verify your board before flashing.
+substitutions:
+  device_name: levoit-oasismist-450s
+  wifi_ap_ssid: Levoit OasisMist Setup
+  rx_pin: GPIO16
+  tx_pin: GPIO17
+
+esphome:
+  name: ${device_name}
+  min_version: 2026.6.0
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_FREERTOS_UNICORE: y
+
+packages:
+  network: !include network.yaml
+  device: !include common.yaml
+  cleaning: !include cleaning-reminder.yaml
+
+external_components:
+  - source: ../../components
+    components: [levoit]
