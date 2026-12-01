@@ -184,7 +184,7 @@ component. Where each one stands: [docs/humidifiers.md](./docs/humidifiers.md).
 <td align="center" valign="top" width="33%">
 <a href="./devices/levoit-oasismist-450s"><img src="./docs/images/devices/levoit-oasismist-450s.jpg" width="150" alt="OasisMist 450S"></a><br>
 <b><a href="./devices/levoit-oasismist-450s">OasisMist 450S</a></b><br>
-<sub>🚧 Untested on hardware · 4.5 L</sub><br>
+<sub>✅ Tested on a XIAO C3 · 4.5 L</sub><br>
 <sub>Warm and cool mist, RGB night light, one EU unit on MCU 1.0.21</sub><br>
 <sub>On <a href="./devices/levoit-oasismist-450s/levoit-oasismist-450s_dev.yaml"><code>levoit</code>, <code>model: OASISMIST450S</code></a></sub><br>
 <sub>🟩🟩🟩 Easy to open</sub><br>

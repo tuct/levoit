@@ -4,7 +4,8 @@
 
 Local ESPHome support for the OasisMist 450S warm/cool-mist humidifier, as
 `model: OASISMIST450S` on the [`levoit`](../../components/levoit/README.md)
-component. **Compiles, not tested on hardware.** The steps shared by all
+component. **Tested on hardware with an added Seeed XIAO ESP32-C3**; the
+XIAO ESP32-S3 config and the original ESP are untested. The steps shared by all
 devices are in the [install guide](../../docs/installing.md); this page has
 what is particular to the 450S.
 
@@ -56,8 +57,9 @@ the stock ESP firmware and MCU 1.0.21; every command the component sends is
 one the stock ESP sent in those captures, checked byte for byte in the host
 tests. The firmware compiles on the minimum and the newest ESPHome. On the
 unit, the board points in [PROTOCOL.md](PROTOCOL.md#board-points) were
-measured and the stock firmware was read back twice over UART0; ESPHome has
-not been flashed yet.
+measured and the stock firmware was read back twice over UART0. ESPHome runs
+on the unit with an added Seeed XIAO ESP32-C3; it has not been flashed to the
+original module.
 
 ## 1. Build the firmware
 
@@ -166,9 +168,9 @@ with `write-flash 0 stock.bin` restores the stock firmware.
 Configs: [`levoit-oasismist-450s-c3.yaml`](levoit-oasismist-450s-c3.yaml) (Seeed
 XIAO ESP32-C3) and [`levoit-oasismist-450s-s3.yaml`](levoit-oasismist-450s-s3.yaml)
 (Seeed XIAO ESP32-S3); another ESP is the *own ESP* choice in Add device.
-**Untested on hardware**: the points below are measured
-([PROTOCOL.md](PROTOCOL.md#board-points), Figure 7), the XIAO pins are a choice
-made in the configs, and the photos show one unit wired for a Seeed XIAO.
+**Tested with the XIAO ESP32-C3**; the S3 config is untested. The points below
+are measured ([PROTOCOL.md](PROTOCOL.md#board-points), Figure 7), and the photos
+show one unit wired for a Seeed XIAO.
 
 | Signal | Board point | Wire in Figure 9 |
 |--------|-------------|------------------|
