@@ -86,7 +86,8 @@ it.
    from the cord, and remove the screw under each (Figures 1 and 2).
 2. Take out the water tank. Behind it, remove the four screws (Figure 3);
    the lower right one sits deep in its hole and hardly shows in the photo.
-3. Slide the front cover out, carefully (Figure 4).
+3. Take off the front cover, carefully: pull its top outward, away from the
+   tank bay, then lift it up (Figure 4).
 
 The control board carries the ESP32-SOLO-1C on one side (Figure 5) and the
 display, buttons and connectors on the other (Figure 6).
@@ -103,9 +104,9 @@ display, buttons and connectors on the other (Figure 6).
 
 ![The tank bay with the tank removed, its four screws circled](images/08-tank-bay-screws.jpg)
 
-### Figure 4 — Front cover sliding out
+### Figure 4 — Front cover, top pulled out
 
-![The front cover partly slid out of the base, the empty water bay beside it](images/09-front-cover.jpg)
+![The front cover seen from the side, its top pulled outward from the base, the tank bay beside it](images/09-front-cover.jpg)
 
 ### Figure 5 — Control board, module side
 
