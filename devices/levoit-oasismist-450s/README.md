@@ -174,9 +174,10 @@ photos show one unit wired for a Seeed XIAO.
   is not known. Do not plug the ESP's USB in while it is fed from `JR6`.
 - The four wires leave the housing at the bottom (Figure 9). A XIAO ESP32-C3
   or ESP32-S3 with its external antenna can be pushed into the opening at the
-  front corner of the base (Figures 10 and 11). For a bigger board, remove
-  all six screws on the underside and open the base from below: that leaves
-  more room to work (Figure 12). The base holds the heater and the mains-side
+  front corner of the base (Figures 10 and 11). To mount a board properly
+  rather than only push it in, or to fit a bigger one, remove all six screws
+  on the underside and open the base from below: that leaves more room to work
+  (Figure 12). The base holds the heater and the mains-side
   wiring, so keep the unit unplugged while it is open.
 
 The generic steps are in the [install guide](../../docs/installing.md#4-add-your-own-esp32).
