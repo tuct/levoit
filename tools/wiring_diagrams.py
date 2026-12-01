@@ -19,6 +19,7 @@ The XIAO is the photo in docs/images/xiao, seen from below.
 
 from __future__ import annotations
 
+from itertools import combinations, permutations
 import json
 from pathlib import Path
 import sys
@@ -187,6 +188,8 @@ class Board:
 
     def label(self, cv: Canvas, name: str, colour: str, text: str | None = None) -> None:
         p = self.points[name]
+        if "tag" in p and p["tag"] is None:
+            return  # "tag": null, the photo's own silkscreen names it
         x, y = self.at(name)
         dx, dy, anchor = p.get("tag", [16, 0, "lm"])
         cv.tag((x + dx, y + dy), text or p.get("tag_text", p["label"]), colour, anchor)
@@ -220,17 +223,181 @@ def place_xiao(cv: Canvas, chip: str, x0: float, y0: float, height: float):
     return pins, (bx0, by0, bx1, by1)
 
 
+GAP = 20  # centre to centre: a wire with its edge is 10 wide, the gap at least one wire
+
+
+def _segments(pts):
+    return list(zip(pts, pts[1:]))
+
+
+def _touch(a, b, c, d) -> bool:
+    """Segments ab and cd cross or touch."""
+    def side(p, q, r):
+        v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+        return 0 if abs(v) < 1e-6 else (1 if v > 0 else -1)
+
+    def on(p, q, r):
+        return min(p[0], q[0]) - 1e-6 <= r[0] <= max(p[0], q[0]) + 1e-6 and min(p[1], q[1]) - 1e-6 <= r[1] <= max(p[1], q[1]) + 1e-6
+
+    o1, o2, o3, o4 = side(a, b, c), side(a, b, d), side(c, d, a), side(c, d, b)
+    if o1 != o2 and o3 != o4:
+        return True
+    return (o1 == 0 and on(a, b, c)) or (o2 == 0 and on(a, b, d)) or (o3 == 0 and on(c, d, a)) or (o4 == 0 and on(c, d, b))
+
+
+def _close(a, b, c, d) -> bool:
+    """Parallel segments nearer than GAP along more than GAP of their length."""
+    for i in (0, 1):
+        j = 1 - i
+        if a[j] == b[j] and c[j] == d[j]:
+            lo = max(min(a[i], b[i]), min(c[i], d[i]))
+            hi = min(max(a[i], b[i]), max(c[i], d[i]))
+            return abs(a[j] - c[j]) < GAP and hi - lo > GAP
+    return False
+
+
+def _hits(box, a, b) -> bool:
+    """Segment ab passes through box (grown by half a wire): Liang-Barsky clipping."""
+    l, t, r, bt = box[0] - 4, box[1] - 4, box[2] + 4, box[3] + 4
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    lo, hi = 0.0, 1.0
+    for p_, q_ in ((-dx, a[0] - l), (dx, r - a[0]), (-dy, a[1] - t), (dy, bt - a[1])):
+        if p_ == 0:
+            if q_ < 0:
+                return False
+        else:
+            u = q_ / p_
+            if p_ < 0:
+                lo = max(lo, u)
+            else:
+                hi = min(hi, u)
+            if lo > hi:
+                return False
+    return True
+
+
+def problems(wires, boxes) -> list[str]:
+    """What a set of wires gets wrong: crossings, gaps narrower than a wire,
+    wires under a tag or over another point. wires: (name, net, points it
+    starts or ends on, polyline); boxes: (name, point it belongs to or None, box)."""
+    out = []
+    for (na, neta, _ea, pa), (nb, netb, _eb, pb) in combinations(wires, 2):
+        if neta == netb:
+            continue
+        for s in _segments(pa):
+            for t in _segments(pb):
+                if _touch(*s, *t):
+                    out.append(f"{na} crosses {nb}")
+                elif _close(*s, *t):
+                    out.append(f"{na} too close to {nb}")
+    for name, owner, box in boxes:
+        for wn, _net, ends, pts in wires:
+            if owner is not None and owner in ends:
+                continue
+            if any(_hits(box, *s) for s in _segments(pts)):
+                out.append(f"{wn} under {name}")
+    return out
+
+
+def _score(found, wires) -> float:
+    length = sum(abs(b[0] - a[0]) + abs(b[1] - a[1]) for *_x, pts in wires for a, b in _segments(pts))
+    return 1000 * len(found) + length
+
+
+def point_boxes(cv: Canvas, board: Board, names, texts: dict | None = None) -> list:
+    """The ring and the tag of each named point, as boxes for `problems`."""
+    out = []
+    for name in sorted(names):
+        p = board.points[name]
+        x, y = board.at(name)
+        out.append((f"point {name}", name, (x - 11, y - 11, x + 11, y + 11)))
+        if "tag" in p and p["tag"] is None:
+            continue
+        dx, dy, anchor = p.get("tag", [16, 0, "lm"])
+        text = (texts or {}).get(name) or p.get("tag_text", p["label"])
+        l, t, r, b = cv.g.textbbox(cv.s(x + dx, y + dy), text, font=font(13, True), anchor=anchor)
+        out.append((f"tag {name}", None, (l / K - 5, t / K - 5, r / K + 5, b / K + 5)))
+    return out
+
+
+def route_sides(cv: Canvas, board: Board, spec: dict, chip: str, pins, xiao, feeds) -> float:
+    """layout route "sides": power and GND leave their points to the left, down
+    the margin and along under the photo into the XIAO's left row; the MCU link
+    leaves to the right, over the XIAO's USB end into its right row; EN to GND on
+    the board. Every lane order is tried; the one with the fewest crossings,
+    narrow gaps and wires under tags wins, and what is left is printed."""
+    bx0, by0, bx1, by1 = xiao
+    px0, py0, px1, py1 = board.box
+    rx, tx = spec["xiao"][chip]["rx"], spec["xiao"][chip]["tx"]
+    if rx in LEFT or tx in LEFT:
+        raise SystemExit("route sides: the MCU link must go to the XIAO's right row")
+    en_gnd = spec["en_gnd"]
+
+    boxes = point_boxes(cv, board, {f[0] for f in feeds} | {"MCU_TX", "MCU_RX", "EN", en_gnd}, {"EN": "EN → GND"})
+
+    n = len(feeds)
+    cols = [px0 - 25 - 25 * k for k in range(n)]  # 0 nearest the photo
+    lanes = [py1 + 35 + 25 * k for k in range(n)]  # 0 nearest the photo
+    drops = [bx0 - 40 - 30 * k for k in range(n)]  # 0 nearest the XIAO
+    starts = [[board.at(f[0]), *board.via(f[0])] for f in feeds]
+
+    def power(rank, drop):
+        out = []
+        for i, (point, pin, _colour, _dashed) in enumerate(feeds):
+            s = starts[i]
+            c, l, d, py = cols[rank[i]], lanes[rank[i]], drops[drop[i]], pins[pin][1]
+            out.append((f"{point} wire", pin, {point}, [*s, (c, s[-1][1]), (c, l), (d, l), (d, py), pins[pin]]))
+        return out
+
+    best = min((power(r, d) for r in permutations(range(n)) for d in permutations(range(n))), key=lambda w: _score(problems(w, boxes), w))
+
+    top = min(300, by0)
+    dcols, tops, rcols = [px1 + 30, px1 + 60], [top - 25, top - 50], [bx1 + 45, bx1 + 80]
+
+    def data(a, b, c):
+        out = []
+        for k, (point, pin) in enumerate((("MCU_TX", rx), ("MCU_RX", tx))):
+            s = [board.at(point), *board.via(point)]
+            x, y, r = dcols[a[k]], tops[b[k]], rcols[c[k]]
+            out.append((f"{point} wire", point, {point}, [*s, (x, s[-1][1]), (x, y), (r, y), (r, pins[pin][1]), pins[pin]]))
+        return out
+
+    two = list(permutations(range(2)))
+    best += min((data(a, b, c) for a in two for b in two for c in two), key=lambda w: _score(problems(best + w, boxes), w))
+
+    en, gp = board.at("EN"), board.at(en_gnd)
+    via = board.via("EN")
+    if via:
+        ens = [[en, *via, gp]]
+    else:
+        ens = [[en, (gp[0], en[1]), gp], [en, (en[0], gp[1]), gp]]
+        for x in (max(en[0], gp[0]) + 30, min(en[0], gp[0]) - 30):
+            for y in (min(en[1], gp[1]) - 30, max(en[1], gp[1]) + 30):
+                ens += [[en, (x, en[1]), (x, y), (gp[0], y), gp], [en, (en[0], y), (x, y), (x, gp[1]), gp]]
+    best += min(([("EN wire", "GND", {"EN", en_gnd}, w)] for w in ens), key=lambda w: _score(problems(best + w, boxes), w))
+
+    for warning in sorted(set(problems(best, boxes))):
+        print(f"  {spec['title']} {chip}: {warning}")
+    colours = [(f[2], f[3]) for f in feeds] + [("blue", False), ("yellow", False), ("black", False)]
+    for (_name, _net, _ends, line), (colour, dashed) in zip(best, colours):
+        cv.wire(line, colour, dashed)
+    return lanes[-1]
+
+
 def add_esp(folder: Path, spec: dict, chip: str) -> None:
     pins_of = spec["xiao"][chip]
     rx, tx = pins_of["rx"], pins_of["tx"]
     down = spec.get("layout", {}).get("data_route") == "down"
-    width, height = layout(folder, spec, 110 if down else 0)
+    sides = spec.get("layout", {}).get("route") == "sides"
+    # power feeds: the supplies, GND, and an alternative supply's own GND
+    n_feeds = len(spec["power"]) + 1 + sum(1 for p in spec["power"] if p.get("alternative") and p.get("gnd"))
+    width, height = layout(folder, spec, 110 if down else 35 + 25 * n_feeds if sides else 0)
     cv = Canvas(height)
     cv.text((40, 24), f"{spec['title']}: add a {CHIP[chip]}", 28, True)
     power = spec["power"]
     supply = " or ".join(f"{p['volts']} from {p['name']}" for p in power)
     cv.text((40, 66), f"The original module stays on the board with EN tied to GND. One supply only: {supply}.", 16, fill=MUTED)
-    board = Board(cv, folder, spec, 40, 260, width)
+    board = Board(cv, folder, spec, 40 + 25 * n_feeds + 20 if sides else 40, 260, width)
     pins, (bx0, by0, bx1, by1) = place_xiao(cv, chip, spec.get("layout", {}).get("xiao_x", 1290), 300, 380)
     px0, py0, px1, py1 = board.box
 
@@ -238,63 +405,69 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     # the highest lane, rightmost drop to the topmost pin
     feeds = [(p["point"], "5V" if p["volts"] == "5 V" else "3V3", "grey" if p.get("alternative") else "red", bool(p.get("alternative"))) for p in power]
     feeds.append((spec["gnd"]["point"], "GND", "black", False))
-    order = {"5V": 0, "GND": 1, "3V3": 2}
-    # an alternative supply (dashed) on the highest lane, the rest left to right
-    by_point = sorted(feeds, key=lambda f: (not f[3], board.at(f[0])[0]))
-    lanes = {f[0]: 135 + 25 * i for i, f in enumerate(by_point)}
-    for point, pin, colour, dashed in feeds:
-        # `via` on a point: photo pixels the wire passes first, to keep it off
-        # a neighbouring pad; `exit`: a sideways jog (canvas px) before it turns up
-        via = board.via(point)
-        sx, sy = via[-1] if via else board.at(point)
-        ex = sx + board.points[point].get("exit", 0)
-        drop = bx0 - 40 - 30 * order[pin]
-        py = pins[pin][1]
-        cv.wire([board.at(point), *via, (ex, sy), (ex, lanes[point]), (drop, lanes[point]), (drop, py), (pins[pin][0], py)], colour, dashed)
-    # the MCU link under the XIAO to its pins; the two cross once: the TX/RX swap
-    mtx, mrx = board.at("MCU_TX"), board.at("MCU_RX")
-
-    def column(pin: str, deeper: bool) -> float:
-        # right row: up beside the XIAO, the deeper lane outside; left row: up
-        # left of the power drops, the shallower lane outside
-        if pin in LEFT:
-            return bx0 - (130 if deeper else 160)
-        return bx1 + (80 if deeper else 45)
-
-    if spec.get("layout", {}).get("data_route") == "down":
-        # straight down out of the photo, then along under it and the XIAO: the
-        # left point on the deeper lane
-        tx_deeper = mtx[0] < mrx[0]
-        base = max(py1, by1) + 45
-        lane_tx, lane_rx = (base + 30, base) if tx_deeper else (base, base + 30)
-        r_tx, r_rx = column(rx, tx_deeper), column(tx, not tx_deeper)
-        cv.wire([mtx, (mtx[0], lane_tx), (r_tx, lane_tx), (r_tx, pins[rx][1]), pins[rx]], "blue")
-        cv.wire([mrx, (mrx[0], lane_rx), (r_rx, lane_rx), (r_rx, pins[tx][1]), pins[tx]], "yellow")
-        low2 = base + 30
-    else:
-        low1, low2 = by1 + 45, by1 + 75
-        # a pin on the left row takes the shallower lane; both on the left: the
-        # higher pin does
-        if rx in LEFT and tx in LEFT:
-            tx_deeper = pins[tx][1] < pins[rx][1]
-        else:
-            tx_deeper = tx in LEFT and rx not in LEFT
-        (lt, ct), (lr, cr) = ((low2, 55), (low1, 30)) if tx_deeper else ((low1, 30), (low2, 55))
-        r_tx, r_rx = column(rx, tx_deeper), column(tx, not tx_deeper)
-        cv.wire([mtx, (px1 + ct, mtx[1]), (px1 + ct, lt), (r_tx, lt), (r_tx, pins[rx][1]), pins[rx]], "blue")
-        cv.wire([mrx, (px1 + cr, mrx[1]), (px1 + cr, lr), (r_rx, lr), (r_rx, pins[tx][1]), pins[tx]], "yellow")
-    # EN to GND on the board: up or down first, or with en_route "across" sideways first
+    # an alternative supply can bring its own GND: dashed, on a drop further out
+    feeds += [(p["gnd"], "GND", "black", True) for p in power if p.get("alternative") and p.get("gnd")]
     en, gp = board.at("EN"), board.at(spec["en_gnd"])
-    across = spec.get("layout", {}).get("en_route") == "across"
-    via = board.via("EN")
-    if via:
-        cv.wire([en, *via, gp], "black")
+    if sides:
+        low2 = route_sides(cv, board, spec, chip, pins, (bx0, by0, bx1, by1), feeds)
     else:
-        cv.wire([en, (gp[0], en[1]) if across else (en[0], gp[1]), gp], "black")
+        order = {"5V": 0, "GND": 1, "3V3": 2}
+        # an alternative supply (dashed) on the highest lane, the rest left to right
+        by_point = sorted(feeds, key=lambda f: (not f[3], board.at(f[0])[0]))
+        lanes = {f[0]: 135 + 25 * i for i, f in enumerate(by_point)}
+        for point, pin, colour, dashed in feeds:
+            # `via` on a point: photo pixels the wire passes first, to keep it off
+            # a neighbouring pad; `exit`: a sideways jog (canvas px) before it turns up
+            via = board.via(point)
+            sx, sy = via[-1] if via else board.at(point)
+            ex = sx + board.points[point].get("exit", 0)
+            drop = bx0 - 40 - 30 * (3 if pin == "GND" and dashed else order[pin])
+            py = pins[pin][1]
+            cv.wire([board.at(point), *via, (ex, sy), (ex, lanes[point]), (drop, lanes[point]), (drop, py), (pins[pin][0], py)], colour, dashed)
+        # the MCU link under the XIAO to its pins; the two cross once: the TX/RX swap
+        mtx, mrx = board.at("MCU_TX"), board.at("MCU_RX")
+
+        def column(pin: str, deeper: bool) -> float:
+            # right row: up beside the XIAO, the deeper lane outside; left row: up
+            # left of the power drops, the shallower lane outside
+            if pin in LEFT:
+                return bx0 - (130 if deeper else 160)
+            return bx1 + (80 if deeper else 45)
+
+        if spec.get("layout", {}).get("data_route") == "down":
+            # straight down out of the photo, then along under it and the XIAO: the
+            # left point on the deeper lane
+            tx_deeper = mtx[0] < mrx[0]
+            base = max(py1, by1) + 45
+            lane_tx, lane_rx = (base + 30, base) if tx_deeper else (base, base + 30)
+            r_tx, r_rx = column(rx, tx_deeper), column(tx, not tx_deeper)
+            cv.wire([mtx, (mtx[0], lane_tx), (r_tx, lane_tx), (r_tx, pins[rx][1]), pins[rx]], "blue")
+            cv.wire([mrx, (mrx[0], lane_rx), (r_rx, lane_rx), (r_rx, pins[tx][1]), pins[tx]], "yellow")
+            low2 = base + 30
+        else:
+            low1, low2 = by1 + 45, by1 + 75
+            # a pin on the left row takes the shallower lane; both on the left: the
+            # higher pin does
+            if rx in LEFT and tx in LEFT:
+                tx_deeper = pins[tx][1] < pins[rx][1]
+            else:
+                tx_deeper = tx in LEFT and rx not in LEFT
+            (lt, ct), (lr, cr) = ((low2, 55), (low1, 30)) if tx_deeper else ((low1, 30), (low2, 55))
+            r_tx, r_rx = column(rx, tx_deeper), column(tx, not tx_deeper)
+            cv.wire([mtx, (px1 + ct, mtx[1]), (px1 + ct, lt), (r_tx, lt), (r_tx, pins[rx][1]), pins[rx]], "blue")
+            cv.wire([mrx, (px1 + cr, mrx[1]), (px1 + cr, lr), (r_rx, lr), (r_rx, pins[tx][1]), pins[tx]], "yellow")
+        # EN to GND on the board: up or down first, or with en_route "across" sideways first
+        across = spec.get("layout", {}).get("en_route") == "across"
+        via = board.via("EN")
+        if via:
+            cv.wire([en, *via, gp], "black")
+        else:
+            cv.wire([en, (gp[0], en[1]) if across else (en[0], gp[1]), gp], "black")
 
     for point, _pin, colour, _dashed in feeds:
         cv.ring(board.at(point), colour)
-        board.label(cv, point, colour)
+        if point != spec["en_gnd"]:
+            board.label(cv, point, colour)
     for point, colour in (("MCU_TX", "blue"), ("MCU_RX", "yellow")):
         cv.ring(board.at(point), colour)
         board.label(cv, point, colour)
@@ -310,22 +483,60 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
             cv.tag((bx0 + 12, pins[pin][1]), text, colour, "lm", 12)
         else:
             cv.tag((bx1 - 12, pins[pin][1]), text, colour, "rm", 12)
-    cv.text(((bx0 + bx1) / 2, max(low2 + 30, by1 + 40) if spec.get("layout", {}).get("data_route") != "down" else by1 + 20), f"{CHIP[chip]}, seen from below", 15, True, anchor="mt")
+    cv.text(((bx0 + bx1) / 2, max(low2 + 30, by1 + 40) if not (down or sides) else by1 + 20), f"{CHIP[chip]}, seen from below", 15, True, anchor="mt")
 
     pts = spec["points"]
     rows = []
     for p in power:
         pin = "5V" if p["volts"] == "5 V" else "3V3"
-        rows.append(("grey" if p.get("alternative") else "red", f"{'or ' if p.get('alternative') else ''}{p['volts']}: {p['name']} → {pin}{' (not both)' if p.get('alternative') else ''}"))
+        gnd = f", {spec['points'][p['gnd']]['label']} → GND" if p.get("alternative") and p.get("gnd") else ""
+        rows.append(("grey" if p.get("alternative") else "red", f"{'or ' if p.get('alternative') else ''}{p['volts']}: {p['name']} → {pin}{gnd}{' (not both)' if p.get('alternative') else ''}"))
     rows += [
         ("black", f"GND: {spec['gnd']['name']} → GND"),
         ("blue", f"{pts['MCU_TX']['label']} → {rx} (GPIO{GPIO[chip][rx]}, RX)"),
         ("yellow", f"{tx} (GPIO{GPIO[chip][tx]}, TX) → {pts['MCU_RX']['label']}"),
         ("black", f"EN → {pts[spec['en_gnd']]['label']}: holds the original module in reset"),
     ]
-    y = cv.legend(40, max(py1, by1) + (150 if down else 30), rows)
+    y = cv.legend(40, low2 + 40 if sides else max(py1, by1) + (150 if down else 30), rows)
     cv.text((40, y + 10), f"{spec['source']} XIAO pins: the -{chip} config.", 13, fill=MUTED)
     cv.save(folder / "images" / f"wiring-xiao-{chip}.jpg")
+
+
+def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dict) -> dict:
+    """flash layout route "sides": the four adapter wires leave their pads to
+    the right; the adapter's pins are drawn in the order that keeps them apart
+    (adapters differ anyway). IO0 and EN go to the touch point on lanes of
+    their own. Returns the adapter pin rows."""
+    f = spec["flash"]
+    ax0, ay0, _ax1, _ay1 = adapter
+    px1 = board.box[2]
+    boxes = point_boxes(cv, board, {p for p, *_x in feeds} | {f["io0"], "EN", f["touch"]}, texts)
+    cols = [px1 + 30 + 28 * k for k in range(len(feeds))]
+    slots = [ay0 + 40 + 40 * k for k in range(len(feeds))]
+
+    def make(order, col):
+        rows = {feeds[i][1]: slots[order[i]] for i in range(len(feeds))}
+        out = []
+        for i, (point, pin, _colour) in enumerate(feeds):
+            s = [board.at(point), *board.via(point)]
+            x = cols[col[i]]
+            out.append((f"{point} wire", pin, {point}, [*s, (x, s[-1][1]), (x, rows[pin]), (ax0 - 6, rows[pin])]))
+        return out, rows
+
+    n = range(len(feeds))
+    wires, rows = min((make(o, c) for o in permutations(n) for c in permutations(n)), key=lambda m: _score(problems(m[0], boxes), m[0]))
+    io, en, touch = board.at(f["io0"]), board.at("EN"), board.at(f["touch"])
+    side = -12 if touch[0] > max(io[0], en[0]) else 12
+    cands = [[("IO0 touch", "IO0", {f["io0"], f["touch"]}, [io, (io[0], touch[1] + a), (touch[0] + side, touch[1] + a)]),
+              ("EN touch", "EN", {"EN", f["touch"]}, [en, (en[0], touch[1] - a), (touch[0] + side, touch[1] - a)])] for a in (-10, 10)]
+    touches = min(cands, key=lambda w: _score(problems(wires + w, boxes), w))
+    for warning in sorted(set(problems(wires + touches, boxes))):
+        print(f"  {spec['title']} flash: {warning}")
+    for (_name, _net, _ends, line), (_p, _pin, colour) in zip(wires, feeds):
+        cv.wire(line, colour)
+    cv.wire(touches[0][3], "purple", dashed=True, width=5)
+    cv.wire(touches[1][3], "green", dashed=True, width=5)
+    return rows
 
 
 def flash(folder: Path, spec: dict) -> None:
@@ -333,6 +544,7 @@ def flash(folder: Path, spec: dict) -> None:
     # the flash header can be on another photo: then flash has its own photo, crop and points
     spec = {**spec, **{key: f[key] for key in ("photo", "crop", "points", "layout", "rotate") if key in f}}
     below = spec.get("layout", {}).get("flash_route") == "below"
+    sides = spec.get("layout", {}).get("route") == "sides"
     width, height = layout(folder, spec, 130 if below else 0)
     cv = Canvas(height)
     cv.text((40, 24), f"{spec['title']}: back up or flash the original ESP32", 28, True)
@@ -348,7 +560,15 @@ def flash(folder: Path, spec: dict) -> None:
     # the flash header can have its own GND; else the board's GND point
     gnd, v33 = f.get("gnd", spec["gnd"]["point"]), f["power"]
     wires = [(gnd, "GND", "black"), (v33, "3V3", "red"), (f["txd0"], "RX", "blue"), (f["rxd0"], "TX", "yellow")]
-    if below:
+    touch_label = spec["points"][f["touch"]]["label"]
+    short = spec["points"][f["touch"]].get("short", touch_label)
+    # layout.short_touch_tags: "IO0: hold" / "EN: tap" where the header is crowded
+    terse = spec.get("layout", {}).get("short_touch_tags")
+    io_tag = "IO0: hold" if terse else f"IO0: hold to the {short}"
+    en_tag = "EN: tap" if terse else f"EN: tap to the {short}"
+    if sides:
+        rows = flash_sides(cv, board, spec, wires, (ax0, ay0, ax1, ay1), {f["io0"]: io_tag, "EN": en_tag})
+    elif below:
         # all four along under the photo: the leftmost pad on the deepest lane
         # and the outermost column, to the lowest adapter pin
         wires.sort(key=lambda w: board.at(w[0])[0])
@@ -373,30 +593,28 @@ def flash(folder: Path, spec: dict) -> None:
     for name, y in rows.items():
         cv.g.rectangle(cv.s(ax0 - 6, y - 8, ax0 + 10, y + 8), fill=(214, 175, 90), outline=INK, width=K)
         cv.text((ax0 + 18, y), name, 14, True, fill=(236, 239, 241), anchor="lm")
-    # IO0 and EN are done by hand against a GND point: dotted, not wires
     io, en, touch = board.at(f["io0"]), board.at("EN"), board.at(f["touch"])
-    if spec.get("layout", {}).get("touch_route") == "up":
-        # straight up or down to the touch point's height, then across to it
-        side = -12 if touch[0] > io[0] else 12
-        cv.wire([io, (io[0], touch[1] + 10), (touch[0] + side, touch[1] + 10)], "purple", dashed=True, width=5)
-        cv.wire([en, (en[0], touch[1] - 10), (touch[0] + side, touch[1] - 10)], "green", dashed=True, width=5)
-    else:
-        cv.wire([io, (touch[0] + 14, io[1]), (touch[0] + 14, touch[1] + 12)], "purple", dashed=True, width=5)
-        ex = en[0] + board.points["EN"].get("exit", 0)
-        side = -12 if touch[0] > ex else 12
-        cv.wire([en, (ex, en[1]), (ex, touch[1]), (touch[0] + side, touch[1])], "green", dashed=True, width=5)
+    if not sides:
+        # IO0 and EN are done by hand against a GND point: dotted, not wires
+        io, en, touch = board.at(f["io0"]), board.at("EN"), board.at(f["touch"])
+        if spec.get("layout", {}).get("touch_route") == "up":
+            # straight up or down to the touch point's height, then across to it
+            side = -12 if touch[0] > io[0] else 12
+            cv.wire([io, (io[0], touch[1] + 10), (touch[0] + side, touch[1] + 10)], "purple", dashed=True, width=5)
+            cv.wire([en, (en[0], touch[1] - 10), (touch[0] + side, touch[1] - 10)], "green", dashed=True, width=5)
+        else:
+            cv.wire([io, (touch[0] + 14, io[1]), (touch[0] + 14, touch[1] + 12)], "purple", dashed=True, width=5)
+            ex = en[0] + board.points["EN"].get("exit", 0)
+            side = -12 if touch[0] > ex else 12
+            cv.wire([en, (ex, en[1]), (ex, touch[1]), (touch[0] + side, touch[1])], "green", dashed=True, width=5)
     for point, colour in ((gnd, "black"), (v33, "red"), (f["txd0"], "blue"), (f["rxd0"], "yellow"), (f["io0"], "purple"), ("EN", "green"), (f["touch"], "black")):
         cv.ring(board.at(point), colour)
     board.label(cv, gnd, "black")
     board.label(cv, v33, "red")
     board.label(cv, f["txd0"], "blue")
     board.label(cv, f["rxd0"], "yellow")
-    touch_label = spec["points"][f["touch"]]["label"]
-    short = spec["points"][f["touch"]].get("short", touch_label)
-    # layout.short_touch_tags: "IO0: hold" / "EN: tap" where the header is crowded
-    terse = spec.get("layout", {}).get("short_touch_tags")
-    board.label(cv, f["io0"], "purple", "IO0: hold" if terse else f"IO0: hold to the {short}")
-    board.label(cv, "EN", "green", "EN: tap" if terse else f"EN: tap to the {short}")
+    board.label(cv, f["io0"], "purple", io_tag)
+    board.label(cv, "EN", "green", en_tag)
     board.label(cv, f["touch"], "black")
     pts = spec["points"]
     v33_name = pts[v33].get("name", pts[v33]["label"])
