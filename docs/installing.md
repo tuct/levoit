@@ -31,6 +31,9 @@ board instead of steps 3 and 4; their guides describe that part on their own.
 | Back to stock | Remove the wires; the stock firmware was never touched | Restore your backup over the pads |
 | Locked modules | Works on every model | Only modules without secure boot (not the Philips AC0650) |
 
+<a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="images/xiao/xiao-esp32c3.jpg" width="150" alt="Seeed XIAO ESP32-C3, top"></a>
+<a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="images/xiao/xiao-esp32s3.jpg" width="150" alt="Seeed XIAO ESP32-S3, top"></a>
+
 A third way, keeping both ESPs on the UART with a two-position switch on the
 original's `EN` to choose which one runs, keeps the stock firmware one flick
 away for MCU updates. Switch only while the purifier is unplugged.
@@ -178,6 +181,12 @@ and check it joins your Wi-Fi, before it goes into the purifier.
 | ESP `RX` ← MCU `TX` | The line carrying the status frames |
 | ESP `TX` → MCU `RX` | The line the stock module transmitted on |
 | Original ESP32 `EN` → `GND` | Parks the original, see below |
+
+The XIAO pads, seen from below. Each device guide shows the RX and TX pads its
+configs use.
+
+<img src="images/xiao/xiao-esp32c3-pins.jpg" width="300" alt="Seeed XIAO ESP32-C3 pins from below: 5V, GND, 3V3, D10 to D7 on the left, D0 to D6 on the right, each D pad with its GPIO">
+<img src="images/xiao/xiao-esp32s3-pins.jpg" width="300" alt="Seeed XIAO ESP32-S3 pins from below: 5V, GND, 3V3, D10 to D7 on the left, D0 to D6 on the right, each D pad with its GPIO">
 
 **Park the original ESP32.** Pull its `EN` (enable) pin to GND: it stays
 soldered in place, held in reset, and the change is reversible. Without this,
