@@ -325,6 +325,10 @@ Someone else's projects, listed so you can find them. Not maintained here.
    stock firmware. Or 🔵 add your own board and leave the original in place;
    the recommended modules are the [Seeed XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link) and
    [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link).
+
+   <a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="./docs/images/xiao/xiao-esp32s3.jpg" width="120" alt="Seeed XIAO ESP32-S3"></a>
+   <a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="./docs/images/xiao/xiao-esp32c3.jpg" width="120" alt="Seeed XIAO ESP32-C3"></a>
+
 3. **Make the config.** In Home Assistant, *Add device* in the
    [Levoit ESPHome](#home-assistant) integration builds a ready-to-flash config
    from the model's template; you add a name and your Wi-Fi. Or start from the

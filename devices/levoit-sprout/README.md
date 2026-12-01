@@ -265,6 +265,14 @@ esphome run levoit-sprout.yaml
 - [Seeed XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 - [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 
+<a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32s3.jpg" width="150" alt="Seeed XIAO ESP32-S3, top"></a>
+<a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32c3.jpg" width="150" alt="Seeed XIAO ESP32-C3, top"></a>
+
+The XIAO pins its config uses for this model, seen from below: RX (from the MCU's
+TX) in green, TX (to the MCU's RX) in purple.
+
+<img src="../../docs/images/xiao/xiao-esp32s3-pins-rx5-tx6.jpg" width="300" alt="XIAO ESP32-S3 pins from below: D4 (GPIO5) RX, D5 (GPIO6) TX">
+
 Config: [`levoit-sprout-s3.yaml`](./levoit-sprout-s3.yaml), for a XIAO
 ESP32-S3. **Untested on hardware**: the pads and the original's GPIOs come from
 the photos below and the logic-analyzer capture, the XIAO pins are a choice

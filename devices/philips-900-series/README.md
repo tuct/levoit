@@ -151,6 +151,15 @@ UART.
 - [Seeed XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 - [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 
+<a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32s3.jpg" width="150" alt="Seeed XIAO ESP32-S3, top"></a>
+<a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32c3.jpg" width="150" alt="Seeed XIAO ESP32-C3, top"></a>
+
+The XIAO pins its configs use for this model, seen from below: RX (from the MCU's
+TX) in green, TX (to the MCU's RX) in purple.
+
+<img src="../../docs/images/xiao/xiao-esp32s3-pins-rx44-tx9.jpg" width="300" alt="XIAO ESP32-S3 pins from below: D7 (GPIO44) RX, D10 (GPIO9) TX">
+<img src="../../docs/images/xiao/xiao-esp32c3-pins-rx20-tx10.jpg" width="300" alt="XIAO ESP32-C3 pins from below: D7 (GPIO20) RX, D10 (GPIO10) TX">
+
 All the connection points are on the **top edge of the MXCHIP module**:
 
 ![Annotated MXCHIP pads: +5V and GND on the header, A/B UART pair and C reset](./images/mxchip_emc6069_pins.jpg)

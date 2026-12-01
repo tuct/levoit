@@ -137,6 +137,15 @@ UART and park the stock module.
 - [Seeed XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 - [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 
+<a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32s3.jpg" width="150" alt="Seeed XIAO ESP32-S3, top"></a>
+<a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32c3.jpg" width="150" alt="Seeed XIAO ESP32-C3, top"></a>
+
+The XIAO pins its configs use for this model, seen from below: RX (from the MCU's
+TX) in green, TX (to the MCU's RX) in purple.
+
+<img src="../../docs/images/xiao/xiao-esp32s3-pins-rx44-tx43.jpg" width="300" alt="XIAO ESP32-S3 pins from below: D7 (GPIO44) RX, D6 (GPIO43) TX">
+<img src="../../docs/images/xiao/xiao-esp32c3-pins-rx20-tx21.jpg" width="300" alt="XIAO ESP32-C3 pins from below: D7 (GPIO20) RX, D6 (GPIO21) TX">
+
 **Wiring:** 4 wires — `+5V`, `GND`, `RX`, `TX`. In the example configs the C3 uses
 `GPIO20` = RX (MCU TX → ESP RX) and `GPIO21` = TX (ESP TX → MCU RX).
 In S3's example config the module uses `GPIO44` = RX (MCU TX → ESP RX) and
