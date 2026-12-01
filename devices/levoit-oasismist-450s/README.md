@@ -172,8 +172,17 @@ in the [install guide](../../docs/installing.md#4-add-your-own-esp32).
 
 ## 5. Assembly
 
-Reverse the disassembly, and reconnect mains only with the housing closed.
+1. Place the control board in the front cover (Figure 9).
+2. Slide the front cover back on from the top, the reverse of taking it off.
+3. Refit the four screws behind the tank and the two under the front feet,
+   then the feet and the tank.
+
+Reconnect mains only with the housing closed.
 [What to check](../../docs/installing.md#5-assembly) once it is powered.
+
+### Figure 9 — Control board in the front cover
+
+![The front cover lying open with the control board placed in it, the base with the tank bay below](images/10-reassembly.jpg)
 
 ## Hardware & protocol notes
 
