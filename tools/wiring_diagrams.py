@@ -176,6 +176,15 @@ class Board:
         x, y = self._turn(*self.points[name]["at"])
         return (self.x0 + (x - self.cx0) * self.scale, self.y0 + (y - self.cy0) * self.scale)
 
+    def via(self, name: str) -> list[tuple[float, float]]:
+        """A point's optional `via`: photo pixels the wire from it passes first,
+        to keep it off a neighbouring pad."""
+        out = []
+        for vx, vy in self.points[name].get("via", []):
+            x, y = self._turn(vx, vy)
+            out.append((self.x0 + (x - self.cx0) * self.scale, self.y0 + (y - self.cy0) * self.scale))
+        return out
+
     def label(self, cv: Canvas, name: str, colour: str, text: str | None = None) -> None:
         p = self.points[name]
         x, y = self.at(name)
@@ -234,13 +243,14 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     by_point = sorted(feeds, key=lambda f: (not f[3], board.at(f[0])[0]))
     lanes = {f[0]: 135 + 25 * i for i, f in enumerate(by_point)}
     for point, pin, colour, dashed in feeds:
-        sx, sy = board.at(point)
-        # `exit` on a point: a sideways jog (canvas px) before the wire turns up,
-        # for points in a column that would otherwise share one line
+        # `via` on a point: photo pixels the wire passes first, to keep it off
+        # a neighbouring pad; `exit`: a sideways jog (canvas px) before it turns up
+        via = board.via(point)
+        sx, sy = via[-1] if via else board.at(point)
         ex = sx + board.points[point].get("exit", 0)
         drop = bx0 - 40 - 30 * order[pin]
         py = pins[pin][1]
-        cv.wire([(sx, sy), (ex, sy), (ex, lanes[point]), (drop, lanes[point]), (drop, py), (pins[pin][0], py)], colour, dashed)
+        cv.wire([board.at(point), *via, (ex, sy), (ex, lanes[point]), (drop, lanes[point]), (drop, py), (pins[pin][0], py)], colour, dashed)
     # the MCU link under the XIAO to its pins; the two cross once: the TX/RX swap
     mtx, mrx = board.at("MCU_TX"), board.at("MCU_RX")
 
@@ -276,7 +286,11 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     # EN to GND on the board: up or down first, or with en_route "across" sideways first
     en, gp = board.at("EN"), board.at(spec["en_gnd"])
     across = spec.get("layout", {}).get("en_route") == "across"
-    cv.wire([en, (gp[0], en[1]) if across else (en[0], gp[1]), gp], "black")
+    via = board.via("EN")
+    if via:
+        cv.wire([en, *via, gp], "black")
+    else:
+        cv.wire([en, (gp[0], en[1]) if across else (en[0], gp[1]), gp], "black")
 
     for point, _pin, colour, _dashed in feeds:
         cv.ring(board.at(point), colour)
