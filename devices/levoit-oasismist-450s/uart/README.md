@@ -10,6 +10,7 @@ ESP's TX, **9600 8N1**. The room humidity was 48–49 %.
 | [session1.txt](session1.txt) | App commands: power, Manual mist 1–9, warm 1–3, Auto and its target, night light, auto-off, display, timer. 115 frames in 200 s |
 | [session2.txt](session2.txt) | Boot from mains, app Manual and off, the four panel buttons, tank removed and refitted. 51 frames in 172 s |
 | [session3.txt](session3.txt) | Empty tank fitted: panel power on twice, water shortage, the MCU switches off. 5 frames in 45 s, captured on 2026-12-01 |
+| [session4.txt](session4.txt) | Tank refilled, panel power on until it mists. 6 frames in 37 s, captured on 2026-12-01 |
 | [saleae/](saleae/) | The Logic 2 sessions the text files were decoded from |
 
 Every frame in the text files passes the length and checksum checks in
@@ -88,6 +89,10 @@ Payload starts after the reserved byte.
   unit reported offset 6 = 1 (the panel blinks red), then switched itself off
   9.25 s later with no command from the ESP; offset 6 went back to 0 with
   power. Both attempts behaved the same.
+- **Refill.** After refilling and powering on from the panel, offset 8 stayed
+  1 (no mist), offset 6 went to 1 after 6.85 s, and both went to 0 another
+  5.9 s later as the unit started misting. One start, so a brief shortage
+  flag after refilling may or may not repeat.
 
 ## Not in these captures
 
