@@ -175,7 +175,9 @@ photos show one unit wired for a Seeed XIAO.
 - The four wires leave the housing at the bottom (Figure 9). A XIAO ESP32-C3
   or ESP32-S3 with its external antenna can be pushed into the opening at the
   front corner of the base (Figures 10 and 11). For a bigger board, remove
-  all six screws on the underside: that leaves more room to work.
+  all six screws on the underside and open the base from below: that leaves
+  more room to work (Figure 12). The base holds the heater and the mains-side
+  wiring, so keep the unit unplugged while it is open.
 
 The generic steps are in the [install guide](../../docs/installing.md#4-add-your-own-esp32).
 
@@ -191,11 +193,15 @@ The generic steps are in the [install guide](../../docs/installing.md#4-add-your
 
 ![Close-up of the XIAO inside the opening of the base, its antenna cable running out](images/14-xiao-in-base.jpg)
 
+### Figure 12 — Base opened from below
+
+![The base opened from below with all six screws out, showing the heater block and its wiring, no ESP fitted](images/15-base-open.jpg)
+
 ## 5. Assembly
 
-1. Place the control board in the front cover (Figure 12). Route the added
+1. Place the control board in the front cover (Figure 13). Route the added
    wires so the board does not pinch them against its mounting posts
-   (Figure 13).
+   (Figure 14).
 2. Slide the front cover back on from the top, the reverse of taking it off.
 3. Refit the screws on the underside and the four behind the tank, then the
    feet and the tank.
@@ -203,11 +209,11 @@ The generic steps are in the [install guide](../../docs/installing.md#4-add-your
 Reconnect mains only with the housing closed.
 [What to check](../../docs/installing.md#5-assembly) once it is powered.
 
-### Figure 12 — Control board in the front cover
+### Figure 13 — Control board in the front cover
 
 ![The front cover lying open with the control board placed in it, the base with the tank bay below](images/10-reassembly.jpg)
 
-### Figure 13 — Wires behind the board, clear of the post
+### Figure 14 — Wires behind the board, clear of the post
 
 ![Wires running behind the control board past a mounting post, not trapped under it](images/12-wires-behind-board.jpg)
 
