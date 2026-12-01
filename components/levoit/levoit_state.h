@@ -24,13 +24,13 @@ namespace levoit {
 
 // Enough slots for every entry of the enums in types.h, with headroom. An
 // index past the end is ignored by the setters and reads as unknown.
-constexpr size_t SWITCH_SLOTS = 16;
+constexpr size_t SWITCH_SLOTS = 17;
 constexpr size_t NUMBER_SLOTS = 24;
 constexpr size_t SENSOR_SLOTS = 16;
 constexpr size_t SELECT_SLOTS = 16;
 constexpr size_t TEXT_SLOTS = 16;
 constexpr size_t BINARY_SLOTS = 12;
-static_assert(static_cast<size_t>(SwitchType::DYNAMIC_SLEEP) < SWITCH_SLOTS, "SwitchType outgrew SWITCH_SLOTS");
+static_assert(static_cast<size_t>(SwitchType::AUTO_OFF) < SWITCH_SLOTS, "SwitchType outgrew SWITCH_SLOTS");
 static_assert(static_cast<size_t>(NumberType::WARM_LEVEL) < NUMBER_SLOTS, "NumberType outgrew NUMBER_SLOTS");
 static_assert(static_cast<size_t>(SensorType::MIST_LEVEL) < SENSOR_SLOTS, "SensorType outgrew SENSOR_SLOTS");
 static_assert(static_cast<size_t>(SelectType::QUIET_TRIGGER) < SELECT_SLOTS, "SelectType outgrew SELECT_SLOTS");
@@ -138,6 +138,14 @@ class LevoitHost {
     (void) brightness;
     (void) color_temp;
     (void) breathing;
+  }
+  // OasisMist 450S night light, as the MCU reports it: on/off and the colour
+  // bytes, which also carry the brightness. A host without a light can leave it.
+  virtual void nightlight_color_changed(bool on, uint8_t red, uint8_t green, uint8_t blue) {
+    (void) on;
+    (void) red;
+    (void) green;
+    (void) blue;
   }
 };
 

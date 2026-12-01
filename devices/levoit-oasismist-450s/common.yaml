@@ -1,0 +1,116 @@
+# OasisMist 450S (EU LUH-O451S-WEU, MCU 1.0.21): the levoit component and
+# its entities. The board file sets ${rx_pin} and ${tx_pin}. Decode and
+# commands: uart/README.md.
+uart:
+  id: mcu_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+
+levoit:
+  id: humidifier
+  uart_id: mcu_uart
+  model: OASISMIST450S
+
+# Power, mist level 1-9 (speed) and Manual / Auto (preset)
+fan:
+  - platform: levoit
+    levoit: humidifier
+    name: Humidifier
+    restore_mode: NO_RESTORE
+    icon: mdi:air-humidifier
+
+light:
+  - platform: levoit
+    levoit: humidifier
+    type: nightlight
+    name: Night Light
+    default_transition_length: 0s
+
+number:
+  - platform: levoit
+    levoit: humidifier
+    type: humidity_target
+    name: Target Humidity
+    min_value: 40
+    max_value: 80
+    step: 1
+    unit_of_measurement: "%"
+    icon: mdi:water-percent
+  - platform: levoit
+    levoit: humidifier
+    type: warm_level
+    name: Warm Mist Level
+  # Runs on the ESP, as on the stock firmware: power off when it ends
+  - platform: levoit
+    levoit: humidifier
+    type: timer
+    name: Timer
+    step: 1
+
+switch:
+  - platform: levoit
+    levoit: humidifier
+    type: display
+    name: Display
+  # The MCU never reports it: the switch shows what was last sent
+  - platform: levoit
+    levoit: humidifier
+    type: auto_off
+    name: Auto Off
+    icon: mdi:timer-off-outline
+    entity_category: config
+
+sensor:
+  - platform: levoit
+    levoit: humidifier
+    type: humidity
+    name: Humidity
+  - platform: levoit
+    levoit: humidifier
+    type: temperature
+    name: Temperature
+    accuracy_decimals: 0
+  - platform: levoit
+    levoit: humidifier
+    type: mist_level
+    name: Mist Level
+    icon: mdi:scent
+
+binary_sensor:
+  - platform: levoit
+    levoit: humidifier
+    type: water_tank_empty
+    name: Water Tank Empty
+    device_class: problem
+    icon: mdi:water-off
+  - platform: levoit
+    levoit: humidifier
+    type: tank_removed
+    name: Tank Removed
+    device_class: problem
+    icon: mdi:air-humidifier-off
+  - platform: levoit
+    levoit: humidifier
+    type: humidifying
+    name: Humidifying
+    icon: mdi:scent
+
+text_sensor:
+  - platform: levoit
+    levoit: humidifier
+    type: mcu_version
+    name: MCU Version
+  - platform: levoit
+    levoit: humidifier
+    type: esp_version
+    name: ESP Version
+  - platform: levoit
+    levoit: humidifier
+    type: model
+    name: Model
+    icon: mdi:air-humidifier
+  - platform: levoit
+    levoit: humidifier
+    type: timer_duration_remaining
+    name: Timer Remaining

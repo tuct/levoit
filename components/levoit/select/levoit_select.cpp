@@ -83,7 +83,7 @@ namespace esphome
             this->traits.set_options({"Manual", "Sleep", "Auto"});
           else if (parent_ && (parent_->get_model() == ModelType::VITAL100S || parent_->get_model() == ModelType::VITAL200S))
             this->traits.set_options({"Manual", "Sleep", "Auto", "Pet"});
-          else if (parent_ && parent_->get_model() == ModelType::SPROUT)
+          else if (parent_ && (parent_->get_model() == ModelType::SPROUT || parent_->get_model() == ModelType::OASISMIST450S))
             this->traits.set_options({"Manual", "Auto"});
           else if (parent_ && parent_->get_model() == ModelType::EVERESTAIR)
             this->traits.set_options({"Manual", "Sleep", "Auto", "Turbo"});

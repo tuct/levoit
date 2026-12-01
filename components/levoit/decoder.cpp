@@ -3,6 +3,7 @@
 #include "core_status.h"
 #include "sprout_status.h"
 #include "superior_status.h"
+#include "oasismist_status.h"
 #include "levoit_log.h"
 #include "types.h"
 
@@ -315,6 +316,17 @@ namespace levoit
             self->set_used_cadr(0);
             self->set_total_runtime(0);
             self->publish_filter_stats_now();
+          }
+        }
+        if (model == ModelType::OASISMIST450S)
+        {
+          // OasisMist 450S: status pushed as REPORT 01 11 41, and the same
+          // payload in the ACK to the 01 10 41 request. Neither is ACKed by
+          // the stock ESP (devices/levoit-oasismist-450s/uart/session1.txt).
+          if ((msg_type == 0x02 && ptype0 == 0x11 && ptype1 == 0x41) ||
+              (msg_type == 0x12 && ptype0 == 0x10 && ptype1 == 0x41))
+          {
+            decode_oasismist_status(self, payload, payload_len);
           }
         }
       }

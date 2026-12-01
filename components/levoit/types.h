@@ -17,6 +17,7 @@ namespace levoit
             SUPERIOR6000S = 8,  // humidifier (not an air purifier)
             ELEVA300X = 9,      // Vital protocol; MCU status arrives as REPORT (0x02), not SEND (0x22)
             LV600S = 10,       // Fixed-layout humidifier status at 9600 baud
+            OASISMIST450S = 11, // Humidifier, 28-byte status 01 11 41 at 9600 baud (devices/levoit-oasismist-450s/uart)
         };
 
         enum class SwitchType : uint8_t
@@ -36,7 +37,8 @@ namespace levoit
             // = 12 unused
             ADAPTIVE_START = 13,      // Eleva 300X: adaptive start flag (CMD 02 21 55 key 02)
             DYNAMIC_MANUAL = 14,      // Eleva 300X: manual speed jumps to turbo on pollution (CMD 02 21 55 key 03)
-            DYNAMIC_SLEEP = 15        // Eleva 300X: dynamic sleep (CMD 02 21 55 key 04)
+            DYNAMIC_SLEEP = 15,       // Eleva 300X: dynamic sleep (CMD 02 21 55 key 04)
+            AUTO_OFF = 16             // OasisMist 450S: auto-off (CMD 01 E5 A5); the MCU does not report it
         };
         // SwitchType aliases (flat namespace)
         static constexpr SwitchType DISPLAY = SwitchType::DISPLAY;
@@ -54,6 +56,7 @@ namespace levoit
         static constexpr SwitchType ADAPTIVE_START = SwitchType::ADAPTIVE_START;
         static constexpr SwitchType DYNAMIC_MANUAL = SwitchType::DYNAMIC_MANUAL;
         static constexpr SwitchType DYNAMIC_SLEEP = SwitchType::DYNAMIC_SLEEP;
+        static constexpr SwitchType AUTO_OFF = SwitchType::AUTO_OFF;
 
         enum class NumberType : uint8_t
         {
@@ -320,6 +323,12 @@ namespace levoit
             setElevaLocalTime,        // CMD=02 22 55 PAY=01 04 <local epoch LE32>
             setElevaFilterNotGenuine, // CMD=02 05 55 PAY=04 01 00, sent after resetFilter like the stock app
             requestCore300sStatus,    // CMD=01 33 40, no payload; MCU answers with the 19-byte status in its ACK
+            // OasisMist 450S (humidifier)
+            setWarmLevel,             // CMD=01 12 41 PAY=<0..3> 00 00 00 00, level from NumberType::WARM_LEVEL
+            setNightlightColor,       // CMD=01 C2 40 PAY=<on> 01 R G B, from send_nightlight_color
+            requestHumidifierStatus,  // CMD=01 10 41, no payload; MCU answers with the status in its ACK
+            setAutoOffOn,             // CMD=01 E5 A5 PAY=01
+            setAutoOffOff,            // CMD=01 E5 A5 PAY=00
             COMMAND_TYPE_MAX
 
             // dedicated command for setSleepModeCustom
@@ -402,6 +411,11 @@ namespace levoit
                 "setElevaLocalTime",
                 "setElevaFilterNotGenuine",
                 "requestCore300sStatus",
+                "setWarmLevel",
+                "setNightlightColor",
+                "requestHumidifierStatus",
+                "setAutoOffOn",
+                "setAutoOffOff",
             };
             static_assert(
                 sizeof(names) / sizeof(names[0]) == COMMAND_TYPE_MAX,

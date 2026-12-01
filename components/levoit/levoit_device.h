@@ -83,6 +83,20 @@ class LevoitDevice {
     dry_level_preference_known_ = true;
   }
 
+  // OasisMist 450S night light: on/off and the colour bytes, which also carry
+  // the brightness (CMD 01 C2 40). Off keeps the colour.
+  struct NightlightColor {
+    bool on{false};
+    uint8_t red{0};
+    uint8_t green{0};
+    uint8_t blue{0};
+    bool operator==(const NightlightColor &o) const {
+      return on == o.on && red == o.red && green == o.green && blue == o.blue;
+    }
+  };
+  void send_nightlight_color(bool on, uint8_t red, uint8_t green, uint8_t blue);
+  const NightlightColor &get_pending_nightlight() const { return pending_nightlight_; }
+
   // Last decoded Superior drying countdown, in seconds.
   uint16_t get_dry_remaining() const { return dry_remaining_; }
   void set_dry_remaining(uint16_t seconds) { dry_remaining_ = seconds; }
@@ -97,6 +111,8 @@ class LevoitDevice {
   void publish_text_sensor(TextSensorType type, const std::string &value);
   void publish_binary_sensor(BinarySensorType type, bool state);
   void publish_sprout_light(bool on, float brightness, float color_temp, bool breathing);
+  // OasisMist 450S: hands the host the night light when it changed
+  void publish_nightlight_color(bool on, uint8_t red, uint8_t green, uint8_t blue);
   // power/speed/mode are the same signed values the fan entity takes: -1
   // means "not reported in this frame, leave the field alone". Do not narrow
   // these - the Vital and Superior decoders rely on that sentinel.
@@ -252,6 +268,7 @@ class LevoitDevice {
         return 3;
       case ModelType::SUPERIOR6000S:
       case ModelType::LV600S:
+      case ModelType::OASISMIST450S:
         return 9;
       default:
         return 4;
@@ -260,7 +277,7 @@ class LevoitDevice {
   bool has_auto() const { return this->model_ != ModelType::CORE200S; }
   bool has_air_quality() const {
     return this->model_ != ModelType::CORE200S && this->model_ != ModelType::SUPERIOR6000S &&
-           this->model_ != ModelType::LV600S;
+           this->model_ != ModelType::LV600S && this->model_ != ModelType::OASISMIST450S;
   }
   // get_model_name() returns the configured key ("CORE300S"); this is "Core 300S".
   const char *display_name() const {
@@ -276,6 +293,7 @@ class LevoitDevice {
       case ModelType::SUPERIOR6000S: return "Superior 6000S";
       case ModelType::LV600S: return "LV600S";
       case ModelType::ELEVA300X: return "Eleva 300X";
+      case ModelType::OASISMIST450S: return "OasisMist 450S";
       default: return "Levoit";
     }
   }
@@ -351,6 +369,11 @@ class LevoitDevice {
   // set from calculate_filter_life_left_percent() via push_filter_pct_if_changed().
   uint8_t pending_filter_pct_{100};
   int last_sent_filter_pct_{-1};  // last % sent to MCU; -1 = none yet (dedup)
+  // OasisMist 450S night light: what send_nightlight_color asked for (read by
+  // the builder) and what the MCU last reported
+  NightlightColor pending_nightlight_{};
+  NightlightColor reported_nightlight_{};
+  bool nightlight_reported_{false};
   // Eleva 300X
   ElevaAutoConfig eleva_auto_config_{};
   uint32_t pending_local_time_{0};   // local epoch for setElevaLocalTime

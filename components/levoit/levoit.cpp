@@ -268,6 +268,18 @@ namespace esphome
             (void) breathing;
 #endif
         }
+        void Levoit::nightlight_color_changed(bool on, uint8_t red, uint8_t green, uint8_t blue)
+        {
+#ifdef USE_LEVOIT_LIGHT
+            if (nightlight_ != nullptr)
+                nightlight_->apply_from_mcu(on, red, green, blue);
+#else
+            (void) on;
+            (void) red;
+            (void) green;
+            (void) blue;
+#endif
+        }
 
         // ===== LevoitPlatform =====
 

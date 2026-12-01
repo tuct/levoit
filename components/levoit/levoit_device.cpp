@@ -20,6 +20,7 @@
 #include "vital_commands.h"
 #include "sprout_commands.h"
 #include "superior_commands.h"
+#include "oasismist_commands.h"
 #include "decoder_helpers.h"   // format_duration_minutes
 #include "sprout_status.h"
 
@@ -136,6 +137,31 @@ namespace levoit
             } else {
                 this->sendCommand(setSproutLightNightlight);
             }
+        }
+
+        void LevoitDevice::send_nightlight_color(bool on, uint8_t red, uint8_t green, uint8_t blue)
+        {
+            NightlightColor wanted{on, red, green, blue};
+            // Off keeps the last colour, as the app's off frame does
+            if (!on)
+            {
+                const NightlightColor &last = nightlight_reported_ ? reported_nightlight_ : pending_nightlight_;
+                wanted.red = last.red;
+                wanted.green = last.green;
+                wanted.blue = last.blue;
+            }
+            this->pending_nightlight_ = wanted;
+            this->sendCommand(setNightlightColor);
+        }
+
+        void LevoitDevice::publish_nightlight_color(bool on, uint8_t red, uint8_t green, uint8_t blue)
+        {
+            const NightlightColor reported{on, red, green, blue};
+            if (nightlight_reported_ && reported == reported_nightlight_)
+                return;
+            nightlight_reported_ = true;
+            reported_nightlight_ = reported;
+            host_->nightlight_color_changed(on, red, green, blue);
         }
 
         void LevoitDevice::send_aqi_to_mcu(uint16_t aqi)
@@ -304,6 +330,10 @@ namespace levoit
                 this->sendCommand(setElevaAutoFlags);
                 break;
 
+            case SwitchType::AUTO_OFF:
+                this->sendCommand(state ? setAutoOffOn : setAutoOffOff);
+                break;
+
             default:
                 break;
             }
@@ -349,6 +379,19 @@ namespace levoit
                         this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT,
                                                   format_duration_minutes(0));
                     }
+                } else if (this->model_ == ModelType::OASISMIST450S) {
+                    // OasisMist 450S: the MCU keeps no timer. Like the stock ESP
+                    // (devices/levoit-oasismist-450s/uart/session6.txt), count
+                    // down here and send a plain power off at the end. Minutes.
+                    const uint32_t secs = static_cast<uint32_t>(value) * 60;
+                    const uint16_t mins = static_cast<uint16_t>(secs / 60);
+                    if (secs > 0)
+                        this->start_esp_timer(secs);
+                    else
+                        this->stop_esp_timer();
+                    this->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(mins));
+                    this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(mins));
+                    this->publish_sensor(SensorType::TIMER_CURRENT, mins);
                 } else if (this->model_ == ModelType::CORE200S) {
                     // Core200S: MCU requires stop before accepting new timer value;
                     // after stop, poll requestTimerStatus until MCU confirms remaining=0
@@ -431,6 +474,19 @@ namespace levoit
 
             case NumberType::HUMIDITY_TARGET:
                 this->sendCommand(setHumidityTarget);
+                if (this->model_ == ModelType::OASISMIST450S)
+                {
+                    // The MCU pushes no status after a target change; the stock
+                    // ESP asks for it 25 ms after the ACK (uart/session1.txt).
+                    platform_->set_timeout("oasismist_target_status", 100, [this]() {
+                        this->sendCommand(requestHumidifierStatus);
+                    });
+                }
+                break;
+
+            case NumberType::WARM_LEVEL:
+                if (this->model_ == ModelType::OASISMIST450S)
+                    this->sendCommand(setWarmLevel);
                 break;
 
             case NumberType::FILTER_LIFETIME_MONTHS:
@@ -735,6 +791,8 @@ namespace levoit
                 model_ = ModelType::ELEVA300X;
             else if (model == "LV600S")
                 model_ = ModelType::LV600S;
+            else if (model == "OASISMIST450S")
+                model_ = ModelType::OASISMIST450S;
 
             if (model_ == ModelType::LV600S)
             {
@@ -835,6 +893,17 @@ namespace levoit
                             this->sendCommand(CommandType::requestCore300sStatus);
                     });
                 }
+            }
+
+            // OasisMist 450S: the MCU pushes status only on a change, and keeps
+            // no timer (the stock ESP does; uart/session1.txt, timer). Ask for
+            // the status once, as the stock ESP does at boot (session2.txt),
+            // and do not poll a timer.
+            if (this->model_ == ModelType::OASISMIST450S) {
+                this->stop_timer();
+                platform_->set_timeout("oasismist_boot_status", 1000, [this]() {
+                    this->sendCommand(CommandType::requestHumidifierStatus);
+                });
             }
 
             // Track CADR on initial setup
@@ -1122,6 +1191,35 @@ namespace levoit
                     }
                 }
             }
+            else if (this->model_ == ModelType::OASISMIST450S)
+            {
+                // OasisMist 450S: the ESP-side timer (on_number_command). It ends
+                // when the unit is switched off before it runs out.
+                if (this->esp_timer_active_)
+                {
+                    const uint32_t elapsed_secs = (now - esp_timer_start_millis_) / 1000;
+                    const bool expired = elapsed_secs >= esp_timer_duration_secs_;
+                    if (expired || this->state_.fan.power == 0)
+                    {
+                        ESP_LOGI(TAG, expired ? "ESP timer finished, turning off device" : "Device off, timer cleared");
+                        this->stop_esp_timer();
+                        this->publish_number(NumberType::TIMER, 0.0f);
+                        this->publish_sensor(SensorType::TIMER_CURRENT, 0.0f);
+                        this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(0));
+                        if (expired)
+                            this->sendCommand(setDeviceOFF);
+                    }
+                    else if (now - esp_timer_last_update_ >= 60000)
+                    {
+                        esp_timer_last_update_ = now;
+                        const uint32_t remaining = esp_timer_duration_secs_ - elapsed_secs;
+                        const uint16_t remaining_min = static_cast<uint16_t>((remaining + 59) / 60);
+                        this->publish_sensor(SensorType::TIMER_CURRENT, remaining_min);
+                        this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT,
+                                                  format_duration_minutes(remaining_min));
+                    }
+                }
+            }
             else if (this->timer_active_ && now - last_check_ >= 10000)
             { // 10 seconds
                 // timer active?
@@ -1299,6 +1397,8 @@ namespace levoit
                 (this->model_ == ModelType::VITAL100S && msg[6] != 0x02) ||
                 ((this->model_ == ModelType::CORE600S || this->model_ == ModelType::VITAL100S) && msg[9] != 0))
                 return;
+            if (this->model_ == ModelType::OASISMIST450S && (msg[6] != 0x01 || msg[9] != 0))
+                return;
 
             const uint8_t msg_type = msg[1];
             const uint8_t seq = msg[2];
@@ -1352,6 +1452,10 @@ namespace levoit
             if (this->model_ == ModelType::SUPERIOR6000S)
             {
                 message = build_superior_command(this, commandType);
+            }
+            else if (this->model_ == ModelType::OASISMIST450S)
+            {
+                message = build_oasismist_command(this, commandType);
             }
             else if (this->model_ == ModelType::CORE200S || this->model_ == ModelType::CORE300S || this->model_ == ModelType::CORE400S || this->model_ == ModelType::CORE600S)
             {
