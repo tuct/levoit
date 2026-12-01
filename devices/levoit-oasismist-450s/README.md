@@ -79,7 +79,8 @@ There are no Device Builder files for this model yet.
 
 ## 2. Disassembly
 
-Unplug the mains cord first, and empty and dry the appliance before opening
+The housing is easy to open: a few screws and the front cover, no clips to
+break. Unplug the mains cord first, and empty and dry the appliance before opening
 it.
 
 1. On the underside, lift off the two **front** rubber feet, at the end away
