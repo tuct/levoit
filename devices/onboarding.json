@@ -148,7 +148,12 @@
       "spec": "4.5 L",
       "summary": "Warm and cool mist, RGB night light, one EU unit on MCU 1.0.21",
       "open": "easy",
-      "routes": ["flash", "add_esp"]
+      "routes": ["flash", "add_esp"],
+      "wiring": {
+        "original": {"image": "devices/levoit-oasismist-450s/images/wiring-flash.jpg", "section": "3-flash-the-original-esp32"},
+        "xiao_c3": {"image": "devices/levoit-oasismist-450s/images/wiring-xiao-c3.jpg", "section": "4-add-your-own-esp32-recommended"},
+        "s3": {"image": "devices/levoit-oasismist-450s/images/wiring-xiao-s3.jpg", "section": "4-add-your-own-esp32-recommended"}
+      }
     },
     {
       "id": "levoit-dual200s",

@@ -8,7 +8,10 @@ that it parses, has only the known fields and values, that every photo and
 guide exists in the repo, that every device with a template in
 devices/templates.json has an entry, and that `models` (the component's
 model codes, by which the integration finds a device's photo) names each
-code once and lists the models of the folder's templates. Prints what is wrong; exit 1 if anything.
+code once and lists the models of the folder's templates, and that `wiring`
+(a diagram per ESP variant, shown in Add device with a link into the guide)
+names variants of the folder's templates, images that exist and sections that
+are headings of the guide. Prints what is wrong; exit 1 if anything.
 """
 
 from __future__ import annotations
@@ -23,7 +26,19 @@ FILE = REPO / "devices" / "onboarding.json"
 TEMPLATES = REPO / "devices" / "templates.json"
 
 REQUIRED = {"id", "title", "photo", "guide", "status", "summary", "open", "routes"}
-OPTIONAL = {"status_note", "spec", "models"}
+OPTIONAL = {"status_note", "spec", "models", "wiring"}
+SECTION = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def heading_slugs(readme: Path) -> set[str]:
+    """GitHub's anchors for the headings of a Markdown file."""
+    slugs: set[str] = set()
+    for line in readme.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^#{1,6}\s+(.*?)\s*#*\s*$", line)
+        if m:
+            text = re.sub(r"[^\w\- ]", "", m.group(1).strip().lower())
+            slugs.add(text.replace(" ", "-"))
+    return slugs
 MODEL = re.compile(r"^[A-Z0-9]+$")
 STATUS = {"tested", "partly_tested", "untested", "development", "planned", "custom"}
 OPEN = {"easy", "medium", "hard"}
@@ -101,6 +116,35 @@ def problems() -> list[str]:
                     model_of[model] = str(ident)
 
     templates = json.loads(TEMPLATES.read_text(encoding="utf-8")).get("templates", [])
+    variants: dict[str, set[str]] = {}
+    for t in templates:
+        variants.setdefault(t["file"].split("/")[1], set()).add(t.get("variant", ""))
+    for index, entry in enumerate(devices):
+        if not isinstance(entry, dict) or "wiring" not in entry:
+            continue
+        where = f"devices[{index}] {entry.get('id', '?')}"
+        wiring = entry["wiring"]
+        if not isinstance(wiring, dict) or not wiring:
+            errors.append(f"{where}: wiring is an object of variant: {{image, section}}")
+            continue
+        guide = entry.get("guide")
+        readme = REPO / guide / "README.md" if isinstance(guide, str) and (REPO / guide).is_dir() else REPO / str(guide)
+        slugs = heading_slugs(readme) if readme.is_file() else set()
+        for variant, item in wiring.items():
+            if variant not in variants.get(str(entry.get("id")), set()):
+                errors.append(f"{where}: wiring {variant} is not a variant of its templates")
+            if not isinstance(item, dict) or set(item) != {"image", "section"}:
+                errors.append(f"{where}: wiring {variant} is {{image, section}}")
+                continue
+            image, section = item["image"], item["section"]
+            if not isinstance(image, str) or not PATH.match(image) or not image.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+                errors.append(f"{where}: wiring {variant} image is a .jpg, .png or .webp in the repo")
+            elif not (REPO / image).exists():
+                errors.append(f"{where}: wiring {variant} image {image} does not exist")
+            if not isinstance(section, str) or not SECTION.match(section):
+                errors.append(f"{where}: wiring {variant} section is a heading anchor, e.g. 3-flash-the-original-esp32")
+            elif section not in slugs:
+                errors.append(f"{where}: wiring {variant} section {section} is not a heading of {readme.relative_to(REPO)}")
     for folder, model in sorted({(t["file"].split("/")[1], t["model"]) for t in templates}):
         if model_of.get(model) != folder:
             errors.append(f"{folder}: its template model {model} is not in its models")
