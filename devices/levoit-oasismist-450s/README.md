@@ -84,7 +84,8 @@ it.
 
 1. On the underside, lift off the two **front** rubber feet, at the end away
    from the cord, and remove the screw under each (Figures 1 and 2).
-2. Take out the water tank. Behind it, remove the four screws (Figure 3).
+2. Take out the water tank. Behind it, remove the four screws (Figure 3);
+   the lower right one sits deep in its hole and hardly shows in the photo.
 3. Slide the front cover out, carefully (Figure 4).
 
 The control board carries the ESP32-SOLO-1C on one side (Figure 5) and the
