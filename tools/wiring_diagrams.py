@@ -70,8 +70,9 @@ def font(size: float, bold: bool = False) -> ImageFont.FreeTypeFont:
 
 
 class Canvas:
-    def __init__(self) -> None:
-        self.img = Image.new("RGB", (W * K, H * K), (255, 255, 255))
+    def __init__(self, height: int = H) -> None:
+        self.h = height
+        self.img = Image.new("RGB", (W * K, height * K), (255, 255, 255))
         self.g = ImageDraw.Draw(self.img)
 
     def s(self, *v: float) -> tuple[int, ...]:
@@ -121,22 +122,58 @@ class Canvas:
         return y
 
     def save(self, path: Path) -> None:
-        self.img.resize((W, H), Image.LANCZOS).save(path, quality=90, optimize=True, progressive=True)
+        self.img.resize((W, self.h), Image.LANCZOS).save(path, quality=90, optimize=True, progressive=True)
+
+
+def turn(x: float, y: float, w: int, h: int, rotate: int) -> tuple[float, float]:
+    """A point of a w x h photo after turning it `rotate` degrees counter-clockwise."""
+    if rotate == 90:
+        return y, w - x
+    if rotate == 180:
+        return w - x, h - y
+    if rotate == 270:
+        return h - y, x
+    return x, y
+
+
+def cropped_size(folder: Path, spec: dict) -> tuple[float, float]:
+    """Width and height of the crop once the photo is turned."""
+    with Image.open(folder / spec["photo"]) as im:
+        w, h = im.size
+    x0, y0, x1, y1 = spec["crop"]
+    a, b = turn(x0, y0, w, h, spec.get("rotate", 0)), turn(x1, y1, w, h, spec.get("rotate", 0))
+    return abs(b[0] - a[0]), abs(b[1] - a[1])
 
 
 class Board:
-    """The device's photo, cropped and placed; points in canvas coordinates."""
+    """The device's photo, turned so the ESP's antenna points up, cropped and
+    placed; points in canvas coordinates.
+
+    `at` and `crop` in wiring.json are pixels of the photo as it is in the
+    repo; `rotate` (0, 90, 180, 270, counter-clockwise) turns photo and points.
+    """
 
     def __init__(self, cv: Canvas, folder: Path, spec: dict, x0: float, y0: float, width: float) -> None:
-        photo = Image.open(folder / spec["photo"]).convert("RGB").crop(tuple(spec["crop"]))
+        photo = Image.open(folder / spec["photo"]).convert("RGB")
+        self.w, self.h = photo.size
+        self.rotate = spec.get("rotate", 0)
+        if self.rotate:
+            photo = photo.rotate(self.rotate, expand=True)
+        cx0, cy0, cx1, cy1 = spec["crop"]
+        a, b = self._turn(cx0, cy0), self._turn(cx1, cy1)
+        box = (min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1]))
+        photo = photo.crop(tuple(int(round(v)) for v in box))
         self.scale = width / photo.width
         cv.img.paste(photo.resize((round(photo.width * self.scale * K), round(photo.height * self.scale * K)), Image.LANCZOS), cv.s(x0, y0))
-        self.x0, self.y0, self.cx0, self.cy0 = x0, y0, spec["crop"][0], spec["crop"][1]
+        self.x0, self.y0, self.cx0, self.cy0 = x0, y0, box[0], box[1]
         self.box = (x0, y0, x0 + photo.width * self.scale, y0 + photo.height * self.scale)
         self.points = spec["points"]
 
+    def _turn(self, x: float, y: float) -> tuple[float, float]:
+        return turn(x, y, self.w, self.h, self.rotate)
+
     def at(self, name: str) -> tuple[float, float]:
-        x, y = self.points[name]["at"]
+        x, y = self._turn(*self.points[name]["at"])
         return (self.x0 + (x - self.cx0) * self.scale, self.y0 + (y - self.cy0) * self.scale)
 
     def label(self, cv: Canvas, name: str, colour: str, text: str | None = None) -> None:
@@ -144,6 +181,17 @@ class Board:
         x, y = self.at(name)
         dx, dy, anchor = p.get("tag", [16, 0, "lm"])
         cv.tag((x + dx, y + dy), text or p.get("tag_text", p["label"]), colour, anchor)
+
+
+def layout(folder: Path, spec: dict, extra: int = 0) -> tuple[float, int]:
+    """The photo's width on the canvas, and a canvas tall enough for it and the legend.
+
+    `layout` in wiring.json: board_width (default 1080), xiao_x, adapter_x.
+    """
+    width = spec.get("layout", {}).get("board_width", 1080)
+    cw, ch = cropped_size(folder, spec)
+    height = width * ch / cw
+    return width, max(H, int(260 + height + extra + 30 + 7 * 30 + 50))
 
 
 def place_xiao(cv: Canvas, chip: str, x0: float, y0: float, height: float):
@@ -166,13 +214,15 @@ def place_xiao(cv: Canvas, chip: str, x0: float, y0: float, height: float):
 def add_esp(folder: Path, spec: dict, chip: str) -> None:
     pins_of = spec["xiao"][chip]
     rx, tx = pins_of["rx"], pins_of["tx"]
-    cv = Canvas()
+    down = spec.get("layout", {}).get("data_route") == "down"
+    width, height = layout(folder, spec, 110 if down else 0)
+    cv = Canvas(height)
     cv.text((40, 24), f"{spec['title']}: add a {CHIP[chip]}", 28, True)
     power = spec["power"]
     supply = " or ".join(f"{p['volts']} from {p['name']}" for p in power)
     cv.text((40, 66), f"The original module stays on the board with EN tied to GND. One supply only: {supply}.", 16, fill=MUTED)
-    board = Board(cv, folder, spec, 40, 260, 1080)
-    pins, (bx0, by0, bx1, by1) = place_xiao(cv, chip, 1290, 300, 380)
+    board = Board(cv, folder, spec, 40, 260, width)
+    pins, (bx0, by0, bx1, by1) = place_xiao(cv, chip, spec.get("layout", {}).get("xiao_x", 1290), 300, 380)
     px0, py0, px1, py1 = board.box
 
     # power and GND over the top, to the XIAO's left row; leftmost point on
@@ -190,9 +240,20 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
         cv.wire([(sx, sy), (sx, lanes[point]), (drop, lanes[point]), (drop, py), (pins[pin][0], py)], colour, dashed)
     # the MCU link under the XIAO to its right row; the two cross once: the TX/RX swap
     mtx, mrx = board.at("MCU_TX"), board.at("MCU_RX")
-    low1, low2 = by1 + 45, by1 + 75
-    cv.wire([mtx, (px1 + 30, mtx[1]), (px1 + 30, low1), (bx1 + 45, low1), (bx1 + 45, pins[rx][1]), pins[rx]], "blue")
-    cv.wire([mrx, (px1 + 55, mrx[1]), (px1 + 55, low2), (bx1 + 80, low2), (bx1 + 80, pins[tx][1]), pins[tx]], "yellow")
+    if spec.get("layout", {}).get("data_route") == "down":
+        # straight down out of the photo, then along under it and the XIAO: the
+        # left point on the deeper lane
+        left_is_tx = mtx[0] < mrx[0]
+        base = max(py1, by1) + 45
+        lane_tx, lane_rx = (base + 30, base) if left_is_tx else (base, base + 30)
+        r_tx, r_rx = (bx1 + 80, bx1 + 45) if left_is_tx else (bx1 + 45, bx1 + 80)
+        cv.wire([mtx, (mtx[0], lane_tx), (r_tx, lane_tx), (r_tx, pins[rx][1]), pins[rx]], "blue")
+        cv.wire([mrx, (mrx[0], lane_rx), (r_rx, lane_rx), (r_rx, pins[tx][1]), pins[tx]], "yellow")
+        low2 = base + 30
+    else:
+        low1, low2 = by1 + 45, by1 + 75
+        cv.wire([mtx, (px1 + 30, mtx[1]), (px1 + 30, low1), (bx1 + 45, low1), (bx1 + 45, pins[rx][1]), pins[rx]], "blue")
+        cv.wire([mrx, (px1 + 55, mrx[1]), (px1 + 55, low2), (bx1 + 80, low2), (bx1 + 80, pins[tx][1]), pins[tx]], "yellow")
     # EN to GND on the board
     en, gp = board.at("EN"), board.at(spec["en_gnd"])
     cv.wire([en, (en[0], gp[1]), gp], "black")
@@ -212,7 +273,7 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
             cv.tag((bx0 + 12, pins[name][1]), name, colour, "lm", 12)
     cv.tag((bx1 - 12, pins[rx][1]), f"{rx} RX", "blue", "rm", 12)
     cv.tag((bx1 - 12, pins[tx][1]), f"{tx} TX", "yellow", "rm", 12)
-    cv.text(((bx0 + bx1) / 2, low2 + 30), f"{CHIP[chip]}, seen from below", 15, True, anchor="mt")
+    cv.text(((bx0 + bx1) / 2, max(low2 + 30, by1 + 40) if spec.get("layout", {}).get("data_route") != "down" else by1 + 20), f"{CHIP[chip]}, seen from below", 15, True, anchor="mt")
 
     pts = spec["points"]
     rows = []
@@ -225,40 +286,65 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
         ("yellow", f"{tx} (GPIO{GPIO[chip][tx]}, TX) → {pts['MCU_RX']['label']}"),
         ("black", f"EN → {pts[spec['en_gnd']]['label']}: holds the original module in reset"),
     ]
-    y = cv.legend(40, py1 + 30, rows)
+    y = cv.legend(40, max(py1, by1) + (150 if down else 30), rows)
     cv.text((40, y + 10), f"{spec['source']} XIAO pins: the -{chip} config.", 13, fill=MUTED)
     cv.save(folder / "images" / f"wiring-xiao-{chip}.jpg")
 
 
 def flash(folder: Path, spec: dict) -> None:
     f = spec["flash"]
-    cv = Canvas()
+    # the flash header can be on another photo: then flash has its own photo, crop and points
+    spec = {**spec, **{key: f[key] for key in ("photo", "crop", "points", "layout", "rotate") if key in f}}
+    below = spec.get("layout", {}).get("flash_route") == "below"
+    width, height = layout(folder, spec, 130 if below else 0)
+    cv = Canvas(height)
     cv.text((40, 24), f"{spec['title']}: back up or flash the original ESP32", 28, True)
     cv.text((40, 66), "A 3.3 V USB-UART adapter on the module's UART0, unit unplugged from mains. Hold IO0 to GND, tap EN to GND: download mode.", 16, fill=MUTED)
-    board = Board(cv, folder, spec, 40, 260, 1080)
+    board = Board(cv, folder, spec, 40, 260, width)
     px0, py0, px1, py1 = board.box
-    ax0, ay0, ax1, ay1 = 1330, 300, 1640, 540
+    ax0 = spec.get("layout", {}).get("adapter_x", 1330)
+    ax0, ay0, ax1, ay1 = ax0, 300, ax0 + 310, 540
     cv.g.rounded_rectangle(cv.s(ax0, ay0, ax1, ay1), radius=14 * K, fill=(38, 50, 56), outline=(0, 0, 0), width=2 * K)
     cv.g.rounded_rectangle(cv.s(ax1 - 4, ay0 + 80, ax1 + 50, ay0 + 150), radius=6 * K, fill=(176, 190, 197), outline=(90, 100, 105), width=2 * K)
     cv.text((ax1 + 23, ay0 + 115), "USB", 12, True, anchor="mm")
     cv.text(((ax0 + ax1) / 2 + 20, ay1 - 30), "USB-UART adapter, 3.3 V", 14, True, fill=(236, 239, 241), anchor="mm")
-    rows = {"GND": ay0 + 40, "3V3": ay0 + 80, "RX": ay0 + 140, "TX": ay0 + 172}
+    # the flash header can have its own GND; else the board's GND point
+    gnd, v33 = f.get("gnd", spec["gnd"]["point"]), f["power"]
+    wires = [(gnd, "GND", "black"), (v33, "3V3", "red"), (f["txd0"], "RX", "blue"), (f["rxd0"], "TX", "yellow")]
+    if below:
+        # all four along under the photo: the leftmost pad on the deepest lane
+        # and the outermost column, to the lowest adapter pin
+        wires.sort(key=lambda w: board.at(w[0])[0])
+        order = [w[1] for w in reversed(wires)]
+        rows = {name: ay0 + 40 + 36 * i for i, name in enumerate(order)}
+        for i, (point, pin, colour) in enumerate(wires):
+            sx, sy = board.at(point)
+            lane = py1 + 30 + 28 * (len(wires) - 1 - i)
+            col = ax0 - 40 - 28 * (len(wires) - 1 - i)
+            cv.wire([(sx, sy), (sx, lane), (col, lane), (col, rows[pin]), (ax0 - 6, rows[pin])], colour)
+    else:
+        rows = {"GND": ay0 + 40, "3V3": ay0 + 80, "RX": ay0 + 140, "TX": ay0 + 172}
+        first, second = sorted((gnd, v33), key=lambda p: board.at(p)[0])
+        lanes = {first: 160, second: 185}
+        for point, pin, colour, drop in ((gnd, "GND", "black", ax0 - 40), (v33, "3V3", "red", ax0 - 70)):
+            sx, sy = board.at(point)
+            cv.wire([(sx, sy), (sx, lanes[point]), (drop, lanes[point]), (drop, rows[pin]), (ax0 - 6, rows[pin])], colour)
+        tx0, rx0 = board.at(f["txd0"]), board.at(f["rxd0"])
+        cv.wire([tx0, (ax0 - 110, tx0[1]), (ax0 - 110, rows["RX"]), (ax0 - 6, rows["RX"])], "blue")
+        cv.wire([rx0, (ax0 - 140, rx0[1]), (ax0 - 140, rows["TX"]), (ax0 - 6, rows["TX"])], "yellow")
     for name, y in rows.items():
         cv.g.rectangle(cv.s(ax0 - 6, y - 8, ax0 + 10, y + 8), fill=(214, 175, 90), outline=INK, width=K)
         cv.text((ax0 + 18, y), name, 14, True, fill=(236, 239, 241), anchor="lm")
-    gnd, v33 = spec["gnd"]["point"], f["power"]
-    first, second = sorted((gnd, v33), key=lambda p: board.at(p)[0])
-    lanes = {first: 160, second: 185}
-    for point, pin, colour, drop in ((gnd, "GND", "black", ax0 - 40), (v33, "3V3", "red", ax0 - 70)):
-        sx, sy = board.at(point)
-        cv.wire([(sx, sy), (sx, lanes[point]), (drop, lanes[point]), (drop, rows[pin]), (ax0 - 6, rows[pin])], colour)
-    tx0, rx0 = board.at(f["txd0"]), board.at(f["rxd0"])
-    cv.wire([tx0, (ax0 - 110, tx0[1]), (ax0 - 110, rows["RX"]), (ax0 - 6, rows["RX"])], "blue")
-    cv.wire([rx0, (ax0 - 140, rx0[1]), (ax0 - 140, rows["TX"]), (ax0 - 6, rows["TX"])], "yellow")
     # IO0 and EN are done by hand against a GND point: dotted, not wires
     io, en, touch = board.at(f["io0"]), board.at("EN"), board.at(f["touch"])
-    cv.wire([io, (touch[0] + 14, io[1]), (touch[0] + 14, touch[1] + 12)], "purple", dashed=True, width=5)
-    cv.wire([en, (en[0], touch[1]), (touch[0] - 12, touch[1])], "green", dashed=True, width=5)
+    if spec.get("layout", {}).get("touch_route") == "up":
+        # straight up or down to the touch point's height, then across to it
+        side = -12 if touch[0] > io[0] else 12
+        cv.wire([io, (io[0], touch[1] + 10), (touch[0] + side, touch[1] + 10)], "purple", dashed=True, width=5)
+        cv.wire([en, (en[0], touch[1] - 10), (touch[0] + side, touch[1] - 10)], "green", dashed=True, width=5)
+    else:
+        cv.wire([io, (touch[0] + 14, io[1]), (touch[0] + 14, touch[1] + 12)], "purple", dashed=True, width=5)
+        cv.wire([en, (en[0], touch[1]), (touch[0] - 12, touch[1])], "green", dashed=True, width=5)
     for point, colour in ((gnd, "black"), (v33, "red"), (f["txd0"], "blue"), (f["rxd0"], "yellow"), (f["io0"], "purple"), ("EN", "green"), (f["touch"], "black")):
         cv.ring(board.at(point), colour)
     board.label(cv, gnd, "black")
@@ -271,10 +357,11 @@ def flash(folder: Path, spec: dict) -> None:
     board.label(cv, "EN", "green", f"EN: tap to the {short}")
     board.label(cv, f["touch"], "black")
     pts = spec["points"]
-    v33_name = next(p["name"] for p in spec["power"] if p["point"] == v33)
-    y = cv.legend(40, py1 + 30, [
+    v33_name = pts[v33].get("name", pts[v33]["label"])
+    gnd_name = pts[gnd].get("name", pts[gnd]["label"])
+    y = cv.legend(40, py1 + (160 if below else 30), [
         ("red", f"3.3 V: {v33_name} → adapter 3V3"),
-        ("black", f"GND: {spec['gnd']['name']} → adapter GND"),
+        ("black", f"GND: {gnd_name} → adapter GND"),
         ("blue", f"{pts[f['txd0']]['label']} pad → adapter RX"),
         ("yellow", f"adapter TX → {pts[f['rxd0']]['label']} pad"),
         ("purple", f"by hand: hold IO0 against the {touch_label} ..."),
