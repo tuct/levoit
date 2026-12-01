@@ -12,7 +12,7 @@ captured from, one EU `LUH-O451S-WEU` with the stock ESP firmware and MCU
 ### Board points
 
 Measured on the unit, by continuity with the power off and by voltage with it
-on, or used to read the stock firmware. Positions: [Figure 5](README.md#figure-5--solder-points-module-side)
+on, or used to read the stock firmware. Positions: [Figure 7](README.md#figure-7--solder-points-module-side)
 of the README.
 
 | Point | Signal |

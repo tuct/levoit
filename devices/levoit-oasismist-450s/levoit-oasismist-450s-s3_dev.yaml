@@ -1,0 +1,23 @@
+# Levoit OasisMist 450S (LUH-O451S-WEU) with a Seeed XIAO ESP32-S3 on the MCU
+# link: hold the original module's EN pad to GND, feed the XIAO's 3V3 pin from
+# JR6 and wire the GPIO16 / GPIO17 taps of the original (README, step 4).
+# Untested on hardware.
+substitutions:
+  device_name: levoit-oasismist-450s-s3
+  wifi_ap_ssid: "Levoit-OasisMist450S"
+  rx_pin: GPIO5   # XIAO ESP32-S3 pad D4 <- MCU TX
+  tx_pin: GPIO6   # XIAO ESP32-S3 pad D5 -> MCU RX
+
+esphome:
+  name: ${device_name}
+  min_version: 2026.6.0
+
+esp32:
+  board: seeed_xiao_esp32s3
+  framework:
+    type: esp-idf
+
+packages:
+  network: !include network.yaml
+  device: !include common.yaml
+  source: !include ../packages/source_local.yaml

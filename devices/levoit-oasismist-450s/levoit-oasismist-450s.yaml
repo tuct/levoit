@@ -1,0 +1,25 @@
+# Levoit OasisMist 450S (LUH-O451S-WEU), flashing the original ESP32-SOLO-1C.
+# The ESP <-> MCU link (9600 8N1) is on GPIO16 (ESP RX) and GPIO17 (ESP TX), as
+# on the LV600S. Flash it over the UART0 pads beside the module, IO0 to GND at
+# reset (README, step 3). Back up the stock firmware first. Untested on hardware.
+substitutions:
+  device_name: levoit-oasismist-450s
+  wifi_ap_ssid: "Levoit-OasisMist450S"
+  rx_pin: GPIO16  # ESP RX <- MCU TX
+  tx_pin: GPIO17  # ESP TX -> MCU RX
+
+esphome:
+  name: ${device_name}
+  min_version: 2026.6.0
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_FREERTOS_UNICORE: y
+
+packages:
+  network: !include network.yaml
+  device: !include common.yaml
+  source: !include ../packages/source_git.yaml

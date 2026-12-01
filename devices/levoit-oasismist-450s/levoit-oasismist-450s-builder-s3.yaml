@@ -1,0 +1,251 @@
+# Generated from devices/levoit-oasismist-450s/levoit-oasismist-450s-s3.yaml by devices/make-builder-yaml.ps1 - in the
+# repo, edit that file or its common.yaml and regenerate, not this one.
+# Levoit OasisMist 450S (LUH-O451S-WEU) with a Seeed XIAO ESP32-S3 on the MCU
+# link: hold the original module's EN pad to GND, feed the XIAO's 3V3 pin from
+# JR6 and wire the GPIO16 / GPIO17 taps of the original (README, step 4).
+# Untested on hardware.
+substitutions:
+  device_name: levoit-oasismist-450s-s3
+  wifi_ap_ssid: "Levoit-OasisMist450S"
+  rx_pin: GPIO5   # XIAO ESP32-S3 pad D4 <- MCU TX
+  tx_pin: GPIO6   # XIAO ESP32-S3 pad D5 -> MCU RX
+
+esphome:
+  name: ${device_name}
+  min_version: 2026.6.0
+
+esp32:
+  board: seeed_xiao_esp32s3
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/tuct/levoit
+      ref: stable
+    components: [levoit]
+    refresh: always
+logger:
+  baud_rate: 0
+  level: INFO
+api:
+  encryption:
+    key: !secret api_key
+ota:
+  - platform: esphome
+    password: !secret ota_password
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: ${wifi_ap_ssid}
+    password: !secret wifi_ap_password
+captive_portal:
+
+uart:
+  id: mcu_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+
+levoit:
+  id: humidifier
+  uart_id: mcu_uart
+  model: OASISMIST450S
+
+# Power, mist level 1-9 (speed) and Manual / Auto (preset)
+fan:
+  - platform: levoit
+    levoit: humidifier
+    id: humidifier_fan
+    name: Humidifier
+    restore_mode: NO_RESTORE
+    icon: mdi:air-humidifier
+
+light:
+  - platform: levoit
+    levoit: humidifier
+    type: nightlight
+    name: Night Light
+    default_transition_length: 0s
+
+number:
+  - platform: levoit
+    levoit: humidifier
+    type: humidity_target
+    name: Target Humidity
+    min_value: 40
+    max_value: 80
+    step: 1
+    unit_of_measurement: "%"
+    icon: mdi:water-percent
+  - platform: levoit
+    levoit: humidifier
+    type: warm_level
+    name: Warm Mist Level
+  # Runs on the ESP, as on the stock firmware: power off when it ends
+  - platform: levoit
+    levoit: humidifier
+    type: timer
+    name: Timer
+    step: 1
+  # Cleaning reminder: days from Cleaning Done to Cleaning Due
+  - platform: template
+    id: cleaning_interval
+    name: Cleaning Interval
+    icon: mdi:calendar-clock
+    entity_category: config
+    unit_of_measurement: d
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 7
+    optimistic: true
+    restore_value: true
+
+switch:
+  - platform: levoit
+    levoit: humidifier
+    type: display
+    name: Display
+  # Only in Auto, as in the app. The MCU never reports it: the switch shows
+  # what was last sent
+  - platform: levoit
+    levoit: humidifier
+    type: auto_off
+    name: Auto Off
+    icon: mdi:timer-off-outline
+    entity_category: config
+  - platform: template
+    id: cleaning_reminder
+    name: Cleaning Reminder
+    icon: mdi:calendar-refresh
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_off:
+      - binary_sensor.template.publish:
+          id: cleaning_due
+          state: false
+
+sensor:
+  - platform: levoit
+    levoit: humidifier
+    type: humidity
+    name: Humidity
+  - platform: levoit
+    levoit: humidifier
+    type: temperature
+    name: Temperature
+    accuracy_decimals: 0
+  - platform: levoit
+    levoit: humidifier
+    type: mist_level
+    name: Mist Level
+    icon: mdi:scent
+
+binary_sensor:
+  - platform: levoit
+    levoit: humidifier
+    type: water_tank_empty
+    id: water_tank_empty
+    name: Water Tank Empty
+    device_class: problem
+    icon: mdi:water-off
+  - platform: levoit
+    levoit: humidifier
+    type: tank_removed
+    id: tank_removed
+    name: Tank Removed
+    device_class: problem
+    icon: mdi:air-humidifier-off
+  - platform: levoit
+    levoit: humidifier
+    type: humidifying
+    name: Humidifying
+    icon: mdi:scent
+  # Auto-off stopped Auto at its target; the app's "Target reached"
+  - platform: levoit
+    levoit: humidifier
+    type: target_reached
+    name: Target Reached
+    icon: mdi:water-check
+  - platform: template
+    id: cleaning_due
+    name: Cleaning Due
+    icon: mdi:spray-bottle
+    device_class: problem
+
+text_sensor:
+  - platform: levoit
+    levoit: humidifier
+    type: mcu_version
+    name: MCU Version
+  - platform: levoit
+    levoit: humidifier
+    type: esp_version
+    name: ESP Version
+  - platform: levoit
+    levoit: humidifier
+    type: model
+    name: Model
+    icon: mdi:air-humidifier
+  - platform: levoit
+    levoit: humidifier
+    type: timer_duration_remaining
+    name: Timer Remaining
+
+# Weekly cleaning reminder, on the ESP: Cleaning Due turns on when the reminder
+# is on, the tank had water the last time the unit ran, and Cleaning Interval
+# days have passed since Cleaning Done was pressed (or since the reminder first
+# saw the clock). Home Assistant's clock, so the time also counts while the ESP
+# is off.
+time:
+  - platform: homeassistant
+    id: cleaning_clock
+
+globals:
+  # Wall clock (epoch seconds) of the last cleaning; 0 until the clock is known
+  - id: cleaning_since
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  # Whether the tank had water the last time the unit was on
+  - id: cleaning_had_water
+    type: bool
+    restore_value: true
+    initial_value: "false"
+
+button:
+  - platform: template
+    name: Cleaning Done
+    icon: mdi:check-circle-outline
+    on_press:
+      - lambda: |-
+          auto now = id(cleaning_clock).now();
+          if (now.is_valid())
+            id(cleaning_since) = now.timestamp;
+      - binary_sensor.template.publish:
+          id: cleaning_due
+          state: false
+
+interval:
+  - interval: 1min
+    then:
+      - lambda: |-
+          auto now = id(cleaning_clock).now();
+          if (!now.is_valid())
+            return;
+          const uint32_t t = now.timestamp;
+          // Water in the tank, as seen while the unit runs: the MCU reports
+          // a shortage only while misting (uart/session3.txt)
+          if (id(humidifier_fan).state && id(water_tank_empty).has_state() && id(tank_removed).has_state())
+            id(cleaning_had_water) = !id(water_tank_empty).state && !id(tank_removed).state;
+          if (id(cleaning_since) == 0)
+            id(cleaning_since) = t;
+          const uint32_t interval = static_cast<uint32_t>(id(cleaning_interval).state) * 24u * 3600u;
+          const bool due = id(cleaning_reminder).state && id(cleaning_had_water) &&
+                           t >= id(cleaning_since) && t - id(cleaning_since) >= interval;
+          if (!id(cleaning_due).has_state() || id(cleaning_due).state != due)
+            id(cleaning_due).publish_state(due);
