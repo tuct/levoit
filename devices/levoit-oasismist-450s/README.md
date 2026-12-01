@@ -216,9 +216,11 @@ The generic steps are in the [install guide](../../docs/installing.md#4-add-your
 
 ## 5. Assembly
 
-1. Place the control board in the front cover (Figure 13) and press it in
-   until the clips on the left and right hold it. Route the added wires so
-   the board does not pinch them against its mounting posts (Figure 14).
+1. Tape the added wires to the back of the control board with electrical
+   tape, so they stay clear of the screw posts. Place the board in the front
+   cover (Figure 13) and press it in until the clips on the left and right
+   hold it; check the board does not pinch the wires against its mounting
+   posts (Figure 14).
 2. Slide the front cover back on from the top, the reverse of taking it off.
 3. Refit the screws on the underside and the four behind the tank, then the
    feet and the tank.
