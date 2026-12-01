@@ -241,25 +241,42 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
         drop = bx0 - 40 - 30 * order[pin]
         py = pins[pin][1]
         cv.wire([(sx, sy), (ex, sy), (ex, lanes[point]), (drop, lanes[point]), (drop, py), (pins[pin][0], py)], colour, dashed)
-    # the MCU link under the XIAO to its right row; the two cross once: the TX/RX swap
+    # the MCU link under the XIAO to its pins; the two cross once: the TX/RX swap
     mtx, mrx = board.at("MCU_TX"), board.at("MCU_RX")
+
+    def column(pin: str, deeper: bool) -> float:
+        # right row: up beside the XIAO, the deeper lane outside; left row: up
+        # left of the power drops, the shallower lane outside
+        if pin in LEFT:
+            return bx0 - (130 if deeper else 160)
+        return bx1 + (80 if deeper else 45)
+
     if spec.get("layout", {}).get("data_route") == "down":
         # straight down out of the photo, then along under it and the XIAO: the
         # left point on the deeper lane
-        left_is_tx = mtx[0] < mrx[0]
+        tx_deeper = mtx[0] < mrx[0]
         base = max(py1, by1) + 45
-        lane_tx, lane_rx = (base + 30, base) if left_is_tx else (base, base + 30)
-        r_tx, r_rx = (bx1 + 80, bx1 + 45) if left_is_tx else (bx1 + 45, bx1 + 80)
+        lane_tx, lane_rx = (base + 30, base) if tx_deeper else (base, base + 30)
+        r_tx, r_rx = column(rx, tx_deeper), column(tx, not tx_deeper)
         cv.wire([mtx, (mtx[0], lane_tx), (r_tx, lane_tx), (r_tx, pins[rx][1]), pins[rx]], "blue")
         cv.wire([mrx, (mrx[0], lane_rx), (r_rx, lane_rx), (r_rx, pins[tx][1]), pins[tx]], "yellow")
         low2 = base + 30
     else:
         low1, low2 = by1 + 45, by1 + 75
-        cv.wire([mtx, (px1 + 30, mtx[1]), (px1 + 30, low1), (bx1 + 45, low1), (bx1 + 45, pins[rx][1]), pins[rx]], "blue")
-        cv.wire([mrx, (px1 + 55, mrx[1]), (px1 + 55, low2), (bx1 + 80, low2), (bx1 + 80, pins[tx][1]), pins[tx]], "yellow")
-    # EN to GND on the board
+        # a pin on the left row takes the shallower lane; both on the left: the
+        # higher pin does
+        if rx in LEFT and tx in LEFT:
+            tx_deeper = pins[tx][1] < pins[rx][1]
+        else:
+            tx_deeper = tx in LEFT and rx not in LEFT
+        (lt, ct), (lr, cr) = ((low2, 55), (low1, 30)) if tx_deeper else ((low1, 30), (low2, 55))
+        r_tx, r_rx = column(rx, tx_deeper), column(tx, not tx_deeper)
+        cv.wire([mtx, (px1 + ct, mtx[1]), (px1 + ct, lt), (r_tx, lt), (r_tx, pins[rx][1]), pins[rx]], "blue")
+        cv.wire([mrx, (px1 + cr, mrx[1]), (px1 + cr, lr), (r_rx, lr), (r_rx, pins[tx][1]), pins[tx]], "yellow")
+    # EN to GND on the board: up or down first, or with en_route "across" sideways first
     en, gp = board.at("EN"), board.at(spec["en_gnd"])
-    cv.wire([en, (en[0], gp[1]), gp], "black")
+    across = spec.get("layout", {}).get("en_route") == "across"
+    cv.wire([en, (gp[0], en[1]) if across else (en[0], gp[1]), gp], "black")
 
     for point, _pin, colour, _dashed in feeds:
         cv.ring(board.at(point), colour)
@@ -274,8 +291,11 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     for name, colour in (("5V", "grey"), ("GND", "black"), ("3V3", "red")):
         if any(f[1] == name for f in feeds):
             cv.tag((bx0 + 12, pins[name][1]), name, colour, "lm", 12)
-    cv.tag((bx1 - 12, pins[rx][1]), f"{rx} RX", "blue", "rm", 12)
-    cv.tag((bx1 - 12, pins[tx][1]), f"{tx} TX", "yellow", "rm", 12)
+    for pin, text, colour in ((rx, f"{rx} RX", "blue"), (tx, f"{tx} TX", "yellow")):
+        if pin in LEFT:
+            cv.tag((bx0 + 12, pins[pin][1]), text, colour, "lm", 12)
+        else:
+            cv.tag((bx1 - 12, pins[pin][1]), text, colour, "rm", 12)
     cv.text(((bx0 + bx1) / 2, max(low2 + 30, by1 + 40) if spec.get("layout", {}).get("data_route") != "down" else by1 + 20), f"{CHIP[chip]}, seen from below", 15, True, anchor="mt")
 
     pts = spec["points"]
