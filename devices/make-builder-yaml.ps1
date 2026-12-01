@@ -180,6 +180,7 @@ $Titles = @{
     "levoit-core600s"       = "Levoit Core 600S"
     "levoit-eleva-300x"     = "Levoit Eleva 300X"
     "levoit-everest-air"    = "Levoit Everest Air"
+    "levoit-oasismist-450s" = "Levoit OasisMist 450S"
     "levoit-superior-6000s" = "Levoit Superior 6000S"
     "levoit-vital100s"      = "Levoit Vital 100S"
     "levoit-vital200s"      = "Levoit Vital 200S"

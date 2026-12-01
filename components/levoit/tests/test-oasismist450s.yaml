@@ -23,7 +23,6 @@ wifi:
 
 packages:
   device: !include ../../../devices/levoit-oasismist-450s/common.yaml
-  cleaning: !include ../../../devices/levoit-oasismist-450s/cleaning-reminder.yaml
 
 external_components:
   - source: ../..

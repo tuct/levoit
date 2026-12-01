@@ -1,6 +1,6 @@
-# OasisMist 450S (EU LUH-O451S-WEU, MCU 1.0.21): the levoit component and
-# its entities. The board file sets ${rx_pin} and ${tx_pin}. Decode and
-# commands: PROTOCOL.md.
+# OasisMist 450S (EU LUH-O451S-WEU, MCU 1.0.21): the levoit component, its
+# entities and the weekly cleaning reminder. The board file sets ${rx_pin} and
+# ${tx_pin}. Decode and commands: PROTOCOL.md.
 uart:
   id: mcu_uart
   rx_pin: ${rx_pin}
@@ -48,6 +48,19 @@ number:
     type: timer
     name: Timer
     step: 1
+  # Cleaning reminder: days from Cleaning Done to Cleaning Due
+  - platform: template
+    id: cleaning_interval
+    name: Cleaning Interval
+    icon: mdi:calendar-clock
+    entity_category: config
+    unit_of_measurement: d
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 7
+    optimistic: true
+    restore_value: true
 
 switch:
   - platform: levoit
@@ -62,6 +75,17 @@ switch:
     name: Auto Off
     icon: mdi:timer-off-outline
     entity_category: config
+  - platform: template
+    id: cleaning_reminder
+    name: Cleaning Reminder
+    icon: mdi:calendar-refresh
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_off:
+      - binary_sensor.template.publish:
+          id: cleaning_due
+          state: false
 
 sensor:
   - platform: levoit
@@ -105,6 +129,11 @@ binary_sensor:
     type: target_reached
     name: Target Reached
     icon: mdi:water-check
+  - platform: template
+    id: cleaning_due
+    name: Cleaning Due
+    icon: mdi:spray-bottle
+    device_class: problem
 
 text_sensor:
   - platform: levoit
@@ -124,3 +153,57 @@ text_sensor:
     levoit: humidifier
     type: timer_duration_remaining
     name: Timer Remaining
+
+# Weekly cleaning reminder, on the ESP: Cleaning Due turns on when the reminder
+# is on, the tank had water the last time the unit ran, and Cleaning Interval
+# days have passed since Cleaning Done was pressed (or since the reminder first
+# saw the clock). Home Assistant's clock, so the time also counts while the ESP
+# is off.
+time:
+  - platform: homeassistant
+    id: cleaning_clock
+
+globals:
+  # Wall clock (epoch seconds) of the last cleaning; 0 until the clock is known
+  - id: cleaning_since
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  # Whether the tank had water the last time the unit was on
+  - id: cleaning_had_water
+    type: bool
+    restore_value: true
+    initial_value: "false"
+
+button:
+  - platform: template
+    name: Cleaning Done
+    icon: mdi:check-circle-outline
+    on_press:
+      - lambda: |-
+          auto now = id(cleaning_clock).now();
+          if (now.is_valid())
+            id(cleaning_since) = now.timestamp;
+      - binary_sensor.template.publish:
+          id: cleaning_due
+          state: false
+
+interval:
+  - interval: 1min
+    then:
+      - lambda: |-
+          auto now = id(cleaning_clock).now();
+          if (!now.is_valid())
+            return;
+          const uint32_t t = now.timestamp;
+          // Water in the tank, as seen while the unit runs: the MCU reports
+          // a shortage only while misting (uart/session3.txt)
+          if (id(humidifier_fan).state && id(water_tank_empty).has_state() && id(tank_removed).has_state())
+            id(cleaning_had_water) = !id(water_tank_empty).state && !id(tank_removed).state;
+          if (id(cleaning_since) == 0)
+            id(cleaning_since) = t;
+          const uint32_t interval = static_cast<uint32_t>(id(cleaning_interval).state) * 24u * 3600u;
+          const bool due = id(cleaning_reminder).state && id(cleaning_had_water) &&
+                           t >= id(cleaning_since) && t - id(cleaning_since) >= interval;
+          if (!id(cleaning_due).has_state() || id(cleaning_due).state != due)
+            id(cleaning_due).publish_state(due);
