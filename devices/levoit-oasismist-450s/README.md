@@ -13,7 +13,7 @@ what is particular to the 450S.
 | Item | Value |
 |------|-------|
 | Model | OasisMist 450S, EU `LUH-O451S-WEU` |
-| Board | `CB-LV450S V1.5` ([Figure 4](#figure-4--control-board-panel-side)): the LV450S family |
+| Board | `CB-LV450S V1.5` ([Figure 6](#figure-6--control-board-panel-side)): the LV450S family |
 | Captured MCU FW | 1.0.21 |
 | Module | ESP32-SOLO-1C (ESP32-S0WD rev 1.1), single core, 4 MB |
 | MCU UART | GPIO17 TX → MCU RX, GPIO16 RX ← MCU TX, **9600 8N1**, as on the [LV600S](../levoit-lv600s/README.md) |
@@ -80,9 +80,15 @@ There are no Device Builder files for this model yet.
 ## 2. Disassembly
 
 Unplug the mains cord first, and empty and dry the appliance before opening
-it. On the underside, lift off the two **front** rubber feet, at the end away
-from the cord, and remove the screw under each (Figures 1 and 2). The control board carries the ESP32-SOLO-1C on one side (Figure 3)
-and the display, buttons and connectors on the other (Figure 4).
+it.
+
+1. On the underside, lift off the two **front** rubber feet, at the end away
+   from the cord, and remove the screw under each (Figures 1 and 2).
+2. Take out the water tank. Behind it, remove the four screws (Figure 3).
+3. Slide the front cover out, carefully (Figure 4).
+
+The control board carries the ESP32-SOLO-1C on one side (Figure 5) and the
+display, buttons and connectors on the other (Figure 6).
 
 ### Figure 1 — Underside, front feet
 
@@ -92,33 +98,41 @@ and the display, buttons and connectors on the other (Figure 4).
 
 ![A rubber foot being lifted with a small screwdriver](images/02-foot-screws.jpg)
 
-### Figure 3 — Control board, module side
+### Figure 3 — Tank bay, four screws
+
+![The tank bay with the tank removed, its four screws circled](images/08-tank-bay-screws.jpg)
+
+### Figure 4 — Front cover sliding out
+
+![The front cover partly slid out of the base, the empty water bay beside it](images/09-front-cover.jpg)
+
+### Figure 5 — Control board, module side
 
 ![Control board with the ESP32-SOLO module at the lower right and the RGB night-light LED at the left](images/03-board-esp32-side.jpg)
 
-### Figure 4 — Control board, panel side
+### Figure 6 — Control board, panel side
 
 ![Panel side of the control board, marked CB-LV450S V1.5, with the display, buttons and connectors](images/04-board-panel-side.jpg)
 
 ## 3. Flash the original ESP32
 
 UART0 is on two round test pads beside the module, with IO0 and EN on pads of
-their own (Figure 5): adapter TX to the **RXD0** pad, adapter RX to the
+their own (Figure 7): adapter TX to the **RXD0** pad, adapter RX to the
 **TXD0** pad, GND to `JR3` or the module shield, and 3.3 V to `JR6`, with the
 unit unplugged from mains. Use a 3.3 V adapter. To enter the ROM bootloader,
 hold the **IO0** pad to GND and pulse the **EN** pad to GND; the boot message
 on UART0 then reads `boot:0x3 (DOWNLOAD_BOOT…) waiting for download` instead
-of `boot:0x13 (SPI_FAST_FLASH_BOOT)`. Figure 6 shows the wiring that read the
+of `boot:0x13 (SPI_FAST_FLASH_BOOT)`. Figure 8 shows the wiring that read the
 stock firmware. With the adapter powering the board it dropped off USB on some
 EN pulses; an external 3.3 V or 5 V supply (`JR6` or `JR2`) avoids that before
 writing. The generic procedure is in the
 [install guide](../../docs/installing.md#3-flash-the-original-esp32).
 
-### Figure 5 — Solder points, module side
+### Figure 7 — Solder points, module side
 
 ![Module side of the control board with the GND, 5 V and 3.3 V jumpers, the regulator pins, the EN, IO0, TXD0 and RXD0 pads, the module shield and the MCU link taps labelled](images/06-module-side-points.jpg)
 
-### Figure 6 — Flash wiring
+### Figure 8 — Flash wiring
 
 ![Control board turned 180 degrees with the USB-UART adapter on the TXD0 and RXD0 pads, IO0 and EN wires on their pads and 3.3 V and GND on JR6 and JR3](images/07-flash-wiring.jpg)
 
@@ -140,7 +154,7 @@ with `write-flash 0 stock.bin` restores the stock firmware.
 ## 4. Add your own ESP32 (recommended)
 
 No config for an added ESP32 yet. The points for one are measured
-([PROTOCOL.md](PROTOCOL.md#board-points), Figure 5); **untested on hardware**:
+([PROTOCOL.md](PROTOCOL.md#board-points), Figure 7); **untested on hardware**:
 
 | Signal | Board point |
 |--------|-------------|
