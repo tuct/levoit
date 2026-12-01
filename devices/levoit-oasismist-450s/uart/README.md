@@ -11,6 +11,7 @@ ESP's TX, **9600 8N1**. The room humidity was 48–49 %.
 | [session2.txt](session2.txt) | Boot from mains, app Manual and off, the four panel buttons, tank removed and refitted. 51 frames in 172 s |
 | [session3.txt](session3.txt) | Empty tank fitted: panel power on twice, water shortage, the MCU switches off. 5 frames in 45 s, captured on 2026-12-01 |
 | [session4.txt](session4.txt) | Tank refilled, panel power on until it mists. 6 frames in 37 s, captured on 2026-12-01 |
+| [session5.txt](session5.txt) | App: Auto at an 80 % target, then targets 67, 60 and 40 % in Auto. 19 frames in 35 s, captured on 2026-12-01 |
 | [saleae/](saleae/) | The Logic 2 sessions the text files were decoded from |
 
 Every frame in the text files passes the length and checksum checks in
@@ -44,7 +45,7 @@ moved by one byte; from offset 16 the layout differs.
 | 10 | `30` → `31` | humidity 48 → 49 %; 0 in the first two reports after boot |
 | 11 | `18` | temperature, 24 °C; roughly the room temperature (the unit does not display one) |
 | 12 | `00` / `01` | mode: 0 Auto, 1 Manual |
-| 13 | `01`..`09` | mist level setting; in Auto the MCU sets it (1 at target 40 %, 9 at 60 % and 80 %) |
+| 13 | `01`..`09` | mist level setting; in Auto the MCU sets it: 1 at a 40 % target with 48 % humidity, 5 at 40 % with 30 %, 9 at 60–80 % |
 | 14 | `00`..`03` | warm level; went to 0 when Auto was selected |
 | 15 | `00` | constant |
 | 16 | `00` / `01` | night light on |
@@ -63,8 +64,8 @@ Payload starts after the reserved byte.
 | `01 00 A0` | `00` / `01` | power off / on |
 | `01 60 A2` | `00 01 0N` | Manual, mist level N (1–9) |
 | `01 12 41` | `0N 00 00 00 00` | warm level N (1–3 sent) |
-| `01 80 40` | `3C 04 FE 3F 54 04` | Auto; `3C` is 60 %, the rest unknown |
-| `01 E8 A2` | `00 TT` | target humidity TT % (40, 60, 80 sent) |
+| `01 80 40` | `TT 04 FE 3F 54 04` | Auto at target TT % (`3C` and `50` sent); the other five bytes were the same both times, meaning unknown |
+| `01 E8 A2` | `00 TT` | target humidity TT % (40, 60, 67, 80 sent); in Auto it keeps Auto |
 | `01 10 41` | — | status poll |
 | `01 C2 40` | `on 01 R G B` | night light on/off, colour and brightness |
 | `01 E5 A5` | `00` / `01` | auto-off toggle; no status byte follows it |
