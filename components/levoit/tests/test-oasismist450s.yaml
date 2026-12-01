@@ -14,12 +14,16 @@ esp32:
 logger:
   baud_rate: 0
 
+# The cleaning reminder takes Home Assistant's clock
+api:
+
 wifi:
   ssid: compile-test
   password: compile-test
 
 packages:
   device: !include ../../../devices/levoit-oasismist-450s/common.yaml
+  cleaning: !include ../../../devices/levoit-oasismist-450s/cleaning-reminder.yaml
 
 external_components:
   - source: ../..

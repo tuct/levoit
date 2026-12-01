@@ -20,6 +20,7 @@ esp32:
 packages:
   network: !include network.yaml
   device: !include common.yaml
+  cleaning: !include cleaning-reminder.yaml
 
 external_components:
   - source: ../../components

@@ -44,6 +44,12 @@ level, tank removed, water tank empty, humidifying and target reached.
 - **Empty tank**: the MCU reports a water shortage and switches the unit off
   itself about 9 s later. After a refill the first start reports a short
   shortage before it mists.
+- **Cleaning reminder** ([cleaning-reminder.yaml](cleaning-reminder.yaml),
+  included by the board config): with *Cleaning Reminder* on, *Cleaning Due*
+  turns on a week after *Cleaning Done* was last pressed, if the tank had
+  water the last time the unit ran. It runs on the ESP with Home Assistant's
+  clock, so the week also counts while the ESP is off; the interval is the
+  `cleaning_interval_days` substitution.
 - **Status**: the MCU pushes it on a change and about once a minute. The
   component asks once at boot and after each target change, as the stock ESP
   does.

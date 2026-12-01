@@ -16,6 +16,7 @@ levoit:
 fan:
   - platform: levoit
     levoit: humidifier
+    id: humidifier_fan
     name: Humidifier
     restore_mode: NO_RESTORE
     icon: mdi:air-humidifier
@@ -82,12 +83,14 @@ binary_sensor:
   - platform: levoit
     levoit: humidifier
     type: water_tank_empty
+    id: water_tank_empty
     name: Water Tank Empty
     device_class: problem
     icon: mdi:water-off
   - platform: levoit
     levoit: humidifier
     type: tank_removed
+    id: tank_removed
     name: Tank Removed
     device_class: problem
     icon: mdi:air-humidifier-off
