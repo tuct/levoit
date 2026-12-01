@@ -1,2 +1,6 @@
 secrets.yaml
 .esphome/
+# Backups of the stock ESP firmware (esptool read-flash). They hold the
+# Wi-Fi credentials and the unit's cloud keys: never commit them.
+stock-firmware/
+*.bin

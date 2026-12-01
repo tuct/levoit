@@ -115,6 +115,20 @@ a 3.3 V adapter and a common GND, hold IO0 to GND while EN is pulsed to GND,
 then release IO0. The printed test points `RXD`, `TXD` on the panel side were
 not used.
 
+**Back up the stock firmware before the first flash.** On the observed unit
+(ESP32-S0WD rev 1.1, 4 MB) this read the whole flash in about two minutes:
+
+```
+esptool --chip esp32 --port COMx --baud 460800 --before no-reset --after no-reset read-flash 0 ALL stock.bin
+```
+
+Read it twice and compare. Between two reads with the stock firmware booting
+in between, only the `nvs` partition (0x9000–0xD000) differed; the bootloader,
+partition table and both app slots were identical. Keep the files in
+`stock-firmware/` here, which git ignores: they hold the Wi-Fi credentials
+and the unit's cloud keys, so never commit or share them. Writing the backup
+back with `write-flash 0 stock.bin` restores the stock firmware.
+
 ### Figure 5 — Capture setup
 
 ![Board mounted on the unit with logic analyzer leads on the MCU link](images/05-capture-setup.jpg)
