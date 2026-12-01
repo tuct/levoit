@@ -12,6 +12,7 @@ ESP's TX, **9600 8N1**. The room humidity was 48–49 %.
 | [session3.txt](session3.txt) | Empty tank fitted: panel power on twice, water shortage, the MCU switches off. 5 frames in 45 s, captured on 2026-12-01 |
 | [session4.txt](session4.txt) | Tank refilled, panel power on until it mists. 6 frames in 37 s, captured on 2026-12-01 |
 | [session5.txt](session5.txt) | App: Auto at an 80 % target, then targets 67, 60 and 40 % in Auto. 19 frames in 35 s, captured on 2026-12-01 |
+| [session6.txt](session6.txt) | App timer 1 min until the unit switches off. 4 frames in 87 s, captured on 2026-12-01 |
 | [saleae/](saleae/) | The Logic 2 sessions the text files were decoded from |
 
 Every frame in the text files passes the length and checksum checks in
@@ -51,7 +52,8 @@ moved by one byte; from offset 16 the layout differs.
 | 16 | `00` / `01` | night light on |
 | 17 | `01` | constant |
 | 18..20 | `F7 00 D4` … | night light R, G, B; brightness scales all three |
-| 21, 22 | `00` | constant |
+| 21 | `00` | constant |
+| 22 | `00` / `01` | 1 once, in Auto with humidity 51 % above a 40 % target and no mist (session6); meaning unconfirmed |
 | 23 | `00` off, `01`..`09` | running mist level |
 | 24..27 | `00` | constant |
 
@@ -99,7 +101,8 @@ Payload starts after the reserved byte.
 ## Not in these captures
 
 - **Timer.** Setting 30 min, 60 min and cancelling it in the app sent nothing
-  to the MCU, so the stock ESP keeps the timer. Whether the MCU accepts the
-  LV600S timer command `01 64 A2` is untested.
+  to the MCU. A 1-minute timer ended with the stock ESP sending a plain power
+  off (`01 00 A0` `00`, session6), so the stock ESP runs the timer. Whether
+  the MCU accepts the LV600S timer command `01 64 A2` is untested.
 - Warm 0 sent from the app.
 - The unit has no sleep mode.

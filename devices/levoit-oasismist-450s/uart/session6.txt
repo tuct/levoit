@@ -1,0 +1,12 @@
+# OasisMist 450S EU LUH-O451S-WEU, MCU 1.0.21, stock ESP firmware
+# Saleae Logic 8 at 2 MS/s, D0 = MCU TX (MCU->ESP), D1 = ESP TX (ESP->MCU), 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+# Session file: saleae/session6.sal
+
+## app: timer 1 min set at about 12 s; no frame reaches the MCU. Auto, 40 % target, humidity 51 %: offset 8 = 1 (no mist) and offset 22 = 1
+  50.539  MCU->ESP  A5 02 26 20 00 1F 01 11 41 00 01 15 00 01 01 00 00 64 01 28 33 0D 00 01 00 00 00 01 43 87 ED 00 01 01 00 00 00 00
+
+## timer expiry: the stock ESP sends a plain power off
+  71.736  ESP->MCU  A5 22 10 05 00 82 01 00 A0 00 00
+  71.750  MCU->ESP  A5 12 10 04 00 93 01 00 A0 00
+  71.854  MCU->ESP  A5 02 27 20 00 21 01 11 41 00 01 15 00 01 00 00 00 64 01 28 33 0D 00 01 00 00 00 01 43 87 ED 00 00 00 00 00 00 00
