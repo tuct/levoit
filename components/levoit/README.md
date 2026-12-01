@@ -491,6 +491,7 @@ The MCU runs the quiet period itself. For the Timer trigger it needs the local t
 | Humidity, Temperature | sensor | `humidity`, `temperature` | Humidity reads unknown until the sensor has read after mains power |
 | Mist Level | sensor | `mist_level` | The level the mister runs at; 0 while off |
 | Water Tank Empty, Tank Removed, Humidifying | binary_sensor | `water_tank_empty`, `tank_removed`, `humidifying` | With an empty tank the MCU switches the unit off itself after about 9 s |
+| Target Reached | binary_sensor | `target_reached` | Auto reached its target and paused misting, the app's "Target reached" (status offset 22) |
 
 The MCU pushes its status only on a change, so the component asks once at boot and after each target change, as the stock ESP does. The light platform's `type` defaults to `sprout`, so existing Sprout configs are unchanged.
 

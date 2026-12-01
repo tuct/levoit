@@ -1345,13 +1345,25 @@ static void test_oasismist_status() {
   CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 1 && rig.host.fan_mode == 2);
   CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 40);
   CHECK(rig.host.sensors[SensorType::TEMPERATURE] == 13);
+  CHECK(rig.host.binaries[BinarySensorType::TARGET_REACHED] == true);
+
+  // session7 241.677: target raised to 50 %, misting again, offset 22 back to 0
+  rig.feed(hex("A5 12 08 20 00 22 01 10 41 00 01 15 00 01 01 00 00 64 00 32 2D 17 00 01 00 00 00 01 43 87 ED 00 00 01 00 00 00 00"), 7100);
+  CHECK(rig.host.binaries[BinarySensorType::TARGET_REACHED] == false);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == true);
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 50);
+  // session7 185.558: humidity reaches the 46 % target, misting stops
+  rig.feed(hex("A5 02 0A 20 00 30 01 11 41 00 01 15 00 01 01 00 00 64 01 2E 2E 17 00 01 00 00 00 01 43 87 ED 00 01 01 00 00 00 00"), 7200);
+  CHECK(rig.host.binaries[BinarySensorType::TARGET_REACHED] == true);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
+  CHECK(rig.host.fan_power == 1);
 
   // The MCU's reports and ACK replies get no ACK, as with the stock ESP
   CHECK(rig.platform.tx.empty());
 
   // A reply with a nonzero result byte is not status
   rig.feed(hex("A5 12 21 20 00 FA 01 10 41 01 01 15 00 01 01 00 00 64 00 28 30 18 00 01 00 00 00 01 F7 00 D4 00 00 01 00 00 00 00"), 8000);
-  CHECK(rig.host.sensors[SensorType::HUMIDITY] == 51);
+  CHECK(rig.host.sensors[SensorType::HUMIDITY] == 46);
 }
 
 // Every command the builder makes, byte for byte as the stock ESP sent it

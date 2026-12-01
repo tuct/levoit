@@ -26,10 +26,12 @@ every command the component sends is one the stock ESP sent in
 One fan entity for power, mist level 1–9 and the presets Manual and Auto (the
 unit has no sleep mode); an RGB night light; target humidity 40–80 %; warm
 mist 0–3; display; auto-off; a timer; humidity, temperature, the running mist
-level, tank removed, water tank empty and humidifying.
+level, tank removed, water tank empty, humidifying and target reached.
 
 - **Auto** sends the current target with it. In Auto the MCU picks the mist
-  level itself.
+  level itself, and once the humidity reaches the target it stops misting
+  with the unit still on: *Target Reached* turns on, as the app shows
+  "Target reached", until the target is raised above the humidity.
 - **Timer**: the MCU keeps none. Like the stock ESP, the component counts down
   and sends power off at the end; switching the unit off clears it.
 - **Auto off**: the MCU never reports it, so the switch shows what was last
@@ -109,5 +111,6 @@ not used.
 
 - Flashing the original module has not been done on this board; the UART0
   pins come from the module datasheet and the LV600S.
-- The meaning of status offset 22 and of the last five bytes of the Auto
-  command; see [uart/README.md](uart/README.md).
+- The meaning of the last five bytes of the Auto command, and whether the
+  auto-off switch is what makes Auto pause at its target; see
+  [uart/README.md](uart/README.md).

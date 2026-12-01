@@ -156,6 +156,7 @@ namespace levoit
             MCU_FAULT = 9,        // LV600S: nonzero fault byte
             HEATING_ENABLED = 10, // LV600S: derived from power, safety and warm mist level
             MCU_CONNECTION = 11, // LV600S: fresh validated MCU status
+            TARGET_REACHED = 12, // OasisMist 450S: Auto reached its target and paused misting (status offset 22)
         };
         static constexpr BinarySensorType FILTER_LOW = BinarySensorType::FILTER_LOW;
         static constexpr BinarySensorType COVER_OPEN = BinarySensorType::COVER_OPEN;
@@ -169,6 +170,7 @@ namespace levoit
         static constexpr BinarySensorType MCU_FAULT = BinarySensorType::MCU_FAULT;
         static constexpr BinarySensorType HEATING_ENABLED = BinarySensorType::HEATING_ENABLED;
         static constexpr BinarySensorType MCU_CONNECTION = BinarySensorType::MCU_CONNECTION;
+        static constexpr BinarySensorType TARGET_REACHED = BinarySensorType::TARGET_REACHED;
 
         enum class ButtonType : uint8_t {
             RESET_FILTER_STATS = 0,

@@ -36,6 +36,9 @@ namespace levoit
         self->publish_binary_sensor(BinarySensorType::WATER_TANK_EMPTY, payload[6] != 0);
         // Offset 8 is 1 while off, with the tank out and with an empty tank
         self->publish_binary_sensor(BinarySensorType::HUMIDIFYING, power && payload[8] == 0);
+        // Offset 22: Auto reached its target and paused misting; 0 again once
+        // the target is above the humidity (session6, session7)
+        self->publish_binary_sensor(BinarySensorType::TARGET_REACHED, power && payload[22] != 0);
         self->publish_switch(SwitchType::DISPLAY, payload[7] != 0);
         if (target >= 40 && target <= 80)
             self->publish_number(NumberType::HUMIDITY_TARGET, target);
