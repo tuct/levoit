@@ -8,10 +8,11 @@ that it parses, has only the known fields and values, that every photo and
 guide exists in the repo, that every device with a template in
 devices/templates.json has an entry, and that `models` (the component's
 model codes, by which the integration finds a device's photo) names each
-code once and lists the models of the folder's templates, and that `wiring`
-(a diagram per ESP variant, shown in Add device with a link into the guide)
-names variants of the folder's templates, images that exist and sections that
-are headings of the guide. Prints what is wrong; exit 1 if anything.
+code once and lists the models of the folder's templates, that `sections`
+(the guide's disassembly, flash, add-ESP and assembly headings, which Add
+device links by the chosen ESP) are headings of the guide, and that `wiring`
+(a diagram per ESP variant) names variants of the folder's templates and
+images that exist. Prints what is wrong; exit 1 if anything.
 """
 
 from __future__ import annotations
@@ -26,7 +27,8 @@ FILE = REPO / "devices" / "onboarding.json"
 TEMPLATES = REPO / "devices" / "templates.json"
 
 REQUIRED = {"id", "title", "photo", "guide", "status", "summary", "open", "routes"}
-OPTIONAL = {"status_note", "spec", "models", "wiring"}
+OPTIONAL = {"status_note", "spec", "models", "sections", "wiring"}
+SECTIONS = {"disassembly", "flash", "add_esp", "assembly"}
 SECTION = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
@@ -120,31 +122,34 @@ def problems() -> list[str]:
     for t in templates:
         variants.setdefault(t["file"].split("/")[1], set()).add(t.get("variant", ""))
     for index, entry in enumerate(devices):
-        if not isinstance(entry, dict) or "wiring" not in entry:
+        if not isinstance(entry, dict) or not ({"sections", "wiring"} & entry.keys()):
             continue
         where = f"devices[{index}] {entry.get('id', '?')}"
-        wiring = entry["wiring"]
-        if not isinstance(wiring, dict) or not wiring:
-            errors.append(f"{where}: wiring is an object of variant: {{image, section}}")
-            continue
         guide = entry.get("guide")
         readme = REPO / guide / "README.md" if isinstance(guide, str) and (REPO / guide).is_dir() else REPO / str(guide)
         slugs = heading_slugs(readme) if readme.is_file() else set()
-        for variant, item in wiring.items():
-            if variant not in variants.get(str(entry.get("id")), set()):
-                errors.append(f"{where}: wiring {variant} is not a variant of its templates")
-            if not isinstance(item, dict) or set(item) != {"image", "section"}:
-                errors.append(f"{where}: wiring {variant} is {{image, section}}")
+        sections = entry.get("sections")
+        if sections is not None:
+            if not isinstance(sections, dict) or not sections or not set(sections) <= SECTIONS:
+                errors.append(f"{where}: sections is an object of {', '.join(sorted(SECTIONS))}")
+            else:
+                for key, section in sections.items():
+                    if not isinstance(section, str) or not SECTION.match(section):
+                        errors.append(f"{where}: sections {key} is a heading anchor, e.g. 2-disassembly")
+                    elif section not in slugs:
+                        errors.append(f"{where}: sections {key} {section} is not a heading of {readme.relative_to(REPO)}")
+        wiring = entry.get("wiring")
+        if wiring is not None:
+            if not isinstance(wiring, dict) or not wiring:
+                errors.append(f"{where}: wiring is an object of variant: image")
                 continue
-            image, section = item["image"], item["section"]
-            if not isinstance(image, str) or not PATH.match(image) or not image.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
-                errors.append(f"{where}: wiring {variant} image is a .jpg, .png or .webp in the repo")
-            elif not (REPO / image).exists():
-                errors.append(f"{where}: wiring {variant} image {image} does not exist")
-            if not isinstance(section, str) or not SECTION.match(section):
-                errors.append(f"{where}: wiring {variant} section is a heading anchor, e.g. 3-flash-the-original-esp32")
-            elif section not in slugs:
-                errors.append(f"{where}: wiring {variant} section {section} is not a heading of {readme.relative_to(REPO)}")
+            for variant, image in wiring.items():
+                if variant not in variants.get(str(entry.get("id")), set()):
+                    errors.append(f"{where}: wiring {variant} is not a variant of its templates")
+                if not isinstance(image, str) or not PATH.match(image) or not image.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+                    errors.append(f"{where}: wiring {variant} is a .jpg, .png or .webp in the repo")
+                elif not (REPO / image).exists():
+                    errors.append(f"{where}: wiring {variant} {image} does not exist")
     for folder, model in sorted({(t["file"].split("/")[1], t["model"]) for t in templates}):
         if model_of.get(model) != folder:
             errors.append(f"{folder}: its template model {model} is not in its models")

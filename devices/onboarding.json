@@ -11,6 +11,7 @@
       "spec": "167 m³/h",
       "summary": "3 speeds, no air-quality sensor",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -23,6 +24,7 @@
       "spec": "214 m³/h",
       "summary": "PM2.5 and Auto mode",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -35,6 +37,7 @@
       "spec": "442 m³/h",
       "summary": "4 speeds",
       "open": "hard",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -47,6 +50,7 @@
       "spec": "641 m³/h",
       "summary": "4 auto modes",
       "open": "hard",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -59,6 +63,7 @@
       "spec": "221 m³/h",
       "summary": "Pet mode, detailed teardown",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -71,6 +76,7 @@
       "spec": "415 m³/h",
       "summary": "Pet mode",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -83,6 +89,7 @@
       "spec": "612 m³/h",
       "summary": "Vent louver, PM1.0/2.5/10, Turbo",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -96,6 +103,7 @@
       "spec": "273 m³/h",
       "summary": "PM1.0/2.5/10, quiet period, timer",
       "open": "medium",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -109,6 +117,7 @@
       "spec": "145 m³/h",
       "summary": "White-noise audio (I2S MP3)",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -122,6 +131,7 @@
       "spec": "6 L · 500 mL/h",
       "summary": "Evaporative, 9 fan speeds, target humidity, auto-dry",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -135,6 +145,7 @@
       "spec": "6 L",
       "summary": "Warm and cool mist, one EU unit on MCU 1.0.56",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"]
     },
     {
@@ -148,11 +159,12 @@
       "spec": "4.5 L",
       "summary": "Warm and cool mist, RGB night light, one EU unit on MCU 1.0.21",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["flash", "add_esp"],
       "wiring": {
-        "original": {"image": "devices/levoit-oasismist-450s/images/wiring-flash.jpg", "section": "3-flash-the-original-esp32"},
-        "xiao_c3": {"image": "devices/levoit-oasismist-450s/images/wiring-xiao-c3.jpg", "section": "4-add-your-own-esp32-recommended"},
-        "s3": {"image": "devices/levoit-oasismist-450s/images/wiring-xiao-s3.jpg", "section": "4-add-your-own-esp32-recommended"}
+        "original": "devices/levoit-oasismist-450s/images/wiring-flash.jpg",
+        "xiao_c3": "devices/levoit-oasismist-450s/images/wiring-xiao-c3.jpg",
+        "s3": "devices/levoit-oasismist-450s/images/wiring-xiao-s3.jpg"
       }
     },
     {
@@ -174,6 +186,7 @@
       "status_note": "Guide + YAML",
       "summary": "ESP12F → ESP32-C3, PM1003 → PM5003",
       "open": "medium",
+      "sections": {"disassembly": "2-disassembly", "assembly": "5-assembly"},
       "routes": ["custom"]
     },
     {
@@ -185,6 +198,7 @@
       "status_note": "Guide + YAML",
       "summary": "As the 131S, plus a temperature sensor",
       "open": "medium",
+      "sections": {"disassembly": "2-disassembly", "assembly": "5-assembly"},
       "routes": ["custom"]
     },
     {
@@ -197,6 +211,7 @@
       "spec": "78 m³/h",
       "summary": "Custom PCB and 3D parts, reversible",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "assembly": "5-assembly"},
       "routes": ["custom"]
     },
     {
@@ -209,6 +224,7 @@
       "spec": "170 m³/h",
       "summary": "Secure boot, so add an ESP; the AC0651 adds PM2.5, allergen index, Auto",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["add_esp"]
     },
     {
@@ -221,6 +237,7 @@
       "status_note": "AC0951 tested, AC0950 untested",
       "summary": "PM2.5, allergen index, child lock, beep, sleep timer",
       "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["add_esp"]
     }
   ]
