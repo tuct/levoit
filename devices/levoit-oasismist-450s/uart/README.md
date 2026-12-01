@@ -9,6 +9,7 @@ ESP's TX, **9600 8N1**. The room humidity was 48–49 %.
 |---|---|
 | [session1.txt](session1.txt) | App commands: power, Manual mist 1–9, warm 1–3, Auto and its target, night light, auto-off, display, timer. 115 frames in 200 s |
 | [session2.txt](session2.txt) | Boot from mains, app Manual and off, the four panel buttons, tank removed and refitted. 51 frames in 172 s |
+| [session3.txt](session3.txt) | Empty tank fitted: panel power on twice, water shortage, the MCU switches off. 5 frames in 45 s, captured on 2026-12-01 |
 | [saleae/](saleae/) | The Logic 2 sessions the text files were decoded from |
 
 Every frame in the text files passes the length and checksum checks in
@@ -35,9 +36,9 @@ moved by one byte; from offset 16 the layout differs.
 | 1..3 | `15 00 01` | MCU version 1.0.21: patch, minor, major, as on the LV600S; matches the app |
 | 4 | `00` / `01` | power |
 | 5 | `00` / `01` | tank removed (1); power stays on |
-| 6 | `00` | water shortage on the LV600S; not exercised |
+| 6 | `00` / `01` | water shortage (1) with an empty tank fitted; clears when the MCU switches off |
 | 7 | `64` / `00` | display |
-| 8 | `01` / `00` | 1 while off and while the tank is out: no mist; LV600S fog state |
+| 8 | `01` / `00` | 1 while off, while the tank is out and with an empty tank: no mist; LV600S fog state |
 | 9 | `28`, `3C`, `50` | target humidity 40 / 60 / 80 % |
 | 10 | `30` → `31` | humidity 48 → 49 %; 0 in the first two reports after boot |
 | 11 | `18` | temperature, 24 °C; roughly the room temperature (the unit does not display one) |
@@ -83,11 +84,15 @@ Payload starts after the reserved byte.
   - warm cycles 1 → 2 → 3 → 0 (offset 14).
 - **Tank.** Lifting the tank set offsets 5 and 8 to 1 and the running mist
   level stayed 9; refitting it cleared both 7.7 s later.
+- **Empty tank.** Powered on from the panel with an empty tank fitted, the
+  unit reported offset 6 = 1 (the panel blinks red), then switched itself off
+  9.25 s later with no command from the ESP; offset 6 went back to 0 with
+  power. Both attempts behaved the same.
 
 ## Not in these captures
 
 - **Timer.** Setting 30 min, 60 min and cancelling it in the app sent nothing
   to the MCU, so the stock ESP keeps the timer. Whether the MCU accepts the
   LV600S timer command `01 64 A2` is untested.
-- An empty tank left in place (water shortage), and warm 0 sent from the app.
+- Warm 0 sent from the app.
 - The unit has no sleep mode.

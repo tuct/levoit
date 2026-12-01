@@ -1,0 +1,18 @@
+# OasisMist 450S EU LUH-O451S-WEU, MCU 1.0.21, stock ESP firmware
+# Saleae Logic 8 at 2 MS/s, D0 = MCU TX (MCU->ESP), D1 = ESP TX (ESP->MCU), 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+# No ESP->MCU traffic in this capture
+# Session file: saleae/session3.sal
+
+## panel: power on with an empty tank fitted, Manual 9; offset 6 (water shortage) and offset 8 go to 1, the panel blinks red
+   6.714  MCU->ESP  A5 02 49 20 00 BA 01 11 41 00 01 15 00 01 01 00 01 64 01 50 31 18 01 09 00 00 00 01 43 87 ED 00 00 09 00 00 00 00
+
+## MCU switches the unit off by itself 9.25 s later; offset 6 clears
+  15.964  MCU->ESP  A5 02 4A 20 00 C4 01 11 41 00 01 15 00 01 00 00 00 64 01 50 31 18 01 09 00 00 00 01 43 87 ED 00 00 00 00 00 00 00
+
+## panel: power on again; offset 6 is 1 again 7.1 s later
+  20.166  MCU->ESP  A5 02 4B 20 00 B9 01 11 41 00 01 15 00 01 01 00 00 64 01 50 31 18 01 09 00 00 00 01 43 87 ED 00 00 09 00 00 00 00
+  27.283  MCU->ESP  A5 02 4C 20 00 B7 01 11 41 00 01 15 00 01 01 00 01 64 01 50 31 18 01 09 00 00 00 01 43 87 ED 00 00 09 00 00 00 00
+
+## MCU switches the unit off by itself 9.25 s later
+  36.534  MCU->ESP  A5 02 4D 20 00 C1 01 11 41 00 01 15 00 01 00 00 00 64 01 50 31 18 01 09 00 00 00 01 43 87 ED 00 00 00 00 00 00 00
