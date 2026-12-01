@@ -8,7 +8,7 @@ namespace levoit
 
     static const char *const TAG_OASIS = "levoit.oasismist";
 
-    // Fixed offsets from devices/levoit-oasismist-450s/uart/README.md, each
+    // Fixed offsets from devices/levoit-oasismist-450s/PROTOCOL.md, each
     // seen changing in session1..5.txt. Offsets 1-15 are the LV600S offsets
     // 0-14 moved by one byte; the night light follows.
     void decode_oasismist_status(LevoitDevice *self, const uint8_t *payload, size_t payload_len)
