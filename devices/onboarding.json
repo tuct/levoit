@@ -104,7 +104,12 @@
       "summary": "PM1.0/2.5/10, quiet period, timer",
       "open": "medium",
       "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
-      "routes": ["flash", "add_esp"]
+      "routes": ["flash", "add_esp"],
+      "wiring": {
+        "original": "devices/levoit-eleva-300x/images/wiring-flash.jpg",
+        "xiao_c3": "devices/levoit-eleva-300x/images/wiring-xiao-c3.jpg",
+        "s3": "devices/levoit-eleva-300x/images/wiring-xiao-s3.jpg"
+      }
     },
     {
       "id": "levoit-sprout",

@@ -1,0 +1,232 @@
+{
+  "title": "Eleva 300X",
+  "photo": "images/pcb_a.png",
+  "crop": [
+    1215,
+    380,
+    1575,
+    800
+  ],
+  "rotate": 90,
+  "source": "Board points from the labelled pins photo under PCB A (xiao-c3-pins.jpg) and the J3 silkscreen.",
+  "layout": {
+    "board_width": 760,
+    "xiao_x": 1290,
+    "route": "sides"
+  },
+  "points": {
+    "V33": {
+      "at": [
+        1437.5,
+        723.5
+      ],
+      "label": "J3 +3V3",
+      "name": "J3 +3V3",
+      "tag": null
+    },
+    "GND": {
+      "at": [
+        1462,
+        720
+      ],
+      "label": "J3 GND",
+      "name": "J3 GND",
+      "tag": null,
+      "jog": [
+        [
+          34,
+          0
+        ],
+        [
+          34,
+          75
+        ]
+      ]
+    },
+    "EN": {
+      "at": [
+        1487.5,
+        717
+      ],
+      "label": "J3 EN",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        1277,
+        680.5
+      ],
+      "label": "MCU TX (module pin 27)",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        1311.5,
+        731
+      ],
+      "label": "TP88, MCU RX (module pin 28)",
+      "tag": [
+        0,
+        20,
+        "mt"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "V33",
+      "name": "J3 +3V3",
+      "volts": "3.3 V"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "J3 GND"
+  },
+  "en_gnd": "GND",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D2"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D3"
+    }
+  },
+  "flash": {
+    "power": "V33",
+    "txd0": "TXD0",
+    "rxd0": "RXD0",
+    "io0": "IO0",
+    "touch": "SHIELD",
+    "points": {
+      "V33": {
+        "at": [
+          1437.5,
+          723.5
+        ],
+        "label": "+3V3",
+        "name": "J3 +3V3",
+        "tag": null,
+        "jog": [
+          [
+            0,
+            26
+          ]
+        ]
+      },
+      "GND": {
+        "at": [
+          1462,
+          720
+        ],
+        "label": "GND",
+        "name": "J3 GND",
+        "tag": null,
+        "jog": [
+          [
+            0,
+            26
+          ]
+        ]
+      },
+      "EN": {
+        "at": [
+          1487.5,
+          717
+        ],
+        "label": "EN",
+        "tag": [
+          0,
+          -18,
+          "mb"
+        ],
+        "jog": [
+          [
+            -42,
+            0
+          ]
+        ]
+      },
+      "TXD0": {
+        "at": [
+          1412.5,
+          726.5
+        ],
+        "label": "TXD0",
+        "tag": null,
+        "jog": [
+          [
+            0,
+            26
+          ]
+        ]
+      },
+      "RXD0": {
+        "at": [
+          1387,
+          729
+        ],
+        "label": "RXD0",
+        "tag": null,
+        "jog": [
+          [
+            0,
+            26
+          ]
+        ]
+      },
+      "IO0": {
+        "at": [
+          1362,
+          732
+        ],
+        "label": "IO0",
+        "tag": [
+          16,
+          0,
+          "lm"
+        ],
+        "jog": [
+          [
+            -60,
+            0
+          ]
+        ]
+      },
+      "SHIELD": {
+        "at": [
+          1460,
+          635
+        ],
+        "label": "module shield (GND)",
+        "short": "shield",
+        "tag_text": "shield = GND",
+        "tag": [
+          -18,
+          0,
+          "rm"
+        ]
+      }
+    },
+    "layout": {
+      "board_width": 900,
+      "adapter_x": 1260,
+      "route": "sides"
+    }
+  },
+  "chip": "esp32c3",
+  "board": {
+    "version": "HT-PCB-1321-B2516A-C-V04 (sticker 1321-B2516B-C, MCU1 1.0.06, WIFI1 1.0.07)",
+    "read_on": "the board's sticker side"
+  }
+}

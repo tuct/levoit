@@ -163,6 +163,10 @@ Before flashing:
 The generic procedure (bootloader, flashing, restore) is in the
 [install guide](../../docs/installing.md#3-flash-the-original-esp32).
 
+The wiring at a glance, on the board photo:
+
+![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on J3 GND, 3V3 on J3 +3V3, its RX on TXD0 and its TX on RXD0; IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
+
 ## 4. Add your own ESP32 (recommended)
 
 **Recommended modules:**
@@ -204,6 +208,15 @@ Where everything goes on the main board: see the [labelled pins](#pcb-a--main-bo
 And the board end, back on the unit: the four-wire cable from the XIAO (top left) plugs into a small connector whose wires are soldered to the board, and a dupont jumper holds the stock module's EN to GND:
 
 ![Eleva 300X main board with the XIAO ESP32-C3 cable connected and the stock module's EN held to GND by a dupont jumper](images/xiao-c3-pcb.jpg)
+
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 3.3 V from J3 +3V3 to 3V3, J3 GND to GND, MCU TX (module pin 27) to D3 (RX), D2 (TX) to TP88, MCU RX (module pin 28), and EN to J3 GND](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 3.3 V from J3 +3V3 to 3V3, J3 GND to GND, MCU TX (module pin 27) to D4 (RX), D3 (TX) to TP88, MCU RX (module pin 28), and EN to J3 GND](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.
