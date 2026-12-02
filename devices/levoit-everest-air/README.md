@@ -116,6 +116,10 @@ esphome run levoit-everest-air.yaml
 Check the [component README](../../components/levoit/README.md) for the UART
 pin mapping per board.
 
+The wiring at a glance, on the board photo:
+
+![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on header GND, 3V3 on header 3V3, its RX on TXD0 and its TX on RXD0; IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
+
 ## 4. Add your own ESP32 (recommended)
 
 **Recommended modules:**
@@ -152,6 +156,15 @@ UART pads per config:
 |-------|--------|-----------|
 | Seeed XIAO ESP32-C3 | `levoit-everest-air-c3.yaml` | D4 to TP82, D3 to TP33, as on a tested unit |
 | Seeed XIAO ESP32-S3 | `levoit-everest-air-s3.yaml` | the same GPIO5 / GPIO6, on the S3 pads D4 (to TP82) and D5 (to TP33); untested |
+
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 5 V from +5 V to 5V, GND next to +5 V to GND, TP33 (MCU TX) to D3 (RX), D4 (TX) to TP82 (MCU RX), and EN to header GND](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 5 V from +5 V to 5V, GND next to +5 V to GND, TP33 (MCU TX) to D4 (RX), D5 (TX) to TP82 (MCU RX), and EN to header GND](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.
