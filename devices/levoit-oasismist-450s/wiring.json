@@ -1,0 +1,189 @@
+{
+  "title": "OasisMist 450S",
+  "photo": "images/wiring-board.jpg",
+  "crop": [
+    246,
+    0,
+    1600,
+    491
+  ],
+  "source": "Board points measured on the unit (PROTOCOL.md, Figure 7).",
+  "points": {
+    "JR3": {
+      "at": [
+        914.8,
+        90.7
+      ],
+      "label": "JR3 GND",
+      "tag": [
+        -16,
+        8,
+        "rm"
+      ],
+      "name": "JR3"
+    },
+    "JR2": {
+      "at": [
+        954.5,
+        91.7
+      ],
+      "label": "JR2 5 V",
+      "tag": [
+        0,
+        40,
+        "mm"
+      ]
+    },
+    "JR6": {
+      "at": [
+        996.1,
+        91.7
+      ],
+      "label": "JR6 3.3 V",
+      "tag": [
+        16,
+        8,
+        "lm"
+      ],
+      "name": "JR6"
+    },
+    "EN": {
+      "at": [
+        418.7,
+        198.5
+      ],
+      "label": "EN",
+      "tag": [
+        16,
+        -22,
+        "lm"
+      ]
+    },
+    "GNDPAD": {
+      "at": [
+        923.3,
+        433.8
+      ],
+      "label": "GND test pad below JR3",
+      "tag_text": "GND test pad",
+      "tag": [
+        0,
+        26,
+        "mt"
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        1377.0,
+        137.0
+      ],
+      "label": "MCU TX (GPIO16 tap)",
+      "tag": [
+        -18,
+        12,
+        "rm"
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        1370.3,
+        90.7
+      ],
+      "label": "MCU RX (GPIO17 tap)",
+      "tag": [
+        -18,
+        -4,
+        "rm"
+      ]
+    },
+    "TXD0": {
+      "at": [
+        758.9,
+        175.8
+      ],
+      "label": "TXD0",
+      "tag": [
+        70,
+        -16,
+        "mm"
+      ]
+    },
+    "RXD0": {
+      "at": [
+        758.9,
+        213.6
+      ],
+      "label": "RXD0",
+      "tag": [
+        70,
+        16,
+        "mm"
+      ]
+    },
+    "IO0": {
+      "at": [
+        765.5,
+        400.7
+      ],
+      "label": "IO0",
+      "tag": [
+        18,
+        2,
+        "lm"
+      ]
+    },
+    "SHIELD": {
+      "at": [
+        585.9,
+        311.9
+      ],
+      "label": "module shield (GND)",
+      "short": "shield",
+      "tag_text": "shield = GND",
+      "tag": [
+        34,
+        -2,
+        "lm"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "JR6",
+      "name": "JR6",
+      "volts": "3.3 V"
+    },
+    {
+      "point": "JR2",
+      "name": "JR2",
+      "volts": "5 V",
+      "alternative": true
+    }
+  ],
+  "gnd": {
+    "point": "JR3",
+    "name": "JR3"
+  },
+  "en_gnd": "GNDPAD",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D4"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D5"
+    }
+  },
+  "flash": {
+    "power": "JR6",
+    "txd0": "TXD0",
+    "rxd0": "RXD0",
+    "io0": "IO0",
+    "touch": "SHIELD"
+  },
+  "board": {
+    "version": "CB-LV450S V1.5 (L20211216Y)",
+    "read_on": "04-board-panel-side.jpg"
+  }
+}

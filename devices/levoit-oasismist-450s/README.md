@@ -143,6 +143,11 @@ EN pulses; an external 3.3 V or 5 V supply (`JR6` or `JR2`) avoids that before
 writing. The generic procedure is in the
 [install guide](../../docs/installing.md#3-flash-the-original-esp32).
 
+The wiring at a glance: the adapter on `JR3`, `JR6` and the UART0 pads; IO0
+and EN are touched to the module shield by hand.
+
+![Wiring diagram on the module-side photo: a 3.3 V USB-UART adapter with GND on JR3, 3V3 on JR6, its RX on the TXD0 pad and its TX on the RXD0 pad; IO0 held and EN tapped against the module shield](images/wiring-flash.jpg)
+
 ### Figure 7 — Solder points, module side
 
 ![Module side of the control board with the GND, 5 V and 3.3 V jumpers, the regulator pins, the EN, IO0, TXD0 and RXD0 pads, the module shield and the MCU link taps labelled](images/06-module-side-points.jpg)
@@ -196,7 +201,16 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 | GND | `JR3` | black |
 | ESP TX → MCU RX | the GPIO17 tap of the original | yellow |
 | MCU TX → ESP RX | the GPIO16 tap of the original | blue |
-| Park the original | `EN` pad → GND | — |
+| Park the original | `EN` pad → GND: the round test pad below `JR3` | — |
+
+The same on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: JR6 3.3 V to 3V3 (or JR2 5 V to 5V), JR3 to GND, the GPIO16 tap to D3 (RX), D4 (TX) to the GPIO17 tap, and EN to the GND test pad below JR3](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: JR6 3.3 V to 3V3 (or JR2 5 V to 5V), JR3 to GND, the GPIO16 tap to D4 (RX), D5 (TX) to the GPIO17 tap, and EN to the GND test pad below JR3](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json) and the measured points.
 
 - Hold the original module in reset by tying its **EN** pad to GND.
 - Feed the added ESP from `JR6` (3.3 V) into its 3V3 pin. The 3.3 V rail
