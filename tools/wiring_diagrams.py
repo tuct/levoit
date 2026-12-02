@@ -116,6 +116,16 @@ class Canvas:
     def text(self, p, text: str, size: float = 14, bold: bool = False, fill=INK, anchor: str = "la") -> None:
         self.g.text(self.s(*p), text, font=font(size, bold), fill=fill, anchor=anchor)
 
+    def resistor(self, p, text: str, vertical: bool = False) -> None:
+        """A resistor centred on p, over a wire, with its value beside it."""
+        w, h = (16, 44) if vertical else (44, 16)
+        x, y = p
+        self.g.rounded_rectangle(self.s(x - w / 2, y - h / 2, x + w / 2, y + h / 2), radius=3 * K, fill=(245, 236, 215), outline=INK, width=2 * K)
+        if vertical:
+            self.text((x + 16, y), text, 14, True, anchor="lm")
+        else:
+            self.text((x, y + 12), text, 14, True, anchor="mt")
+
     def legend(self, x: float, y: float, rows) -> float:
         for colour, text in rows:
             self.g.rectangle(self.s(x, y - 6, x + 24, y + 6), fill=COL[colour])
@@ -414,11 +424,42 @@ def route_sides(cv: Canvas, board: Board, spec: dict, chip: str, pins, xiao, fee
                 ens += [[en, (x, en[1]), (x, y), (gp[0], y), gp], [en, (en[0], y), (x, y), (x, gp[1]), gp]]
     best += min(([("EN wire", "GND", {"EN", en_gnd}, w)] for w in ens), key=lambda w: _score(problems(best + w, boxes), w))
 
+    # `rx_divider` {top, bottom: [values]}: a resistor in the MCU TX wire right
+    # of the photo, and the bottom ones from there to the XIAO's GND wire
+    divider, branch = spec.get("rx_divider"), None
+    if divider:
+        tx_line = next(w[3] for w in best if w[0] == "MCU_TX wire")
+        gnd_line = next(w[3] for w in best if w[1] == "GND" and w[0] != "EN wire")
+        node, after = tx_line[-5], tx_line[-4]  # up or down to the lane over the XIAO, then along it
+        node = (after[0] if node[0] == after[0] else node[0], max(node[1], after[1]))
+        column = gnd_line[-2][0]
+        foot = gnd_line[-2][1] + 60 + 80 * len(divider["bottom"])
+        branch = [node, (node[0], foot), (column, foot)]
+        # checked in two halves: above the resistors it is MCU TX, below GND
+        half = foot - 40
+        best_check = best + [
+            ("divider", "MCU_TX", {"MCU_TX"}, [node, (node[0], half)]),
+            ("divider", "GND", {spec["gnd"]["point"]}, branch[1:]),
+        ]
+        for warning in sorted(set(problems(best_check, boxes)) - set(problems(best, boxes))):
+            print(f"  {spec['title']} {chip}: {warning}")
+
     for warning in sorted(set(problems(best, boxes))):
         print(f"  {spec['title']} {chip}: {warning}")
     colours = [(f[2], f[3]) for f in feeds] + [(colour, False) for _p, _pin, colour in right] + [("black", False)]
     for (_name, _net, _ends, line), (colour, dashed) in zip(best, colours):
         cv.wire(line, colour, dashed)
+    if divider:
+        (nx, ny), (_x, foot), (column, _y) = branch
+        first = ny + 70
+        cv.wire([(nx, ny), (nx, first)], "blue")
+        cv.wire([(nx, first), (nx, foot), (column, foot)], "black")
+        for i, value in enumerate(divider["bottom"]):
+            cv.resistor((nx, first + 80 * i), value, vertical=True)
+        for x, y, colour in ((nx, ny, "blue"), (column, foot, "black")):
+            cv.g.ellipse(cv.s(x - 8, y - 8, x + 8, y + 8), fill=COL[colour], outline=(255, 255, 255), width=K)
+        start = tx_line[-6]
+        cv.resistor((nx - 90, start[1]), divider["top"])
     return lanes[-1]
 
 
@@ -631,6 +672,9 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
         ("yellow", f"{tx} (GPIO{GPIO[chip][tx]}, TX) → {pts['MCU_RX']['label']}"),
         ("black", f"EN → {pts[spec['en_gnd']]['label']}: holds the original module in reset"),
     ]
+    if spec.get("rx_divider"):
+        d = spec["rx_divider"]
+        rows.append(("blue", f"Divider for {rx}: {d['top']} in the MCU TX wire, then {' + '.join(d['bottom'])} from {rx} to GND. {d['why']}"))
     y = cv.legend(40, low2 + 40 if sides else max(py1, by1) + (150 if down else 30), rows)
     cv.text((40, y + 10), f"{spec['source']} XIAO pins: the -{chip} config.", 13, fill=MUTED)
     cv.save(folder / "images" / f"wiring-xiao-{chip}.jpg")

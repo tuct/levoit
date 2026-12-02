@@ -304,5 +304,13 @@
   "board": {
     "version": "NYD 300-3(EUOH32)-UV",
     "read_on": "the control board next to R29"
+  },
+  "rx_divider": {
+    "top": "10 kΩ",
+    "bottom": [
+      "22 kΩ",
+      "4.7 kΩ"
+    ],
+    "why": "The MCU TX line is above the ESP32's 3.6 V."
   }
 }

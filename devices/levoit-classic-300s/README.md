@@ -107,13 +107,31 @@ ones of the Superior 6000S and Eleva 300X.
 > The idle at 3.97 V looks like the line held down by the ESP's input
 > protection diode (3.3 V + one diode drop). The stock module lives with
 > this; a XIAO's RX on the same wire would see the same, outside the
-> ESP32's 3.6 V input rating. The XIAO's TX on pin 28 is within its levels.
+> ESP32's 3.6 V input rating. **Put a divider in front of the XIAO's RX**
+> (below). The XIAO's TX on pin 28 is within its levels.
+
+### Divider for the XIAO's RX
+
+```
+MCU TX (Q2's single pin) ──[ 10 kΩ ]──┬── XIAO RX (C3: D3, S3: D4)
+                                      │
+                              [ 22 kΩ ]─[ 4.7 kΩ ]── GND (pad 2)
+
+XIAO TX (C3: D2, S3: D3) ───────────────── MCU RX (the via left of Q1), no resistor
+```
+
+22 kΩ and 4.7 kΩ in series are 26.7 kΩ; a single 27 kΩ is the same within
+tolerance. Measured on the unit: **2.8 V** at the XIAO's RX, 2.6 V with the
+22 kΩ alone. The ESP32-C3 reads above about 2.5 V as high and below about
+0.8 V as low. The low level was not measured; with the RX pin's internal
+pull-up it is calculated at about 0.8 V, so do not go above 27 kΩ. Measure
+your own before connecting the pin: 2.6 to 3.4 V at idle.
 
 ![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with 3V3 on pad 1, GND on pad 2, its RX on pad 4 (TXD0, expected) and its TX on pad 5 (RXD0, expected); IO9 on pad 6 (expected) held and EN on pad 3 tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
 
-![Wiring diagram for a Seeed XIAO ESP32-C3: pad 1 (3.3 V) to 3V3, pad 2 to GND, Q2's single pin (MCU TX) to D3 (RX), D2 (TX) to the via left of Q1 (MCU RX), EN on pad 3 to pad 2 (GND); module pins 27 and 28 ringed as the same signals](images/wiring-xiao-c3.jpg)
+![Wiring diagram for a Seeed XIAO ESP32-C3: pad 1 (3.3 V) to 3V3, pad 2 to GND, Q2's single pin (MCU TX) through 10 kΩ to D3 (RX) with 22 kΩ + 4.7 kΩ from D3 to GND, D2 (TX) to the via left of Q1 (MCU RX), EN on pad 3 to pad 2 (GND); module pins 27 and 28 ringed as the same signals](images/wiring-xiao-c3.jpg)
 
-![Wiring diagram for a Seeed XIAO ESP32-S3: pad 1 (3.3 V) to 3V3, pad 2 to GND, Q2's single pin (MCU TX) to D4 (RX), D3 (TX) to the via left of Q1 (MCU RX), EN on pad 3 to pad 2 (GND); module pins 27 and 28 ringed as the same signals](images/wiring-xiao-s3.jpg)
+![Wiring diagram for a Seeed XIAO ESP32-S3: pad 1 (3.3 V) to 3V3, pad 2 to GND, Q2's single pin (MCU TX) through 10 kΩ to D4 (RX) with 22 kΩ + 4.7 kΩ from D4 to GND, D3 (TX) to the via left of Q1 (MCU RX), EN on pad 3 to pad 2 (GND); module pins 27 and 28 ringed as the same signals](images/wiring-xiao-s3.jpg)
 
 The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
 from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
