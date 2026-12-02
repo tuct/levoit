@@ -123,7 +123,7 @@ text_sensor:
   - platform: levoit
     levoit: humidifier
     type: error_message
-    name: Error Message
+    name: Error
   - platform: levoit
     levoit: humidifier
     type: timer_duration_remaining

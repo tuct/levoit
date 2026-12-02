@@ -1,6 +1,8 @@
 {
   "version": 1,
   "templates": [
+    {"title": "Levoit Classic 300S", "model": "CLASSIC300S", "variant": "s3", "board": "seeed_xiao_esp32s3", "name": "levoit-classic-300s-s3", "file": "devices/levoit-classic-300s/levoit-classic-300s-builder-s3.yaml", "source": "devices/levoit-classic-300s/levoit-classic-300s-s3.yaml"},
+    {"title": "Levoit Classic 300S", "model": "CLASSIC300S", "variant": "xiao_c3", "board": "seeed_xiao_esp32c3", "name": "levoit-classic-300s-c3", "file": "devices/levoit-classic-300s/levoit-classic-300s-builder-c3.yaml", "source": "devices/levoit-classic-300s/levoit-classic-300s-c3.yaml"},
     {"title": "Levoit Core 200S", "model": "CORE200S", "variant": "original", "board": "esp32dev", "name": "levoit-core200s", "file": "devices/levoit-core200s/levoit-core200s-builder.yaml", "source": "devices/levoit-core200s/levoit-core200s.yaml"},
     {"title": "Levoit Core 200S", "model": "CORE200S", "variant": "s3", "board": "seeed_xiao_esp32s3", "name": "levoit-core200s-s3", "file": "devices/levoit-core200s/levoit-core200s-builder-s3.yaml", "source": "devices/levoit-core200s/levoit-core200s-s3.yaml"},
     {"title": "Levoit Core 200S", "model": "CORE200S", "variant": "xiao_c3", "board": "seeed_xiao_esp32c3", "name": "levoit-core200s-c3", "file": "devices/levoit-core200s/levoit-core200s-builder-c3.yaml", "source": "devices/levoit-core200s/levoit-core200s-c3.yaml"},

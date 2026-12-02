@@ -174,6 +174,7 @@ function New-BuilderYaml([string]$DeviceYaml) {
 
 # Titles shown by the Levoit ESPHome integration, per device folder.
 $Titles = @{
+    "levoit-classic-300s"   = "Levoit Classic 300S"
     "levoit-core200s"       = "Levoit Core 200S"
     "levoit-core300s"       = "Levoit Core 300S"
     "levoit-core400s"       = "Levoit Core 400S"

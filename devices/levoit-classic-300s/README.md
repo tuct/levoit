@@ -16,7 +16,7 @@
 | Captured MCU FW | 1.0.25, with the Wi-Fi module on 3.0.0 (as the app reports them) |
 | Module | ESP32-C3-SOLO-1 on a carrier board with a BR1117 3.3 V regulator, two transistors and header `JP1` to the control board ([Figure 7](#figure-7--module-carrier)). Older units carry an ESP32-SOLO-1C with the link on GPIO16 / 17 instead ([PROTOCOL.md](PROTOCOL.md#other-work)) |
 | MCU UART | Module pin 27 (ESP RX) and pin 28 (ESP TX), as on the [Superior 6000S](../levoit-superior-6000s/README.md)'s ESP32-C3-SOLO-1; wired on the unit left of the module: MCU TX on Q2's single pin, MCU RX on the via left of Q1 ([Figure 10](#figure-10--mcu-link-wired)); **9600 8N1** ([session1](uart/session1.txt)) |
-| Component | `levoit`, `model: CLASSIC300S`; configs: [original module](levoit-classic-300s_dev.yaml), [XIAO C3](levoit-classic-300s-c3_dev.yaml), [XIAO S3](levoit-classic-300s-s3_dev.yaml) |
+| Component | `levoit`, `model: CLASSIC300S`; configs: [XIAO C3](levoit-classic-300s-c3.yaml), [XIAO S3](levoit-classic-300s-s3.yaml), [original module](levoit-classic-300s_dev.yaml) (`_dev` only: the flashing pads are not traced) |
 
 ## Features
 
@@ -91,7 +91,7 @@ soldered on the unit ([Figure 10](#figure-10--mcu-link-wired)): MCU TX on Q2's
 single pin, MCU RX on the via left of Q1; module pins 27 / 28 are ringed as
 the same signals. The diagrams colour the link by direction (blue MCU TX,
 yellow MCU RX), not by the wires in Figure 10. The
-`_dev` configs for the XIAO C3 and S3 use the same pins as the diagrams, the
+configs for the XIAO C3 and S3 use the same pins as the diagrams, the
 ones of the Superior 6000S and Eleva 300X.
 
 > ⚠️ **The MCU TX line is above 3.3 V.** Measured on the wires at the
