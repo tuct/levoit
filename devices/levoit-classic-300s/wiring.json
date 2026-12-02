@@ -7,7 +7,7 @@
     1380,
     1160
   ],
-  "source": "Pads 1-3 traced on the unit (README, Figure 9); the MCU link as wired on the unit, Q2 to module pin 27 (ESP RX) and the via at Q1 to pin 28 (ESP TX); pads 4-6 are expected from the Superior 6000S's ESP32-C3-SOLO-1, not measured.",
+  "source": "Pads 1-3 traced on the unit (PROTOCOL.md, Board points); the MCU link as wired on the unit, Q2 to module pin 27 (ESP RX) and the via at Q1 to pin 28 (ESP TX); pads 4-6 are expected from the Superior 6000S's ESP32-C3-SOLO-1, not measured.",
   "layout": {
     "board_width": 1000,
     "xiao_x": 1290,

@@ -11,22 +11,52 @@ on. Frame, counter and checksum as in
 
 ### Board points
 
-Traced on the unit from the pads under the module (1–6 from the left,
-antenna up) to the module's left-edge pins (1 at the top):
-[Figure 9](README.md#figure-9--module-pads-traced) of the README. The
-signals are expected from the Superior 6000S's ESP32-C3-SOLO-1, not
-measured yet.
+The ESP32-C3-SOLO-1 sits on a small carrier board
+([Figure 8](README.md#figure-8--module-carrier) of the README) that plugs into
+the control board through header `JP1` (pin 1 marked). It has a BR1117 3.3 V
+regulator and two transistors, Q1 and Q2, with 2 kΩ / 10 kΩ resistors, likely
+level shifters on the MCU link (not traced). The control board has the
+connectors `FAN`, `LAMP` (B G R +) and `RTH` (RT RH); the ultrasonic power
+board is by Hanny.
+
+Six unmarked pads run along the module's bottom edge, 1–6 from the left with
+the antenna up. Traced on the unit to the module's left-edge pins, 1 at the
+top:
 
 | Point | Module pin | Signal |
 |---|---|---|
-| Pad 1 | 2 | `TODO` (3V3 expected) |
-| Pad 2 | 1 | `TODO` (GND expected) |
-| Pad 3 | 3 | `TODO` (EN expected) |
-| Pads 4–6 | `TODO` | `TODO` (TX, RX, IO9 for flashing) |
-| MCU TX: Q2's single pin ([Figure 10](README.md#figure-10--mcu-link-wired)) | 27 | ESP RX (IO18 as on the Superior 6000S) |
-| MCU RX: the via left of Q1 | 28 | ESP TX (IO19 as on the Superior 6000S) |
-| `VDD` / `VSS` on the control board | — | `TODO` (5 V / GND?) |
-| EN of the stock module | `TODO` | `TODO` |
+| Pad 1 | 2 | 3V3 |
+| Pad 2 | 1 | GND |
+| Pad 3 | 3 | EN |
+| Pads 4–6 | not traced | TXD0, RXD0 and IO9, expected |
+| Q2's single pin | 27 | MCU TX → ESP RX (IO18) |
+| The via left of Q1 | 28 | ESP TX (IO19) → MCU RX |
+| `VDD` / `VSS` on the control board | — | not measured |
+| `JP1` | — | not traced |
+
+Pads 1–3 are confirmed by tuct on the unit. *Expected* for pads 4–6 is taken
+from the Superior 6000S's ESP32-C3-SOLO-1, not measured.
+
+![The module carrier with the traces drawn in: red from pad 1 to the module's left-edge pin 2 and from pad 2 to pin 1, green from pad 3 to pin 3](images/09-module-pads-traced.jpg)
+
+### UART levels
+
+Measured on the wires at the module pins (the solder points connect straight
+to them), with the stock module running:
+
+| Line | Idle / high | Low |
+|---|---|---|
+| MCU TX → ESP RX, pin 27, after the transistor | 3.97 V idle, 4.35 V high bits, spikes to 4.8 V | 0.52 V |
+| ESP TX → MCU RX, pin 28 | 3.2 V | below 0.3 V (the screenshot ends there) |
+
+The 3.97 V look like the line held down by the ESP's input protection diode
+(3.3 V + one diode drop). The stock module lives with this; it is outside the
+ESP32's 3.6 V input rating, hence the
+[divider](README.md#divider-for-the-esps-rx) for an added ESP.
+
+![Logic 2, the start of an MCU status frame (A5 02) on the MCU TX wire: the analog trace idles at 3.97 V, highs at about 4.35 V with spikes to 4.8 V, lows at 0.52 V](images/11-mcu-tx-level.png)
+
+![Logic 2 over a few frames: the MCU TX wire (A0) idles at about 4.0 V with lows near 0.45 V, the ESP TX wire (A1) idles at about 3.2 V, its lows run off the bottom of the screenshot](images/12-uart-levels.png)
 
 ## Protocol
 
@@ -148,5 +178,5 @@ the MCU link on GPIO16 / GPIO17; the ESP32-C3-SOLO-1 has it on GPIO18 (RX)
 (likely Q1 / Q2 here, not traced). Measured here, the MCU TX direction is not brought down to
 3.3 V at the module: after the transistor, module pin 27 idles at 3.97 V
 and highs reach 4.35 V; the ESP TX on pin 28 idles at 3.2 V
-([README, Figures 11 and 12](README.md#figure-11--mcu-tx-level)). The MCU looks like a SinOne SC92F84A, the display driver
-an AiP650E.
+([UART levels](#uart-levels)). The MCU looks like a SinOne SC92F84A, the
+display driver an AiP650E; the markings are not legible on the photos here.

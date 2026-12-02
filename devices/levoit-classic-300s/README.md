@@ -2,206 +2,243 @@
 
 # Levoit Classic 300S
 
-> 🚧 **Not tested on hardware.** `model: CLASSIC300S` on the
-> [`levoit`](../../components/levoit/README.md#classic-300s-humidifier)
-> component is decoded from the [captures](uart/) and compiles; it has not run
-> on a unit yet.
+Local ESPHome support for the Classic 300S ultrasonic humidifier, as
+`model: CLASSIC300S` on the [`levoit`](../../components/levoit/README.md#classic-300s-humidifier)
+component. **Works on an added Seeed XIAO ESP32-C3**; the XIAO ESP32-S3 config
+and the original module are untested. The steps shared by all devices are in
+the [install guide](../../docs/installing.md); this page has what is
+particular to the Classic 300S.
 
 ## Quick Facts
 
 | Item | Value |
 |------|-------|
-| Model | Classic 300S, EU (220–240 V, 26 W, 6 L tank) ([Figure 1](#figure-1--rating-label)) |
-| Board | Control board `NYD 300-3(EUOH32)-UV` ([Figure 8](#figure-8--control-board-marking)) with the display, connectors `FAN`, `LAMP` (B G R +), `RTH` (RT RH) ([Figure 5](#figure-5--control-board-front)); the ultrasonic power board by Hanny ([Figure 4](#figure-4--power-board)) |
-| Captured MCU FW | 1.0.25, with the Wi-Fi module on 3.0.0 (as the app reports them) |
-| Module | ESP32-C3-SOLO-1 on a carrier board with a BR1117 3.3 V regulator, two transistors and header `JP1` to the control board ([Figure 7](#figure-7--module-carrier)). Older units carry an ESP32-SOLO-1C with the link on GPIO16 / 17 instead ([PROTOCOL.md](PROTOCOL.md#other-work)) |
-| MCU UART | Module pin 27 (ESP RX) and pin 28 (ESP TX), as on the [Superior 6000S](../levoit-superior-6000s/README.md)'s ESP32-C3-SOLO-1; wired on the unit left of the module: MCU TX on Q2's single pin, MCU RX on the via left of Q1 ([Figure 10](#figure-10--mcu-link-wired)); **9600 8N1** ([session1](uart/session1.txt)) |
-| Component | `levoit`, `model: CLASSIC300S`; configs: [XIAO C3](levoit-classic-300s-c3.yaml), [XIAO S3](levoit-classic-300s-s3.yaml), [original module](levoit-classic-300s_dev.yaml) (`_dev` only: the flashing pads are not traced) |
+| Model | Classic 300S, EU: 220–240 V, 26 W, 6 L ([Figure 1](#figure-1--rating-label)) |
+| Board | `NYD 300-3(EUOH32)-UV` ([Figure 7](#figure-7--control-board-marking)) |
+| Captured MCU FW | 1.0.25, with the stock Wi-Fi module on 3.0.0 |
+| Module | ESP32-C3-SOLO-1 on a carrier board of its own ([Figure 8](#figure-8--module-carrier)). Older units have an ESP32-SOLO-1C ([PROTOCOL.md](PROTOCOL.md#other-work)) |
+| MCU UART | Module pin 27 (IO18) RX ← MCU TX, pin 28 (IO19) TX → MCU RX, **9600 8N1** |
+| Component | `levoit` with `model: CLASSIC300S` |
 
 ## Features
 
-From the user manual; the captures are linked where they have been taken.
+One fan entity for power, mist level 1–9 and the presets Manual, Sleep and
+Auto; target humidity 30–80 %; a night light (off, 50 %, 100 %); display;
+auto-off; a timer; humidity, temperature, the running mist level, tank
+removed, water tank empty, humidifying, target reached, fault and power button
+held.
 
-- Modes: Sleep, Auto, Manual; mist levels 1–9 in Manual ([session4](uart/session4.txt)); a target humidity in Auto ([session5](uart/session5.txt)) and in Sleep ([session7](uart/session7.txt))
-- Auto-off ([session5](uart/session5.txt)), display on and off ([session6](uart/session6.txt))
-- Timer, with an indicator on the panel: the ESP runs it, switches the indicator and powers the unit off when it ends ([session9](uart/session9.txt), [session12](uart/session12.txt))
-- Night light: off, 50 %, 100 % ([session8](uart/session8.txt))
-- Power button: hold 5 s to pair with the VeSync app ([session2](uart/session2.txt)), hold 15 s to reset ([session14](uart/session14.txt))
-- Humidity and temperature (°C) in the status ([PROTOCOL.md](PROTOCOL.md#status))
+- **Target humidity** works in Auto and Sleep. The MCU takes it together with
+  the mode, so in Manual or while off the component sends nothing and the
+  number goes back.
+- **Auto off**: an Auto and Sleep setting. With it on, misting stops once the
+  humidity is above the target and *Target Reached* turns on. With it off, the
+  captured unit went on misting at level 1 (Sleep). The MCU does not report
+  the setting; the switch shows what was last sent, and turns on by itself
+  when *Target Reached* does.
+- **Timer**: the MCU keeps none. Like the stock ESP, the component counts
+  down, shows the timer icon on the panel and sends power off at the end;
+  switching the unit off clears it.
+- **Empty tank**: with the tank empty, the captured unit switched itself off
+  about 18 s after it was turned on.
+- **Panel buttons** keep working: the MCU pushes every change. The panel steps
+  the mist through 1, 5, 9 and Auto; Home Assistant sets 1–9.
+- **Power button**: held for 5 s it turns on *Power Button Held*. The stock
+  firmware resets at 15 s; the component resets nothing.
 
-## Status
+## Verification
 
-| Step | State |
-|------|-------|
-| PCB photos, chip markings | photos and the board marking below; the MCU markings are not legible yet (a SinOne SC92F84A per [Taxom](PROTOCOL.md#other-work)) |
-| UART pins and baud | pads 1–3 traced, the MCU link on module pins 27 / 28 ([Pins](#pins)), 9600 8N1; pads 4–6 open |
-| Stock firmware backup (local only, [never committed](.gitignore)) | open |
-| [UART captures](uart/) | session1–14: start-up, pairing, empty tank, every app setting, the tank pulled while misting, a timer running out, the panel buttons, the 15 s reset |
-| Status and command decode ([PROTOCOL.md](PROTOCOL.md)) | every app command and status bytes 10–24; 25 from Taxom only |
-| `model:` on the component | `CLASSIC300S`, checked against the captured frames; compiles |
-| Hardware test | open |
+The decode comes from [UART captures](uart/) of one EU unit with the stock ESP
+firmware 3.0.0 and MCU 1.0.25. The host tests decode captured frames and
+compare the component's commands with the ones the stock ESP sent. Not from a
+capture: the fault code, which is taken from
+[Taxom's notes](PROTOCOL.md#other-work).
 
-## Pins
+On 2026-12-02 tuct flashed the unit from Home Assistant, on an added Seeed
+XIAO ESP32-C3, and reported it working; there is no list of what was tried.
+The XIAO ESP32-S3 and the original module have not been run.
 
-The module sits on a small carrier board ([Figure 7](#figure-7--module-carrier))
-that plugs into the control board through header `JP1` (pin 1 marked). Next
-to `JP1` are two transistors (Q1, Q2) with 2 kΩ / 10 kΩ resistors, likely
-level shifters on the MCU link. Six unmarked through-hole pads run along the
-module's bottom edge.
+## 1. Build the firmware
 
-Traced on the unit ([Figure 9](#figure-9--module-pads-traced)), with the
-antenna up, the pads numbered 1–6 from the left and the module's left-edge
-pins 1, 2, 3 from the top:
+**With Home Assistant (recommended):** [Levoit ESPHome](https://github.com/tuct/levoit-esphome-ha)
+→ *Add device* → **Classic 300S** → a Seeed XIAO ESP32-C3 or ESP32-S3.
+[Step by step](../../docs/installing.md#with-home-assistant-recommended).
+**Until the next component release, pick the `main` channel:** the `stable`
+channel is still 1.8.0, which does not have `model: CLASSIC300S`.
 
-| Point | Module pin | Function | Source |
-|---|---|---|---|
-| Pad 1 | 2 | `TODO`, 3V3 expected | traced |
-| Pad 2 | 1 | `TODO`, GND expected | traced |
-| Pad 3 | 3 | `TODO`, EN expected | traced |
-| Pads 4–6 | `TODO` | `TODO`: TX, RX and IO9 for flashing are the ones still missing | |
-| MCU TX | 27 (ESP RX) | Q2's single pin, the yellow wire in [Figure 10](#figure-10--mcu-link-wired) | wired |
-| MCU RX | 28 (ESP TX) | the via left of Q1, the blue wire in [Figure 10](#figure-10--mcu-link-wired) | wired |
-| `JP1` pins 1–5 | — | to the control board: `TODO` | |
+**Manually:** the files in this folder, built with the ESPHome CLI or pasted
+into the Device Builder. [Step by step](../../docs/installing.md#manually).
 
-The functions are expected from the ESP32-WROOM-32-style numbering the
-Superior 6000S's pins follow (pin 1 GND, 2 3V3, 3 EN), not measured. Check
-them with a meter before flashing.
+| File | Use |
+|------|-----|
+| [`levoit-classic-300s-c3.yaml`](levoit-classic-300s-c3.yaml), [`…-builder-c3.yaml`](levoit-classic-300s-builder-c3.yaml) | An [added](#4-add-your-own-esp32-recommended) Seeed XIAO ESP32-C3: D3 (GPIO5) ← MCU TX, D2 (GPIO4) → MCU RX |
+| [`levoit-classic-300s-s3.yaml`](levoit-classic-300s-s3.yaml), [`…-builder-s3.yaml`](levoit-classic-300s-builder-s3.yaml) | An added Seeed XIAO ESP32-S3: D4 (GPIO5) ← MCU TX, D3 (GPIO4) → MCU RX |
+| [`levoit-classic-300s_dev.yaml`](levoit-classic-300s_dev.yaml) | The original ESP32-C3-SOLO-1, GPIO18/19; only as a `_dev` file until the flashing pads are traced |
+| `…-c3_dev.yaml`, `…-s3_dev.yaml` | The XIAO configs, built from this checkout's component |
+| [`common.yaml`](common.yaml) | `levoit:` with `model: CLASSIC300S` and its entities |
+| `network.yaml` | Logger, API, OTA and Wi-Fi |
+| `secrets-example.yaml` | Copy to `secrets.yaml` and fill in |
 
-## Flashing the original ESP32
+The `-builder` files are self-contained for the Device Builder and pull the
+component from the `stable` channel; they are generated by
+[`make-builder-yaml.ps1`](../make-builder-yaml.ps1), edit the others.
 
-Not done yet. The steps will be those of the
-[Superior 6000S](../levoit-superior-6000s/README.md#3-flash-the-original-esp32),
-which has the same module:
+## 2. Disassembly
 
-1. Back up the stock firmware (`esptool read-flash 0 ALL backup.bin`) into
-   [stock-firmware/](stock-firmware/), which git ignores: it holds the Wi-Fi
-   credentials and the unit's cloud keys.
-2. A USB-UART adapter at 3.3 V on the module's programming UART (its TX to
-   the module's RX, its RX to the module's TX), **IO9 held low** during reset
-   for download mode, then released and power-cycled after flashing.
-3. The pads are in [Pins](#pins): pad 1 3V3, pad 2 GND and pad 3 EN are
-   expected; TX, RX and IO9 are still to be traced.
+> ⚠️ **Unplug the mains cord first.** The base holds the mains-side wiring.
 
-## Wiring
+1. Empty the water, from the tank and from the base: what is left in the base
+   can run onto the boards when the unit is turned over.
+2. Pull off the rubber feet.
+3. Undo all the screws in the bottom and lift the bottom off (Figures 2 and 3).
+   The ultrasonic power board sits next to the fan (Figure 4).
+4. Undo the 2 screws of the control board and carefully pull the board back
+   until it comes free (Figures 5 and 6).
 
-On the module photo, for backing up or flashing the original module and for
-an added XIAO. Points marked `?` are expected, not measured (see [Pins](#pins)):
-pads 4–6. The XIAO is wired to the MCU link left of the module, where it was
-soldered on the unit ([Figure 10](#figure-10--mcu-link-wired)): MCU TX on Q2's
-single pin, MCU RX on the via left of Q1; module pins 27 / 28 are ringed as
-the same signals. The diagrams colour the link by direction (blue MCU TX,
-yellow MCU RX), not by the wires in Figure 10. The
-configs for the XIAO C3 and S3 use the same pins as the diagrams, the
-ones of the Superior 6000S and Eleva 300X.
+### Figure 1 — Rating label
 
-> ⚠️ **The MCU TX line is above 3.3 V.** Measured on the wires at the
-> module pins (the solder points connect straight to them), with the stock
-> module running ([Figure 11](#figure-11--mcu-tx-level),
-> [Figure 12](#figure-12--uart-levels)):
->
-> | Line | Idle / high | Low |
-> |---|---|---|
-> | MCU TX → ESP RX, pin 27, after the transistor | 3.97 V idle, 4.35 V high bits, spikes to 4.8 V | 0.52 V |
-> | ESP TX → MCU RX, pin 28 | 3.2 V | below 0.3 V (the screenshot ends there) |
->
-> The idle at 3.97 V looks like the line held down by the ESP's input
-> protection diode (3.3 V + one diode drop). The stock module lives with
-> this; a XIAO's RX on the same wire would see the same, outside the
-> ESP32's 3.6 V input rating. **Put a divider in front of the XIAO's RX**
-> (below). The XIAO's TX on pin 28 is within its levels.
+![Rating label: Classic 300S, 220–240 V 50/60 Hz, 26 W, 6 L; the batch number is blurred](images/01-rating-label.jpg)
 
-### Divider for the XIAO's RX
+### Figure 2 — Base open
+
+![The base open: the ultrasonic power board on the left, the control board under the white bracket at the bottom](images/02-base-open.jpg)
+
+### Figure 3 — Base open, tank side
+
+![The base open from the tank side, with the wiring to the control board](images/03-base-open-tank-side.jpg)
+
+### Figure 4 — Power board
+
+![The ultrasonic power board by Hanny next to the fan](images/04-power-board.jpg)
+
+### Figure 5 — Control board, front
+
+![The control board: the display, the four touch springs, the FAN, LAMP and RTH connectors, and the module carrier on the right](images/05-control-board-front.jpg)
+
+### Figure 6 — Control board, back
+
+![The back of the control board with the two ICs](images/06-control-board-back.jpg)
+
+### Figure 7 — Control board marking
+
+![The control board's marking NYD 300-3(EUOH32)-UV next to R29](images/08-control-board-marking.jpg)
+
+## 3. Flash the original ESP32
+
+**Not possible yet:** the pads for TXD0, RXD0 and IO9 are not traced. Six pads
+run along the bottom edge of the module (Figure 8): pads 1–3 are 3V3, GND and
+EN, and pads 4–6 are *expected* to be TXD0, RXD0 and IO9. The diagram marks
+TXD0 and RXD0 with a `?`. Trace pads 4–6 before connecting anything ([board points](PROTOCOL.md#board-points)).
+
+![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with 3V3 on pad 1, GND on pad 2, its RX on pad 4 (TXD0, expected) and its TX on pad 5 (RXD0, expected); IO9 on pad 6 (expected) held and EN on pad 3 tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
+
+Once they are known, the procedure is the one in the
+[install guide](../../docs/installing.md#3-flash-the-original-esp32), as on
+the [Superior 6000S](../levoit-superior-6000s/README.md#3-flash-the-original-esp32)
+with the same module. Back up the stock firmware first, into `stock-firmware/`
+here, which git ignores: it holds the Wi-Fi credentials and the unit's cloud
+keys, so never commit or share it.
+
+### Figure 8 — Module carrier
+
+![The ESP32-C3-SOLO-1 on its carrier board: BR1117 regulator, transistors Q1 and Q2, header JP1, and the six pads along the module's bottom edge](images/07-module-carrier.jpg)
+
+## 4. Add your own ESP32 (recommended)
+
+Configs: [`levoit-classic-300s-c3.yaml`](levoit-classic-300s-c3.yaml) (Seeed
+XIAO ESP32-C3) and [`levoit-classic-300s-s3.yaml`](levoit-classic-300s-s3.yaml)
+(Seeed XIAO ESP32-S3). **Works with the XIAO ESP32-C3**; the S3 config is
+untested.
+
+Each board from the top, and under it the pins this model's configs use, seen
+from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
+
+<table>
+<tr><th><a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-S3</a></th><th><a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-C3</a></th></tr>
+<tr>
+<td align="center"><a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32s3.jpg" width="150" alt="Seeed XIAO ESP32-S3, top"></a></td>
+<td align="center"><a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link"><img src="../../docs/images/xiao/xiao-esp32c3.jpg" width="150" alt="Seeed XIAO ESP32-C3, top"></a></td>
+</tr>
+<tr>
+<td align="center"><img src="../../docs/images/xiao/xiao-esp32s3-pins-rx5-tx4.jpg" width="300" alt="XIAO ESP32-S3 pins from below: D4 (GPIO5) RX, D3 (GPIO4) TX"></td>
+<td align="center"><img src="../../docs/images/xiao/xiao-esp32c3-pins-rx5-tx4.jpg" width="300" alt="XIAO ESP32-C3 pins from below: D3 (GPIO5) RX, D2 (GPIO4) TX"></td>
+</tr>
+</table>
+
+| Signal | Board point | Wire in Figure 9 |
+|--------|-------------|------------------|
+| 3.3 V | pad 1 | red |
+| GND | pad 2 | black |
+| MCU TX → ESP RX, **through the divider** | Q2's single pin (module pin 27) | yellow |
+| ESP TX → MCU RX | the via left of Q1 (module pin 28) | blue |
+| Park the original | pad 3 (EN) → pad 2 (GND) | — |
+
+Pads are numbered 1–6 from the left with the antenna up.
+
+### Divider for the ESP's RX
+
+The MCU TX line idles at 3.97 V with 4.35 V high bits
+([measurements](PROTOCOL.md#uart-levels)), above the ESP32's 3.6 V. Put a
+divider in front of RX; the TX line needs none:
 
 ```
 MCU TX (Q2's single pin) ──[ 10 kΩ ]──┬── XIAO RX (C3: D3, S3: D4)
                                       │
                               [ 22 kΩ ]─[ 4.7 kΩ ]── GND (pad 2)
 
-XIAO TX (C3: D2, S3: D3) ───────────────── MCU RX (the via left of Q1), no resistor
+XIAO TX (C3: D2, S3: D3) ───────────────── MCU RX (the via left of Q1)
 ```
 
-22 kΩ and 4.7 kΩ in series are 26.7 kΩ; a single 27 kΩ is the same within
-tolerance. Measured on the unit: **2.8 V** at the XIAO's RX, 2.6 V with the
-22 kΩ alone. The ESP32-C3 reads above about 2.5 V as high and below about
-0.8 V as low. The low level was not measured; with the RX pin's internal
-pull-up it is calculated at about 0.8 V, so do not go above 27 kΩ. Measure
-your own before connecting the pin: 2.6 to 3.4 V at idle.
+A single 27 kΩ does the same as 22 kΩ + 4.7 kΩ. Measured on the unit: **2.8 V**
+at RX, 2.6 V with the 22 kΩ alone. Aim for 2.6 to 3.4 V at idle, and do not go
+above 27 kΩ: the low level is only calculated, at about 0.8 V with the pin's
+internal pull-up, which is the limit.
 
-![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with 3V3 on pad 1, GND on pad 2, its RX on pad 4 (TXD0, expected) and its TX on pad 5 (RXD0, expected); IO9 on pad 6 (expected) held and EN on pad 3 tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
+The same on the board, for each XIAO config. The colours are those of the
+signals (blue MCU TX, yellow MCU RX), not of the wires in Figure 9:
 
 ![Wiring diagram for a Seeed XIAO ESP32-C3: pad 1 (3.3 V) to 3V3, pad 2 to GND, Q2's single pin (MCU TX) through 10 kΩ to D3 (RX) with 22 kΩ + 4.7 kΩ from D3 to GND, D2 (TX) to the via left of Q1 (MCU RX), EN on pad 3 to pad 2 (GND); module pins 27 and 28 ringed as the same signals](images/wiring-xiao-c3.jpg)
 
 ![Wiring diagram for a Seeed XIAO ESP32-S3: pad 1 (3.3 V) to 3V3, pad 2 to GND, Q2's single pin (MCU TX) through 10 kΩ to D4 (RX) with 22 kΩ + 4.7 kΩ from D4 to GND, D3 (TX) to the via left of Q1 (MCU RX), EN on pad 3 to pad 2 (GND); module pins 27 and 28 ringed as the same signals](images/wiring-xiao-s3.jpg)
 
 The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
-from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
+from [`wiring.json`](wiring.json).
 
-## Opening the unit
+- Hold the original module in reset by tying **EN** (pad 3) to GND.
+- Feed the added ESP from pad 1 (3.3 V) into its 3V3 pin. Do not plug the
+  ESP's USB in while it is fed from there.
+- The XIAO fits inside the bottom of the unit ([step 5](#5-assembly)).
 
-> ⚠️ **Unplug the unit before opening it.** Part of the control board sits on
-> mains.
+The generic steps are in the [install guide](../../docs/installing.md#4-add-your-own-esp32).
 
-1. Empty the water: the tank and the base. Water left in the base runs
-   onto the boards when the unit is turned over.
-2. Pull off the rubber feet.
-3. Undo all the screws in the bottom and lift the bottom off
-   ([Figure 2](#figure-2--base-open)).
-4. Undo the 2 screws of the control board and carefully pull the board
-   back until it comes free ([Figure 5](#figure-5--control-board-front)).
-
-### Figure 1 – Rating label
-
-![Rating label: Classic 300S, 220–240 V 50/60 Hz, 26 W, 6 L](images/01-rating-label.jpg)
-
-### Figure 2 – Base open
-
-![The base open: the ultrasonic power board on the left, the control board under the white bracket at the bottom](images/02-base-open.jpg)
-
-### Figure 3 – Base open, tank side
-
-![The base open from the tank side, with the wiring to the control board](images/03-base-open-tank-side.jpg)
-
-### Figure 4 – Power board
-
-![The ultrasonic power board by Hanny next to the fan](images/04-power-board.jpg)
-
-### Figure 5 – Control board, front
-
-![The control board: the display, the four touch springs, the FAN, LAMP and RTH connectors, and the module carrier on the right](images/05-control-board-front.jpg)
-
-### Figure 6 – Control board, back
-
-![The back of the control board with the two ICs](images/06-control-board-back.jpg)
-
-### Figure 7 – Module carrier
-
-![The ESP32-C3-SOLO-1 on its carrier board: BR1117 regulator, transistors Q1 and Q2, header JP1](images/07-module-carrier.jpg)
-
-### Figure 8 – Control board marking
-
-![The control board's marking NYD 300-3(EUOH32)-UV next to R29](images/08-control-board-marking.jpg)
-
-### Figure 9 – Module pads traced
-
-![The module carrier with the traces drawn in: red from pad 1 to the module's left-edge pin 2 and from pad 2 to pin 1, green from pad 3 to pin 3](images/09-module-pads-traced.jpg)
-
-### Figure 10 – MCU link wired
+### Figure 9 — Wires on the carrier
 
 ![The carrier turned a quarter, antenna to the left: red and black wires on pads 1 and 2, yellow on Q2's single pin, blue on the via next to Q1](images/10-mcu-link-wired.jpg)
 
-### Figure 11 – MCU TX level
+## 5. Assembly
 
-![Logic 2, the start of an MCU status frame (A5 02) on the MCU TX wire: the analog trace idles at 3.97 V, highs at about 4.35 V with spikes to 4.8 V, lows at 0.52 V](images/11-mcu-tx-level.png)
+1. Place the XIAO inside the bottom of the unit; some hot glue can hold it.
+2. Reverse the disassembly: control board, bottom, rubber feet.
 
-### Figure 12 – UART levels
+Reconnect mains only with the housing closed.
+[What to check](../../docs/installing.md#5-assembly) once it is powered.
 
-![Logic 2 over a few frames: the MCU TX wire (A0) idles at about 4.0 V with lows near 0.45 V, the ESP TX wire (A1) idles at about 3.2 V, its lows run off the bottom of the screenshot](images/12-uart-levels.png)
+## Hardware & protocol notes
+
+[Board points, UART levels, status layout, commands, and a comparison with
+other projects](PROTOCOL.md). The captures themselves: [uart/](uart/).
+
+Not covered yet:
+
+- Flashing the original module: pads 4–6 are not traced, and there is no
+  backup of the stock firmware.
+- The XIAO ESP32-S3.
+- The fault code (E1): never seen in a capture.
 
 ## Credits
 
-- Photos, wiring and UART captures: this unit, 2026-12-02.
-- The protocol and hardware notes of
-  [Taxom/levoit-classic-300s-uart-protocol](https://github.com/Taxom/levoit-classic-300s-uart-protocol)
-  (Maxim Pivovarov, MaxPi) and the ESPHome component
+- Captures, measurements, photos and the hardware run: tuct.
+- [Taxom/levoit-classic-300s-uart-protocol](https://github.com/Taxom/levoit-classic-300s-uart-protocol)
+  (Maxim Pivovarov, MaxPi) and
   [alray31/levoit-classic300s-esphome](https://github.com/alray31/levoit-classic300s-esphome),
-  compared in [PROTOCOL.md](PROTOCOL.md#other-work).
+  compared with the captures in [PROTOCOL.md](PROTOCOL.md#other-work).

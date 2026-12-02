@@ -194,7 +194,7 @@ component. Where each one stands: [docs/humidifiers.md](./docs/humidifiers.md).
 <td align="center" valign="top" width="33%">
 <a href="./devices/levoit-classic-300s"><img src="./docs/images/devices/levoit-classic-300s.jpg" width="150" alt="Classic 300S (drawing, photo to come)"></a><br>
 <b><a href="./devices/levoit-classic-300s">Classic 300S</a></b><br>
-<sub>🚧 Untested on hardware · 6 L</sub><br>
+<sub>✅ Tested on a XIAO C3 · 6 L</sub><br>
 <sub>Cool mist, night light, one EU unit on MCU 1.0.25</sub><br>
 <sub>On <a href="./devices/levoit-classic-300s/levoit-classic-300s-c3.yaml"><code>levoit</code>, <code>model: CLASSIC300S</code></a></sub><br>
 <sub>🟩🟩🟩 Easy to open</sub><br>

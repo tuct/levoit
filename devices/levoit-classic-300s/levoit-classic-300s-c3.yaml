@@ -1,7 +1,7 @@
 # Levoit Classic 300S with a Seeed XIAO ESP32-C3 on the MCU link, the original
-# module held off with EN to GND (README, Wiring). The MCU TX line is above
+# module held off with EN to GND (README, step 4). The MCU TX line is above
 # the ESP32's 3.6 V: 10 kOhm in the wire to RX and 27 kOhm from RX to GND.
-# Untested on hardware.
+# Works on one EU unit, MCU 1.0.25.
 substitutions:
   device_name: levoit-classic-300s-c3
   wifi_ap_ssid: "Levoit-Classic300S"
