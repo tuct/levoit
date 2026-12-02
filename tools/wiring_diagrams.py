@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from itertools import combinations, permutations
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -201,12 +202,17 @@ class Board:
 def layout(folder: Path, spec: dict, extra: int = 0) -> tuple[float, int]:
     """The photo's width on the canvas, and a canvas tall enough for it and the legend.
 
-    `layout` in wiring.json: board_width (default 1080), xiao_x, adapter_x.
+    `layout` in wiring.json: board_width (default 1080), xiao_x, adapter_x,
+    board_y (default 260: the photo's top; lower it to make room for magnifiers).
     """
     width = spec.get("layout", {}).get("board_width", 1080)
     cw, ch = cropped_size(folder, spec)
     height = width * ch / cw
-    return width, max(H, int(260 + height + extra + 30 + 7 * 30 + 50))
+    return width, max(H, int(board_top(spec) + height + extra + 30 + 7 * 30 + 50))
+
+
+def board_top(spec: dict) -> float:
+    return spec.get("layout", {}).get("board_y", 260)
 
 
 def place_xiao(cv: Canvas, chip: str, x0: float, y0: float, height: float):
@@ -343,18 +349,22 @@ def route_sides(cv: Canvas, board: Board, spec: dict, chip: str, pins, xiao, fee
     lanes = [py1 + 35 + 25 * k for k in range(n)]  # 0 nearest the photo
     drops = [bx0 - 40 - 30 * k for k in range(n)]  # 0 nearest the XIAO
     starts = [[board.at(f[0]), *board.via(f[0])] for f in feeds]
+    # layout.power_exit "down": power pads near the photo's bottom edge drop
+    # straight down to their lane instead of going round the left margin
+    straight_down = spec.get("layout", {}).get("power_exit") == "down"
 
     def power(rank, drop):
         out = []
         for i, (point, pin, _colour, _dashed) in enumerate(feeds):
             s = starts[i]
             c, l, d, py = cols[rank[i]], lanes[rank[i]], drops[drop[i]], pins[pin][1]
-            out.append((f"{point} wire", pin, {point}, [*s, (c, s[-1][1]), (c, l), (d, l), (d, py), pins[pin]]))
+            turn = [(s[-1][0], l)] if straight_down else [(c, s[-1][1]), (c, l)]
+            out.append((f"{point} wire", pin, {point}, [*s, *turn, (d, l), (d, py), pins[pin]]))
         return out
 
     best = min((power(r, d) for r in permutations(range(n)) for d in permutations(range(n))), key=lambda w: _score(problems(w, boxes), w))
 
-    top = min(300, by0)
+    top = min(py0 + 40, by0)
     dcols, tops, rcols = [px1 + 30, px1 + 60], [top - 25, top - 50], [bx1 + 45, bx1 + 80]
 
     def data(a, b, c):
@@ -387,6 +397,45 @@ def route_sides(cv: Canvas, board: Board, spec: dict, chip: str, pins, xiao, fee
     return lanes[-1]
 
 
+def magnifier(cv: Canvas, folder: Path, board: Board, m: dict, colours: dict) -> None:
+    """A close-up of pads too small on the board photo: a ring round them on the
+    board, lines to the inset, and the inset with the pads ringed and named.
+
+    m: photo, rotate (degrees counter-clockwise, any angle), crop and the
+    points' `at` in pixels of the turned photo; at [x, y] and width on the canvas.
+    """
+    photo = Image.open(folder / m["photo"]).convert("RGB")
+    if m.get("rotate"):
+        photo = photo.rotate(m["rotate"], resample=Image.BICUBIC, expand=True, fillcolor=(255, 255, 255))
+    cx0, cy0, cx1, cy1 = m["crop"]
+    photo = photo.crop((cx0, cy0, cx1, cy1))
+    x0, y0 = m["at"]
+    s = m["width"] / photo.width
+    x1, y1 = x0 + m["width"], y0 + photo.height * s
+    # the ring round the points on the board and the two lines to the inset
+    on_board = [board.at(n) for n in m["points"]]
+    mx = sum(p[0] for p in on_board) / len(on_board)
+    my = sum(p[1] for p in on_board) / len(on_board)
+    r = max(math.dist((mx, my), p) for p in on_board) + 22
+    near_y = y1 if my > y1 else y0
+    for corner in ((x0, near_y), (x1, near_y)):
+        d = math.dist((mx, my), corner)
+        start = (mx + (corner[0] - mx) * r / d, my + (corner[1] - my) * r / d)
+        for fill, w in (((255, 255, 255), 6), (INK, 2)):
+            cv.g.line(cv.s(*start, *corner), fill=fill, width=w * K)
+    for fill, w in (((255, 255, 255), 6), (INK, 2)):
+        cv.g.ellipse(cv.s(mx - r, my - r, mx + r, my + r), outline=fill, width=w * K)
+    cv.img.paste(photo.resize((round(m["width"] * K), round(photo.height * s * K)), Image.LANCZOS), cv.s(x0, y0))
+    cv.g.rectangle(cv.s(x0 - 3, y0 - 3, x1 + 3, y1 + 3), outline=(255, 255, 255), width=4 * K)
+    cv.g.rectangle(cv.s(x0 - 3, y0 - 3, x1 + 3, y1 + 3), outline=INK, width=2 * K)
+    for name, p in m["points"].items():
+        px, py = x0 + (p["at"][0] - cx0) * s, y0 + (p["at"][1] - cy0) * s
+        colour = colours.get(name, "black")
+        cv.ring((px, py), colour, 16)
+        dx, dy, anchor = p.get("tag", [22, 0, "lm"])
+        cv.tag((px + dx, py + dy), p.get("tag_text", board.points[name]["label"]), colour, anchor, 15)
+
+
 def add_esp(folder: Path, spec: dict, chip: str) -> None:
     pins_of = spec["xiao"][chip]
     rx, tx = pins_of["rx"], pins_of["tx"]
@@ -400,8 +449,9 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     power = spec["power"]
     supply = " or ".join(f"{p['volts']} from {p['name']}" for p in power)
     cv.text((40, 66), f"The original module stays on the board with EN tied to GND. One supply only: {supply}.", 16, fill=MUTED)
-    board = Board(cv, folder, spec, 40 + 25 * n_feeds + 20 if sides else 40, 260, width)
-    pins, (bx0, by0, bx1, by1) = place_xiao(cv, chip, spec.get("layout", {}).get("xiao_x", 1290), 300, 380)
+    margin = sides and spec["layout"].get("power_exit") != "down"
+    board = Board(cv, folder, spec, 40 + 25 * n_feeds + 20 if margin else 40, board_top(spec), width)
+    pins, (bx0, by0, bx1, by1) = place_xiao(cv, chip, spec.get("layout", {}).get("xiao_x", 1290), board_top(spec) + 40, 380)
     px0, py0, px1, py1 = board.box
 
     # power and GND over the top, to the XIAO's left row; leftmost point on
@@ -467,6 +517,9 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
         else:
             cv.wire([en, (gp[0], en[1]) if across else (en[0], gp[1]), gp], "black")
 
+    colours = {f[0]: f[2] for f in feeds} | {"MCU_TX": "blue", "MCU_RX": "yellow"}
+    for m in spec.get("magnifiers", []):
+        magnifier(cv, folder, board, m, colours)
     for point, _pin, colour, _dashed in feeds:
         cv.ring(board.at(point), colour)
         if point != spec["en_gnd"]:
