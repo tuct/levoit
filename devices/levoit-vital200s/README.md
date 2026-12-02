@@ -17,7 +17,7 @@ has what is particular to the Vital 200S.
 | Model | Vital 200S / Vital 200S Pro |
 | Tested MCU FW | 1.0.5 |
 | ESP Module | ESP32-C3-SOLO-1 |
-| Board | TODO |
+| Board | `Vital 200S-V1.2P1.4SP5` (read on one unit; other revisions not seen yet) |
 | Fan Speeds | 4 |
 | CADR (spec) | 415 m³/h |
 | Noise | 23–58 dB |
@@ -120,6 +120,10 @@ esphome run levoit-vital200s.yaml
 Check the [component README](../../components/levoit/README.md) for the UART
 pin mapping per board.
 
+The wiring at a glance, on the board photo:
+
+![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on header GND, 3V3 on header 3.3V, its RX on header TXD and its TX on header RXD; IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
+
 ## 4. Add your own ESP32 (recommended)
 > Tested by @bcrook on a Seeed Xiao ESP32-C6 + Vital 200S-P
 
@@ -146,7 +150,8 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 
 * Bridge EN and GND on debug header to force onboard ESP32 into reset/off state
 * Run power for new ESP32
-  * 5V from lower debug header to V-BUS on ESP32
+  * 5V from lower debug header to V-BUS on ESP32: the `+5V` pin of the MCU's
+    programming header (`+5V`, `GND`, `TDIO`, `TCK`), with its `GND` beside it
   * or, 3.3V from right (ESP32) debug header
 * Run ground cable to GND pin on new ESP32
 
@@ -163,6 +168,15 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 
 
 <img width="2304" height="1042" alt="image" src="https://github.com/user-attachments/assets/9d62bf89-923d-42b1-8cf9-a8a2e2b00e47" />
+
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 3.3 V from header 3.3V to 3V3 or 5 V from +5V on the MCU's programming header to 5V, header GND to GND, right pad (MCU TX) to D3 (RX), D4 (TX) to left pad (MCU RX), and EN to header GND](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 3.3 V from header 3.3V to 3V3 or 5 V from +5V on the MCU's programming header to 5V, header GND to GND, right pad (MCU TX) to D4 (RX), D5 (TX) to left pad (MCU RX), and EN to header GND](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.

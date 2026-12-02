@@ -1,0 +1,131 @@
+{
+  "title": "Philips 600 series (AC0650)",
+  "photo": "images/ac0650_wiring.jpg",
+  "crop": [
+    316,
+    335,
+    2476,
+    2128
+  ],
+  "rotate": 225,
+  "source": "Board points from the annotated AC0650 photo in section 4 (turned so the module's antenna points up); EN from the close-up at R38.",
+  "layout": {
+    "board_width": 640,
+    "xiao_x": 1290,
+    "route": "sides"
+  },
+  "points": {
+    "P5V": {
+      "at": [
+        668,
+        170
+      ],
+      "label": "+5V",
+      "name": "+5V pad",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "GND": {
+      "at": [
+        600,
+        234
+      ],
+      "label": "GND",
+      "name": "GND pad",
+      "tag": [
+        0,
+        -18,
+        "mb"
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        243,
+        1806
+      ],
+      "label": "RX pad (MCU TX)",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ],
+      "jog": [
+        [
+          0,
+          24
+        ]
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        279,
+        1920
+      ],
+      "label": "TX pad (MCU RX)",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ],
+      "jog": [
+        [
+          0,
+          -20
+        ]
+      ]
+    },
+    "SIP4_GND": {
+      "at": [
+        402,
+        1734
+      ],
+      "label": "SIP4 GND",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "EN": {
+      "at": [
+        1384,
+        2108
+      ],
+      "label": "EN (via by R38)",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "P5V",
+      "name": "+5V pad",
+      "volts": "5 V"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "GND pad"
+  },
+  "en_gnd": "SIP4_GND",
+  "xiao": {
+    "c3": {
+      "rx": "D7",
+      "tx": "D6"
+    },
+    "s3": {
+      "rx": "D7",
+      "tx": "D6"
+    }
+  },
+  "board": {
+    "version": "TL-2738-C V01 (2022.10.13)",
+    "read_on": "ac0650_pcb_closer.jpg; the AC0651 board is the same TL-2738-C V01 (2023.05.16)"
+  }
+}

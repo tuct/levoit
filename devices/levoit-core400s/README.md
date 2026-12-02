@@ -211,6 +211,10 @@ esphome run levoit-core400s.yaml
 Check the [component README](../../components/levoit/README.md) for UART pin
 mapping per board.
 
+The wiring at a glance, on the board photo:
+
+![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on J1 pin 3, 3V3 on J1 pin 4, its RX on J1 pin 1 (TX) and its TX on J1 pin 2 (RX); IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
+
 ## 4. Add your own ESP32 (recommended)
 
 Replacing the original ESP32 lets you keep the original firmware intact and switch back easily.
@@ -258,6 +262,15 @@ kocy33 found the pads and wired a Seeed XIAO ESP32-C3 on this revision
 <img src="./images/v12-kocy33-4-rx-tx-pads.jpg" width="49%" alt="RX on TP33 (teal wire), TX on TP29 (yellow wire)"> <img src="./images/v12-kocy33-5-j4-5v.jpg" width="49%" alt="Header J4 with TX, RX, GND and 5V on the Core400S_Ctrl_V1.2">
 
 <img src="./images/v12-kocy33-6-wired.jpg" width="49%" alt="The new ESP wired in, inside the unit"> <img src="./images/v12-kocy33-7-board.jpg" width="40%" alt="The CORE400S Ctrl V1.2 board">
+
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 5 V from J4 5V to 5V, J4 GND to GND, TP33 (MCU TX) to D3 (RX), D2 (TX) to TP29 (MCU RX), and EN to J1 pin 3 (GND)](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 5 V from J4 5V to 5V, J4 GND to GND, TP33 (MCU TX) to D4 (RX), D3 (TX) to TP29 (MCU RX), and EN to J1 pin 3 (GND)](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.

@@ -1,0 +1,262 @@
+{
+  "title": "Core 300S",
+  "photo": "images/custom_esp_wire.jpg",
+  "crop": [
+    400,
+    440,
+    860,
+    1190
+  ],
+  "source": "Board points from the photos in section 4 and the labelled flash header.",
+  "layout": {
+    "board_width": 760,
+    "xiao_x": 1290,
+    "route": "sides"
+  },
+  "points": {
+    "P5V": {
+      "at": [
+        513,
+        527
+      ],
+      "label": "U3 +5 V",
+      "name": "U3 +5 V",
+      "tag": [
+        0,
+        20,
+        "mt"
+      ]
+    },
+    "GND": {
+      "at": [
+        578,
+        537
+      ],
+      "label": "GND by U3",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        511,
+        1006
+      ],
+      "label": "TP10, RX pad (MCU TX)",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        566,
+        1000
+      ],
+      "label": "TP33, TX pad (MCU RX)",
+      "tag": [
+        -4,
+        -24,
+        "rm"
+      ]
+    },
+    "H3": {
+      "at": [
+        730,
+        1065
+      ],
+      "label": "header GND",
+      "tag": [
+        0,
+        -20,
+        "mb"
+      ]
+    },
+    "V33": {
+      "at": [
+        714,
+        1092
+      ],
+      "label": "header +3V3",
+      "tag": [
+        -16,
+        14,
+        "rm"
+      ],
+      "via": [
+        [
+          653,
+          1092
+        ]
+      ]
+    },
+    "EN": {
+      "at": [
+        684,
+        1150
+      ],
+      "label": "header EN",
+      "tag": [
+        0,
+        20,
+        "mt"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "P5V",
+      "name": "U3 +5 V",
+      "volts": "5 V"
+    },
+    {
+      "point": "V33",
+      "name": "header +3V3",
+      "volts": "3.3 V",
+      "alternative": true,
+      "gnd": "H3"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "GND by U3"
+  },
+  "en_gnd": "H3",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D2"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D3"
+    }
+  },
+  "flash": {
+    "photo": "images/flash-header-module-side.jpg",
+    "crop": [
+      840,
+      640,
+      1460,
+      1070
+    ],
+    "layout": {
+      "board_width": 900,
+      "adapter_x": 1260,
+      "touch_route": "up",
+      "short_touch_tags": true,
+      "route": "sides"
+    },
+    "power": "V33",
+    "gnd": "GND",
+    "txd0": "TXD0",
+    "rxd0": "RXD0",
+    "io0": "IO0",
+    "touch": "SHIELD",
+    "points": {
+      "EN": {
+        "at": [
+          895,
+          877
+        ],
+        "label": "EN",
+        "tag": [
+          18,
+          0,
+          "lm"
+        ]
+      },
+      "IO0": {
+        "at": [
+          950,
+          903
+        ],
+        "label": "IO0",
+        "tag": [
+          16,
+          0,
+          "lm"
+        ]
+      },
+      "V33": {
+        "at": [
+          1003,
+          927
+        ],
+        "label": "+3V3",
+        "name": "header +3V3",
+        "tag": [
+          0,
+          26,
+          "mt"
+        ]
+      },
+      "GND": {
+        "at": [
+          1060,
+          967
+        ],
+        "label": "GND",
+        "name": "header GND",
+        "tag": [
+          -18,
+          23,
+          "rm"
+        ],
+        "via": [
+          [
+            1060,
+            951
+          ]
+        ]
+      },
+      "RXD0": {
+        "at": [
+          1100,
+          980
+        ],
+        "label": "RXD0",
+        "tag": [
+          -18,
+          14,
+          "rm"
+        ]
+      },
+      "TXD0": {
+        "at": [
+          1143,
+          997
+        ],
+        "label": "TXD0",
+        "tag": [
+          -18,
+          -12,
+          "rm"
+        ]
+      },
+      "SHIELD": {
+        "at": [
+          1270,
+          860
+        ],
+        "label": "module shield (GND)",
+        "short": "shield",
+        "tag_text": "shield = GND",
+        "tag": [
+          -18,
+          0,
+          "rm"
+        ]
+      }
+    },
+    "rotate": 180
+  },
+  "rotate": 90,
+  "board": {
+    "version": "Core 300S Ctrl Board V1.4.1",
+    "read_on": "pcb_back.jpg"
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "title": "LV600S",
+  "photo": "images/03-serial-and-power-wiring.jpg",
+  "crop": [
+    80,
+    1080,
+    720,
+    1380
+  ],
+  "rotate": 180,
+  "source": "CN1 +5V and GND: HARDWARE.md, Figure 3. Module pins counted on the photo from the ESP32-SOLO-1 pin list (the wires on pins 25, 34, 35 and 38 match it); not measured, check by continuity.",
+  "points": {
+    "P5V": {
+      "at": [
+        143,
+        1230
+      ],
+      "label": "CN1 +5V",
+      "name": "CN1 +5V",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "GND": {
+      "at": [
+        171,
+        1230
+      ],
+      "label": "CN1 GND",
+      "name": "CN1 GND",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        456,
+        1170
+      ],
+      "label": "module pin 27, GPIO16 (MCU TX)",
+      "tag_text": "GPIO16 (MCU TX)",
+      "tag": [
+        -16,
+        4,
+        "rt"
+      ],
+      "jog": [
+        [
+          65,
+          0
+        ],
+        [
+          65,
+          -249
+        ]
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        456,
+        1184
+      ],
+      "label": "module pin 28, GPIO17 (MCU RX)",
+      "tag_text": "GPIO17 (MCU RX)",
+      "tag": [
+        -16,
+        -4,
+        "rb"
+      ],
+      "jog": [
+        [
+          40,
+          0
+        ],
+        [
+          40,
+          -255
+        ]
+      ]
+    },
+    "EN": {
+      "at": [
+        651,
+        1297
+      ],
+      "label": "EN, module pin 3",
+      "tag": [
+        -16,
+        -20,
+        "rm"
+      ]
+    },
+    "SHIELD": {
+      "at": [
+        590,
+        1297
+      ],
+      "label": "module shield (GND)",
+      "short": "shield",
+      "tag_text": "shield = GND",
+      "tag": [
+        16,
+        -20,
+        "lm"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "P5V",
+      "name": "CN1 +5V",
+      "volts": "5 V"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "CN1 GND"
+  },
+  "en_gnd": "SHIELD",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D4"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D5"
+    }
+  },
+  "layout": {
+    "board_width": 900,
+    "xiao_x": 1290,
+    "route": "sides",
+    "power_exit": "down"
+  },
+  "board": {
+    "version": "SH8421-7326 (date 20230105-0421C), Wi-Fi daughterboard LV600S-WIFI",
+    "read_on": "03-serial-and-power-wiring.jpg"
+  },
+  "chip": "esp32",
+  "flash": {
+    "rotate": 180,
+    "crop": [
+      80,
+      1080,
+      720,
+      1380
+    ],
+    "layout": {
+      "board_width": 900,
+      "adapter_x": 1330,
+      "route": "sides",
+      "short_touch_tags": true
+    },
+    "supply": {
+      "point": "P5V",
+      "name": "CN1 +5V",
+      "place": "below"
+    },
+    "gnd": "GND",
+    "txd0": "TXD0",
+    "rxd0": "RXD0",
+    "io0": "IO0",
+    "touch": "SHIELD",
+    "points": {
+      "P5V": {
+        "at": [
+          143,
+          1230
+        ],
+        "label": "CN1 +5V",
+        "name": "CN1 +5V",
+        "tag": [
+          0,
+          22,
+          "mt"
+        ]
+      },
+      "GND": {
+        "at": [
+          171,
+          1230
+        ],
+        "label": "CN1 GND",
+        "name": "CN1 GND",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ],
+        "jog": [
+          [
+            0,
+            -30
+          ]
+        ]
+      },
+      "TXD0": {
+        "at": [
+          455,
+          1281.7
+        ],
+        "label": "module pin 35 (TXD0)",
+        "tag_text": "pin 35 TXD0",
+        "tag": [
+          -16,
+          -4,
+          "rb"
+        ]
+      },
+      "RXD0": {
+        "at": [
+          455,
+          1268.3
+        ],
+        "label": "module pin 34 (RXD0)",
+        "tag_text": "pin 34 RXD0",
+        "tag": [
+          -16,
+          4,
+          "rt"
+        ]
+      },
+      "IO0": {
+        "at": [
+          455,
+          1143.3
+        ],
+        "label": "module pin 25 (IO0)",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ],
+        "jog": [
+          [
+            22,
+            0
+          ]
+        ]
+      },
+      "EN": {
+        "at": [
+          651,
+          1297
+        ],
+        "label": "module pin 3 (EN)",
+        "tag": [
+          0,
+          -18,
+          "mb"
+        ]
+      },
+      "SHIELD": {
+        "at": [
+          560,
+          1230
+        ],
+        "label": "module shield (GND)",
+        "short": "shield",
+        "tag_text": "shield = GND",
+        "tag": [
+          0,
+          22,
+          "mt"
+        ]
+      }
+    }
+  }
+}
