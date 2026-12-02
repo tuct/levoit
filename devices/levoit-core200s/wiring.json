@@ -1,0 +1,243 @@
+{
+  "title": "Core 200S",
+  "photo": "images/pcb_wire_s3.jpg",
+  "crop": [
+    100,
+    0,
+    540,
+    330
+  ],
+  "source": "Board points from pcb_wire_s3.jpg (Core 200S board, the wires as on a working unit); the UART on the TXD/RXD pads by R31/R32, not the RX/TX pads by R36/R37 or the ISP1 header.",
+  "layout": {
+    "board_width": 760,
+    "xiao_x": 1290,
+    "route": "sides"
+  },
+  "points": {
+    "V33": {
+      "at": [
+        221,
+        176
+      ],
+      "label": "3V3 pad (marked 3V)",
+      "name": "3V3 pad",
+      "tag_text": "3V3",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "GND": {
+      "at": [
+        172,
+        269
+      ],
+      "label": "GND pad",
+      "tag": [
+        0,
+        -18,
+        "mb"
+      ]
+    },
+    "EN": {
+      "at": [
+        218,
+        109
+      ],
+      "label": "EN",
+      "tag": [
+        6,
+        -18,
+        "mb"
+      ],
+      "jog": [
+        [
+          85,
+          0
+        ],
+        [
+          85,
+          300
+        ],
+        [
+          -80,
+          300
+        ]
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        370,
+        188
+      ],
+      "label": "TXD by R31 (MCU TX)",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        380,
+        216
+      ],
+      "label": "RXD by R32 (MCU RX)",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "V33",
+      "name": "3V3 pad",
+      "volts": "3.3 V"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "GND pad"
+  },
+  "en_gnd": "GND",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D2"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D3"
+    }
+  },
+  "flash": {
+    "rotate": 0,
+    "crop": [
+      150,
+      0,
+      560,
+      200
+    ],
+    "layout": {
+      "board_width": 900,
+      "adapter_x": 1380,
+      "route": "sides"
+    },
+    "supply": {
+      "point": "P5V",
+      "name": "ISP1 +5V"
+    },
+    "gnd": "IGND",
+    "txd0": "ITXD",
+    "rxd0": "IRXD",
+    "io0": "IO0",
+    "touch": "SHIELD",
+    "points": {
+      "P5V": {
+        "at": [
+          461.7,
+          50
+        ],
+        "label": "+5V",
+        "name": "ISP1 +5V",
+        "jog": [
+          [
+            0,
+            -95
+          ]
+        ],
+        "tag": null
+      },
+      "IGND": {
+        "at": [
+          476.7,
+          58.3
+        ],
+        "label": "GND",
+        "name": "ISP1 GND",
+        "jog": [
+          [
+            0,
+            -70
+          ]
+        ],
+        "tag": null
+      },
+      "ITXD": {
+        "at": [
+          492.7,
+          67.7
+        ],
+        "label": "TXD",
+        "name": "ISP1 TXD",
+        "jog": [
+          [
+            0,
+            -45
+          ]
+        ],
+        "tag": null
+      },
+      "IRXD": {
+        "at": [
+          506,
+          76
+        ],
+        "label": "RXD",
+        "name": "ISP1 RXD",
+        "jog": [
+          [
+            0,
+            -20
+          ]
+        ],
+        "tag": null
+      },
+      "IO0": {
+        "at": [
+          363.3,
+          152.7
+        ],
+        "label": "module pin 25 (IO0)",
+        "tag": [
+          16,
+          0,
+          "lm"
+        ]
+      },
+      "EN": {
+        "at": [
+          218,
+          109
+        ],
+        "label": "EN",
+        "tag": [
+          0,
+          -18,
+          "mb"
+        ]
+      },
+      "SHIELD": {
+        "at": [
+          287,
+          130
+        ],
+        "label": "module shield (GND)",
+        "short": "shield",
+        "tag_text": "shield = GND",
+        "tag": [
+          0,
+          22,
+          "mt"
+        ]
+      }
+    }
+  },
+  "board": {
+    "version": "EH-BY-41916-C-V1.0 (SinOne, 2021.03.05), a Core 200S, not the 200S-P",
+    "read_on": "pcb_front.jpg"
+  }
+}
