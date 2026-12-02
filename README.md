@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/images/logo/levoit-esphome-dark.svg">
-  <img src="./docs/images/logo/levoit-esphome.svg" width="112" alt="Levoit ESPHome logo: a house with the letters LE, the E's middle arm a wave of air">
+  <img src="./docs/images/logo/levoit-esphome.svg" width="112" alt="Levoit ESPHome logo: a teal chip with the letters LE, the E's middle arm a wave of air">
 </picture>
 
 # Levoit ESPHome
