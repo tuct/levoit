@@ -1,0 +1,316 @@
+{
+  "title": "Vital 200S",
+  "photo": "images/pcb-module-corner.jpg",
+  "crop": [
+    430,
+    780,
+    1330,
+    1560
+  ],
+  "rotate": 0,
+  "source": "Board points from a module-side photo of a Vital 200S and @bcrook's Vital 200S-P photos (section 4); the left UART pad is the MCU's RX, as wired on a working unit (XIAO TX to it).",
+  "layout": {
+    "board_width": 700,
+    "xiao_x": 1290,
+    "route": "sides"
+  },
+  "points": {
+    "EN": {
+      "at": [
+        1093.5,
+        987
+      ],
+      "label": "header EN",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "GND": {
+      "at": [
+        1139.5,
+        987
+      ],
+      "label": "header GND",
+      "name": "header GND",
+      "tag_text": "GND",
+      "jog": [
+        [
+          0,
+          -22
+        ]
+      ],
+      "tag": [
+        0,
+        22,
+        "mt"
+      ]
+    },
+    "V33": {
+      "at": [
+        1179,
+        987
+      ],
+      "label": "header 3.3V",
+      "name": "header 3.3V",
+      "tag_text": "3.3V",
+      "jog": [
+        [
+          0,
+          -44
+        ]
+      ],
+      "tag": [
+        14,
+        18,
+        "lt"
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        885,
+        1408.5
+      ],
+      "label": "left pad (MCU RX)",
+      "jog": [
+        [
+          0,
+          32
+        ]
+      ],
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        948.5,
+        1406.5
+      ],
+      "label": "right pad (MCU TX)",
+      "tag": [
+        0,
+        -20,
+        "mb"
+      ]
+    },
+    "P5V": {
+      "label": "+5V",
+      "name": "+5V on the MCU's programming header",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "LGND": {
+      "label": "GND",
+      "name": "programming header GND",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "V33",
+      "name": "header 3.3V",
+      "volts": "3.3 V"
+    },
+    {
+      "point": "P5V",
+      "name": "+5V on the MCU's programming header",
+      "volts": "5 V",
+      "alternative": true,
+      "gnd": "LGND"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "header GND"
+  },
+  "en_gnd": "GND",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D4"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D5"
+    }
+  },
+  "board": {
+    "version": "Vital 200S-V1.2P1.4SP5",
+    "read_on": "a photo of the same unit's other side"
+  },
+  "panels": [
+    {
+      "photo": "images/c6-installed.jpg",
+      "rotate": 90,
+      "crop": [
+        530,
+        1780,
+        700,
+        1990
+      ],
+      "width": 200,
+      "caption": "The MCU's programming header (+5V, GND, TDIO, TCK), by the MCU at the other end of the board; @bcrook's photo",
+      "points": {
+        "P5V": [
+          575,
+          1944
+        ],
+        "LGND": [
+          575,
+          1917
+        ]
+      }
+    }
+  ],
+  "chip": "esp32c3",
+  "flash": {
+    "rotate": 0,
+    "crop": [
+      430,
+      780,
+      1330,
+      1560
+    ],
+    "layout": {
+      "board_width": 900,
+      "adapter_x": 1330,
+      "route": "sides",
+      "short_touch_tags": true
+    },
+    "power": "V33",
+    "gnd": "GND",
+    "txd0": "TXD",
+    "rxd0": "RXD",
+    "io0": "IO0",
+    "touch": "SHIELD",
+    "points": {
+      "EN": {
+        "at": [
+          1093.5,
+          987
+        ],
+        "label": "header EN",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ]
+      },
+      "GND": {
+        "at": [
+          1139.5,
+          987
+        ],
+        "label": "header GND",
+        "name": "header GND",
+        "tag_text": "GND",
+        "jog": [
+          [
+            0,
+            -100
+          ]
+        ],
+        "tag": [
+          0,
+          22,
+          "mt"
+        ]
+      },
+      "V33": {
+        "at": [
+          1179,
+          987
+        ],
+        "label": "header 3.3V",
+        "name": "header 3.3V",
+        "tag_text": "3.3V",
+        "jog": [
+          [
+            0,
+            -75
+          ]
+        ],
+        "tag": [
+          0,
+          46,
+          "mt"
+        ]
+      },
+      "TXD": {
+        "at": [
+          1221.5,
+          987
+        ],
+        "label": "header TXD",
+        "tag_text": "TXD",
+        "jog": [
+          [
+            0,
+            -50
+          ]
+        ],
+        "tag": [
+          0,
+          22,
+          "mt"
+        ]
+      },
+      "RXD": {
+        "at": [
+          1264.5,
+          987
+        ],
+        "label": "header RXD",
+        "tag_text": "RXD",
+        "jog": [
+          [
+            0,
+            -25
+          ]
+        ],
+        "tag": [
+          0,
+          46,
+          "mt"
+        ]
+      },
+      "IO0": {
+        "at": [
+          1307.5,
+          987
+        ],
+        "label": "header IO0",
+        "tag": [
+          16,
+          0,
+          "lm"
+        ]
+      },
+      "SHIELD": {
+        "at": [
+          700,
+          1200
+        ],
+        "label": "module shield (GND)",
+        "short": "shield",
+        "tag_text": "shield = GND",
+        "tag": [
+          0,
+          22,
+          "mt"
+        ]
+      }
+    }
+  }
+}
