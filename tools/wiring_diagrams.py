@@ -135,7 +135,18 @@ def turn(x: float, y: float, w: int, h: int, rotate: int) -> tuple[float, float]
         return w - x, h - y
     if rotate == 270:
         return h - y, x
+    if rotate:
+        # any other angle: about the centre, onto the expanded photo
+        r = math.radians(rotate)
+        cw, sw = abs(math.cos(r)), abs(math.sin(r))
+        big_w, big_h = w * cw + h * sw, w * sw + h * cw
+        dx, dy = x - w / 2, y - h / 2
+        return dx * math.cos(r) + dy * math.sin(r) + big_w / 2, -dx * math.sin(r) + dy * math.cos(r) + big_h / 2
     return x, y
+
+
+def square(rotate) -> bool:
+    return rotate in (0, 90, 180, 270)
 
 
 def cropped_size(folder: Path, spec: dict) -> tuple[float, float]:
@@ -143,6 +154,8 @@ def cropped_size(folder: Path, spec: dict) -> tuple[float, float]:
     with Image.open(folder / spec["photo"]) as im:
         w, h = im.size
     x0, y0, x1, y1 = spec["crop"]
+    if not square(spec.get("rotate", 0)):
+        return x1 - x0, y1 - y0  # crop in pixels of the turned photo
     a, b = turn(x0, y0, w, h, spec.get("rotate", 0)), turn(x1, y1, w, h, spec.get("rotate", 0))
     return abs(b[0] - a[0]), abs(b[1] - a[1])
 
@@ -160,10 +173,14 @@ class Board:
         self.w, self.h = photo.size
         self.rotate = spec.get("rotate", 0)
         if self.rotate:
-            photo = photo.rotate(self.rotate, expand=True)
+            photo = photo.rotate(self.rotate, expand=True, resample=Image.BICUBIC if not square(self.rotate) else Image.NEAREST, fillcolor=(255, 255, 255))
         cx0, cy0, cx1, cy1 = spec["crop"]
-        a, b = self._turn(cx0, cy0), self._turn(cx1, cy1)
-        box = (min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1]))
+        if square(self.rotate):
+            a, b = self._turn(cx0, cy0), self._turn(cx1, cy1)
+            box = (min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1]))
+        else:
+            # any other angle (a module set diagonally): crop in turned pixels
+            box = (cx0, cy0, cx1, cy1)
         photo = photo.crop(tuple(int(round(v)) for v in box))
         self.scale = width / photo.width
         cv.img.paste(photo.resize((round(photo.width * self.scale * K), round(photo.height * self.scale * K)), Image.LANCZOS), cv.s(x0, y0))
@@ -336,13 +353,16 @@ def route_sides(cv: Canvas, board: Board, spec: dict, chip: str, pins, xiao, fee
     """layout route "sides": power and GND leave their points to the left, down
     the margin and along under the photo into the XIAO's left row; the MCU link
     leaves to the right, over the XIAO's USB end into its right row; EN to GND on
-    the board. Every lane order is tried; the one with the fewest crossings,
-    narrow gaps and wires under tags wins, and what is left is printed."""
+    the board. A UART pin in the XIAO's left row (the Philips configs' D7 to D10)
+    goes the power way, round underneath. Every lane order is tried; the one
+    with the fewest crossings, narrow gaps and wires under tags wins, and what
+    is left is printed."""
     bx0, by0, bx1, by1 = xiao
     px0, py0, px1, py1 = board.box
     rx, tx = spec["xiao"][chip]["rx"], spec["xiao"][chip]["tx"]
-    if rx in LEFT or tx in LEFT:
-        raise SystemExit("route sides: the MCU link must go to the XIAO's right row")
+    link = (("MCU_TX", rx, "blue"), ("MCU_RX", tx, "yellow"))
+    feeds = feeds + [(point, pin, colour, False) for point, pin, colour in link if pin in LEFT]
+    right = [(point, pin, colour) for point, pin, colour in link if pin not in LEFT]
     en_gnd = spec["en_gnd"]
 
     boxes = point_boxes(cv, board, {f[0] for f in feeds} | {"MCU_TX", "MCU_RX", "EN", en_gnd}, {"EN": "EN → GND"})
@@ -372,14 +392,15 @@ def route_sides(cv: Canvas, board: Board, spec: dict, chip: str, pins, xiao, fee
 
     def data(a, b, c):
         out = []
-        for k, (point, pin) in enumerate((("MCU_TX", rx), ("MCU_RX", tx))):
+        for k, (point, pin, _colour) in enumerate(right):
             s = [board.at(point), *board.via(point)]
             x, y, r = dcols[a[k]], tops[b[k]], rcols[c[k]]
             out.append((f"{point} wire", point, {point}, [*s, (x, s[-1][1]), (x, y), (r, y), (r, pins[pin][1]), pins[pin]]))
         return out
 
-    two = list(permutations(range(2)))
-    best += min((data(a, b, c) for a in two for b in two for c in two), key=lambda w: _score(problems(best + w, boxes), w))
+    two = list(permutations(range(len(right))))
+    if right:
+        best += min((data(a, b, c) for a in two for b in two for c in two), key=lambda w: _score(problems(best + w, boxes), w))
 
     en, gp = board.at("EN"), board.at(en_gnd)
     via = board.via("EN")
@@ -394,7 +415,7 @@ def route_sides(cv: Canvas, board: Board, spec: dict, chip: str, pins, xiao, fee
 
     for warning in sorted(set(problems(best, boxes))):
         print(f"  {spec['title']} {chip}: {warning}")
-    colours = [(f[2], f[3]) for f in feeds] + [("blue", False), ("yellow", False), ("black", False)]
+    colours = [(f[2], f[3]) for f in feeds] + [(colour, False) for _p, _pin, colour in right] + [("black", False)]
     for (_name, _net, _ends, line), (colour, dashed) in zip(best, colours):
         cv.wire(line, colour, dashed)
     return lanes[-1]
@@ -491,6 +512,7 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     sides = spec.get("layout", {}).get("route") == "sides"
     # power feeds: the supplies, GND, and an alternative supply's own GND
     n_feeds = len(spec["power"]) + 1 + sum(1 for p in spec["power"] if p.get("alternative") and p.get("gnd"))
+    n_feeds += sum(1 for pin in (rx, tx) if sides and pin in LEFT)
     width, height = layout(folder, spec, (110 if down else 35 + 25 * n_feeds if sides else 0) + panels_height(folder, spec))
     cv = Canvas(int(height))
     cv.text((40, 24), f"{spec['title']}: add a {CHIP[chip]}", 28, True)
