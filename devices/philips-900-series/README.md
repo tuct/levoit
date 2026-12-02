@@ -270,6 +270,15 @@ without unsoldering; a wire straight to GND is what has been used so far.
 an ESP32-C3 GPIO with no level shifting. (Only the `+5V` header pad is 5 V, and
 that goes to the XIAO's `5V` pin, never to a GPIO.)
 
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 5 V from +5V on the 4-pin header to 5V, GND on the 4-pin header to GND, pad A (MCU TX) to D7 (RX), D10 (TX) to pad B (MCU RX), and EN to GND (header)](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 5 V from +5V on the 4-pin header to 5V, GND on the 4-pin header to GND, pad A (MCU TX) to D7 (RX), D10 (TX) to pad B (MCU RX), and EN to GND (header)](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
+
 ### The install
 
 The AC0951 this was done on, start to finish. The MXCHIP module stays soldered in

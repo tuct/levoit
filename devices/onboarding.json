@@ -277,7 +277,11 @@
       "summary": "PM2.5, allergen index, child lock, beep, sleep timer",
       "open": "easy",
       "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
-      "routes": ["add_esp"]
+      "routes": ["add_esp"],
+      "wiring": {
+        "xiao_c3": "devices/philips-900-series/images/wiring-xiao-c3.jpg",
+        "s3": "devices/philips-900-series/images/wiring-xiao-s3.jpg"
+      }
     }
   ]
 }
