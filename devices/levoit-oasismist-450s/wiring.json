@@ -181,5 +181,9 @@
     "rxd0": "RXD0",
     "io0": "IO0",
     "touch": "SHIELD"
+  },
+  "board": {
+    "version": "CB-LV450S V1.5 (L20211216Y)",
+    "read_on": "04-board-panel-side.jpg"
   }
 }

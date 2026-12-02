@@ -436,6 +436,19 @@ def magnifier(cv: Canvas, folder: Path, board: Board, m: dict, colours: dict) ->
         cv.tag((px + dx, py + dy), p.get("tag_text", board.points[name]["label"]), colour, anchor, 15)
 
 
+def board_line(cv: Canvas, spec: dict, y: float) -> None:
+    """`board` in wiring.json: the board revision the drawing was made on, and
+    the photo it was read on, so a newer board can be told apart later."""
+    b = spec.get("board")
+    if b is None:
+        return
+    if b.get("version"):
+        text = f"Board: {b['version']}, read on {b['read_on']}. Another board revision may put the pads elsewhere."
+    else:
+        text = "Board version: not read yet (not on the photos). Another board revision may put the pads elsewhere."
+    cv.text((40, y), text, 14, True, fill=MUTED)
+
+
 def add_esp(folder: Path, spec: dict, chip: str) -> None:
     pins_of = spec["xiao"][chip]
     rx, tx = pins_of["rx"], pins_of["tx"]
@@ -449,6 +462,7 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     power = spec["power"]
     supply = " or ".join(f"{p['volts']} from {p['name']}" for p in power)
     cv.text((40, 66), f"The original module stays on the board with EN tied to GND. One supply only: {supply}.", 16, fill=MUTED)
+    board_line(cv, spec, 94)
     margin = sides and spec["layout"].get("power_exit") != "down"
     board = Board(cv, folder, spec, 40 + 25 * n_feeds + 20 if margin else 40, board_top(spec), width)
     pins, (bx0, by0, bx1, by1) = place_xiao(cv, chip, spec.get("layout", {}).get("xiao_x", 1290), board_top(spec) + 40, 380)
@@ -558,29 +572,38 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     cv.save(folder / "images" / f"wiring-xiao-{chip}.jpg")
 
 
-def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dict) -> dict:
+def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dict, supply=None) -> dict:
     """flash layout route "sides": the four adapter wires leave their pads to
     the right; the adapter's pins are drawn in the order that keeps them apart
     (adapters differ anyway). IO0 and EN go to the touch point on lanes of
-    their own. Returns the adapter pin rows."""
+    their own. Returns the adapter pin rows.
+
+    supply: the box of a separate 5 V supply above the adapter; the feed with
+    pin "+5V" goes to it, and its GND comes down into the adapter's GND wire."""
     f = spec["flash"]
     ax0, ay0, _ax1, _ay1 = adapter
     px1 = board.box[2]
     boxes = point_boxes(cv, board, {p for p, *_x in feeds} | {f["io0"], "EN", f["touch"]}, texts)
     cols = [px1 + 30 + 28 * k for k in range(len(feeds))]
-    slots = [ay0 + 40 + 40 * k for k in range(len(feeds))]
+    to_adapter = [i for i, feed in enumerate(feeds) if feed[1] != "+5V"]
+    slots = [ay0 + 40 + 40 * k for k in range(len(to_adapter))]
+    fixed = {"+5V": supply[1] + 35} if supply else {}
 
     def make(order, col):
-        rows = {feeds[i][1]: slots[order[i]] for i in range(len(feeds))}
+        rows = {feeds[i][1]: slots[order[k]] for k, i in enumerate(to_adapter)} | fixed
         out = []
         for i, (point, pin, _colour) in enumerate(feeds):
             s = [board.at(point), *board.via(point)]
             x = cols[col[i]]
             out.append((f"{point} wire", pin, {point}, [*s, (x, s[-1][1]), (x, rows[pin]), (ax0 - 6, rows[pin])]))
+        if supply:
+            # the supply's GND, up beside the boxes into the adapter's GND wire
+            sy = supply[1] + 75
+            out.append(("supply GND", "GND", set(), [(ax0 - 6, sy), (ax0 - 22, sy), (ax0 - 22, rows["GND"])]))
         return out, rows
 
     n = range(len(feeds))
-    wires, rows = min((make(o, c) for o in permutations(n) for c in permutations(n)), key=lambda m: _score(problems(m[0], boxes), m[0]))
+    wires, rows = min((make(o, c) for o in permutations(range(len(to_adapter))) for c in permutations(n)), key=lambda m: _score(problems(m[0], boxes), m[0]))
     io, en, touch = board.at(f["io0"]), board.at("EN"), board.at(f["touch"])
     side = -12 if touch[0] > max(io[0], en[0]) else 12
 
@@ -594,7 +617,7 @@ def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dic
     touches = min(cands, key=lambda w: _score(problems(wires + w, boxes), w))
     for warning in sorted(set(problems(wires + touches, boxes))):
         print(f"  {spec['title']} flash: {warning}")
-    for (_name, _net, _ends, line), (_p, _pin, colour) in zip(wires, feeds):
+    for (_name, _net, _ends, line), colour in zip(wires, [c for _p, _pin, c in feeds] + ["black"]):
         cv.wire(line, colour)
     cv.wire(touches[0][3], "purple", dashed=True, width=5)
     cv.wire(touches[1][3], "green", dashed=True, width=5)
@@ -610,7 +633,17 @@ def flash(folder: Path, spec: dict) -> None:
     width, height = layout(folder, spec, 130 if below else 0)
     cv = Canvas(height)
     cv.text((40, 24), f"{spec['title']}: back up or flash the original ESP32", 28, True)
-    cv.text((40, 66), "A 3.3 V USB-UART adapter on the module's UART0, unit unplugged from mains. Hold IO0 to GND, tap EN to GND: download mode.", 16, fill=MUTED)
+    # flash.supply {point, name}: the board runs from its own 5 V pad and a
+    # separate supply; the adapter's 3V3 stays unconnected
+    supply = f.get("supply")
+    if supply and not sides:
+        raise SystemExit("flash.supply needs layout route sides")
+    if supply:
+        cv.text((40, 66), "A 3.3 V USB-UART adapter on the module's UART0 and a 5 V supply on the board's own 5 V pad (the adapter's 3V3", 16, fill=MUTED)
+        cv.text((40, 90), "stays unconnected), unit unplugged from mains. Hold IO0 to GND, tap EN to GND: download mode.", 16, fill=MUTED)
+    else:
+        cv.text((40, 66), "A 3.3 V USB-UART adapter on the module's UART0, unit unplugged from mains. Hold IO0 to GND, tap EN to GND: download mode.", 16, fill=MUTED)
+    board_line(cv, spec, 118 if supply else 94)
     board = Board(cv, folder, spec, 40, 260, width)
     px0, py0, px1, py1 = board.box
     ax0 = spec.get("layout", {}).get("adapter_x", 1330)
@@ -620,8 +653,16 @@ def flash(folder: Path, spec: dict) -> None:
     cv.text((ax1 + 23, ay0 + 115), "USB", 12, True, anchor="mm")
     cv.text(((ax0 + ax1) / 2 + 20, ay1 - 30), "USB-UART adapter, 3.3 V", 14, True, fill=(236, 239, 241), anchor="mm")
     # the flash header can have its own GND; else the board's GND point
-    gnd, v33 = f.get("gnd", spec["gnd"]["point"]), f["power"]
-    wires = [(gnd, "GND", "black"), (v33, "3V3", "red"), (f["txd0"], "RX", "blue"), (f["rxd0"], "TX", "yellow")]
+    gnd, v33 = f.get("gnd", spec["gnd"]["point"]), supply["point"] if supply else f["power"]
+    wires = [(gnd, "GND", "black"), (v33, "+5V" if supply else "3V3", "red"), (f["txd0"], "RX", "blue"), (f["rxd0"], "TX", "yellow")]
+    box5 = None
+    if supply:
+        box5 = (ax0, ay0 - 160, ax1 - 70, ay0 - 50)
+        cv.g.rounded_rectangle(cv.s(*box5), radius=14 * K, fill=(120, 30, 30), outline=(0, 0, 0), width=2 * K)
+        cv.text(((box5[0] + box5[2]) / 2 + 20, box5[3] - 22), "5 V / 1 A supply", 14, True, fill=(255, 235, 235), anchor="mm")
+        for name, y in (("+5V", box5[1] + 35), ("GND", box5[1] + 75)):
+            cv.g.rectangle(cv.s(ax0 - 6, y - 8, ax0 + 10, y + 8), fill=(214, 175, 90), outline=INK, width=K)
+            cv.text((ax0 + 18, y), name, 14, True, fill=(255, 235, 235), anchor="lm")
     touch_label = spec["points"][f["touch"]]["label"]
     short = spec["points"][f["touch"]].get("short", touch_label)
     # layout.short_touch_tags: "IO0: hold" / "EN: tap" where the header is crowded
@@ -629,7 +670,10 @@ def flash(folder: Path, spec: dict) -> None:
     io_tag = "IO0: hold" if terse else f"IO0: hold to the {short}"
     en_tag = "EN: tap" if terse else f"EN: tap to the {short}"
     if sides:
-        rows = flash_sides(cv, board, spec, wires, (ax0, ay0, ax1, ay1), {f["io0"]: io_tag, "EN": en_tag})
+        rows = flash_sides(cv, board, spec, wires, (ax0, ay0, ax1, ay1), {f["io0"]: io_tag, "EN": en_tag}, box5)
+        if supply:
+            rows.pop("+5V")
+            rows["3V3"] = ay0 + 40 + 40 * len(rows)
     elif below:
         # all four along under the photo: the leftmost pad on the deepest lane
         # and the outermost column, to the lowest adapter pin
@@ -654,7 +698,7 @@ def flash(folder: Path, spec: dict) -> None:
         cv.wire([rx0, (ax0 - 140, rx0[1]), (ax0 - 140, rows["TX"]), (ax0 - 6, rows["TX"])], "yellow")
     for name, y in rows.items():
         cv.g.rectangle(cv.s(ax0 - 6, y - 8, ax0 + 10, y + 8), fill=(214, 175, 90), outline=INK, width=K)
-        cv.text((ax0 + 18, y), name, 14, True, fill=(236, 239, 241), anchor="lm")
+        cv.text((ax0 + 18, y), name + ("  (not connected)" if supply and name == "3V3" else ""), 14, True, fill=(236, 239, 241), anchor="lm")
     io, en, touch = board.at(f["io0"]), board.at("EN"), board.at(f["touch"])
     if not sides:
         # IO0 and EN are done by hand against a GND point: dotted, not wires
@@ -681,9 +725,9 @@ def flash(folder: Path, spec: dict) -> None:
     pts = spec["points"]
     v33_name = pts[v33].get("name", pts[v33]["label"])
     gnd_name = pts[gnd].get("name", pts[gnd]["label"])
-    y = cv.legend(40, py1 + (160 if below else 30), [
-        ("red", f"3.3 V: {v33_name} → adapter 3V3"),
-        ("black", f"GND: {gnd_name} → adapter GND"),
+    y = cv.legend(40, max(py1, box5[3] if box5 else 0) + (160 if below else 30), [
+        ("red", f"5 V: 5 V / 1 A supply + → {v33_name}; the adapter's 3V3 stays unconnected" if supply else f"3.3 V: {v33_name} → adapter 3V3"),
+        ("black", f"GND: {gnd_name} → adapter GND{', and the supply −' if supply else ''}"),
         ("blue", f"{pts[f['txd0']]['label']} pad → adapter RX"),
         ("yellow", f"adapter TX → {pts[f['rxd0']]['label']} pad"),
         ("purple", f"by hand: hold IO0 against the {touch_label} ..."),
