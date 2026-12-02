@@ -114,6 +114,10 @@ esphome run levoit-core300s.yaml
 Check the [component README](../../components/levoit/README.md) for the UART
 pin mapping per board.
 
+The wiring at a glance, on the board photo:
+
+![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on header GND, 3V3 on header +3V3, its RX on TXD0 and its TX on RXD0; IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
+
 ## 4. Add your own ESP32 (recommended)
 
 Replacing the original ESP32 allows switching back to original firmware
@@ -138,7 +142,9 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 </tr>
 </table>
 
-**Wiring:** 4 wires — `+3.3V`, `GND`, `RX`, `TX`
+**Wiring:** 4 wires — power, `GND`, `RX`, `TX`. Power is 5 V and GND from the
+`U3` pads into the XIAO's 5V, or 3.3 V and GND from the pin header into its
+3V3; one supply only (see the diagrams below).
 
 > The RX/TX pads are **not** on the pin header — use the test pads near the original ESP32 on the board.
 > Pull the `EN` pin of the original ESP32 to GND to disable it.
@@ -148,6 +154,15 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 **Power:** I connected to 5V, cause i had issues on the 3.3v with my xioa seeed
 s3. It rebooted with brownout (power issues). I think my en to gnd connection
 might not have been stable but still decided to use 5V.
+
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 5 V from U3 +5 V to 5V or 3.3 V from header +3V3 to 3V3, GND by U3 to GND, TP10, RX pad (MCU TX) to D3 (RX), D2 (TX) to TP33, TX pad (MCU RX), and EN to header GND](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 5 V from U3 +5 V to 5V or 3.3 V from header +3V3 to 3V3, GND by U3 to GND, TP10, RX pad (MCU TX) to D4 (RX), D3 (TX) to TP33, TX pad (MCU RX), and EN to header GND](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.
