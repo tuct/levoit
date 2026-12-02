@@ -183,6 +183,10 @@ esphome run levoit-core200s.yaml
 Check the [component README](../../components/levoit/README.md) for UART pin
 mapping per board.
 
+The wiring at a glance, on the board photo:
+
+![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on ISP1 GND, a 5 V supply on ISP1 +5V (the adapter's 3V3 not connected), its RX on TXD and its TX on RXD; IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
+
 ## 4. Add your own ESP32 (recommended)
 
 Replacing the original ESP32 lets you keep the original firmware intact and switch back easily.
@@ -198,6 +202,11 @@ This route uses the `RX` / `TX` test pads (the ESP32-to-MCU link), not the
 | GND | GND |
 | RX | GPIO05 (pad D4) |
 | TX | GPIO04 (pad D3) |
+
+On the board these two are the pads marked `TXD` (by R31, the MCU's TX, to the
+ESP's RX) and `RXD` (by R32, the MCU's RX), as wired in the photo below and in
+the diagrams; the names are the MCU's, the table's are the ESP's. They are not
+the `TXD` / `RXD` of ISP1.
 
 ![PCB ESP32-S3 wiring](./images/pcb_wire_s3.jpg)
 
@@ -221,6 +230,15 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 <td align="center"><img src="../../docs/images/xiao/xiao-esp32c3-pins-rx5-tx4.jpg" width="300" alt="XIAO ESP32-C3 pins from below: D3 (GPIO5) RX, D2 (GPIO4) TX"></td>
 </tr>
 </table>
+
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 3.3 V from 3V3 pad to 3V3, GND pad to GND, TXD by R31 (MCU TX) to D3 (RX), D2 (TX) to RXD by R32 (MCU RX), and EN to GND pad](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 3.3 V from 3V3 pad to 3V3, GND pad to GND, TXD by R31 (MCU TX) to D4 (RX), D3 (TX) to RXD by R32 (MCU RX), and EN to GND pad](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.
