@@ -119,6 +119,10 @@ esptool read_flash 0 ALL levoit-core600s-backup.bin
 esphome run levoit-core600s.yaml
 ```
 
+The wiring at a glance, on the board photo:
+
+![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on header GND, 3V3 on header 3V3, its RX on TXD and its TX on RXD; IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
+
 ## 4. Add your own ESP32 (recommended)
 
 **Recommended modules:**
@@ -141,6 +145,15 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 </table>
 
 > TODO: add wiring photos and pin mapping
+
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 3.3 V from J1 3V3 to 3V3, J1 GND to GND, TP36 (MCU TX) to D3 (RX), D2 (TX) to TP31 (MCU RX), and EN to J1 GND](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 3.3 V from J1 3V3 to 3V3, J1 GND to GND, TP36 (MCU TX) to D4 (RX), D3 (TX) to TP31 (MCU RX), and EN to J1 GND](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.
