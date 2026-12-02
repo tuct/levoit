@@ -87,20 +87,23 @@ Pull up left and right and remove the top
 
 ### Debug Header Pinout
 
-| Pin | Signal |
+Six pads beside the module, in the order of their silkscreen, from the end
+nearest the module ([photo](./images/uart_connected.jpg)):
+
+| Pad | Signal |
 |-----|--------|
-| 1 | EN (reset) |
-| 2 | GND |
-| 3 | 3.3V |
-| 4 | TX |
-| 5 | RX |
-| 6 | IO0 |
+| `TXD0` | the module's UART0 TX |
+| `RXD0` | the module's UART0 RX |
+| `GND` | GND |
+| `3.3V` | 3.3 V |
+| `IO0` | boot mode: low at reset starts the ROM bootloader |
+| `EN` | reset, active low |
 
 ## 3. Flash the original ESP32
 
 Connect to the [debug header](#debug-header-pinout) with a USB-UART adapter (3.3V TTL), crossing TX/RX:
-- Adapter TX →  RX
-- Adapter RX →  TX
+- Adapter TX → `RXD0`
+- Adapter RX → `TXD0`
 
 Connect **IO0 to GND before powering on** to enter bootloader mode.
 
