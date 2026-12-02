@@ -1,0 +1,250 @@
+{
+  "title": "Core 600S",
+  "photo": "images/wiring-board.jpg",
+  "rotate": 270,
+  "crop": [
+    580,
+    220,
+    1150,
+    840
+  ],
+  "source": "Board points from the module side of a unit wired this way: J1 and the two test pads TP36 and TP31.",
+  "layout": {
+    "board_width": 900,
+    "xiao_x": 1290,
+    "route": "sides"
+  },
+  "points": {
+    "EN": {
+      "at": [
+        1111,
+        270
+      ],
+      "label": "J1 EN",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "GND": {
+      "at": [
+        1090,
+        282
+      ],
+      "label": "J1 GND",
+      "name": "J1 GND",
+      "via": [
+        [
+          1134,
+          282
+        ]
+      ],
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "V33": {
+      "at": [
+        1077,
+        306
+      ],
+      "label": "J1 3V3",
+      "name": "J1 3V3",
+      "via": [
+        [
+          1118,
+          306
+        ]
+      ],
+      "tag": [
+        0,
+        -20,
+        "mb"
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        1079,
+        472
+      ],
+      "label": "TP36 (MCU TX)",
+      "via": [
+        [
+          1048,
+          472
+        ]
+      ],
+      "tag": [
+        0,
+        20,
+        "mt"
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        1062,
+        517
+      ],
+      "label": "TP31 (MCU RX)",
+      "via": [
+        [
+          1030,
+          517
+        ]
+      ],
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "V33",
+      "name": "J1 3V3",
+      "volts": "3.3 V"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "J1 GND"
+  },
+  "en_gnd": "GND",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D2"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D3"
+    }
+  },
+  "flash": {
+    "power": "V33",
+    "gnd": "GND",
+    "txd0": "TXD",
+    "rxd0": "RXD",
+    "io0": "IO0",
+    "touch": "SHIELD",
+    "photo": "images/C600S_control_board_annotated.jpg",
+    "crop": [
+      880,
+      780,
+      1960,
+      1430
+    ],
+    "layout": {
+      "board_width": 1100,
+      "adapter_x": 1400,
+      "route": "sides"
+    },
+    "points": {
+      "EN": {
+        "at": [
+          1840,
+          967
+        ],
+        "label": "EN",
+        "tag": [
+          16,
+          22,
+          "lm"
+        ]
+      },
+      "GND": {
+        "at": [
+          1800,
+          967
+        ],
+        "label": "GND",
+        "name": "header GND",
+        "tag": null,
+        "via": [
+          [
+            1800,
+            945
+          ]
+        ]
+      },
+      "V33": {
+        "at": [
+          1760,
+          967
+        ],
+        "label": "3V3",
+        "name": "header 3V3",
+        "tag": null,
+        "via": [
+          [
+            1760,
+            920
+          ]
+        ]
+      },
+      "TXD": {
+        "at": [
+          1720,
+          967
+        ],
+        "label": "TXD",
+        "tag": null,
+        "via": [
+          [
+            1720,
+            895
+          ]
+        ]
+      },
+      "RXD": {
+        "at": [
+          1680,
+          967
+        ],
+        "label": "RXD",
+        "tag": null,
+        "via": [
+          [
+            1680,
+            870
+          ]
+        ]
+      },
+      "IO0": {
+        "at": [
+          1640,
+          967
+        ],
+        "label": "IO0",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ]
+      },
+      "SHIELD": {
+        "at": [
+          1300,
+          1110
+        ],
+        "label": "module shield (GND)",
+        "short": "shield",
+        "tag_text": "shield = GND",
+        "tag": [
+          -18,
+          0,
+          "rm"
+        ]
+      }
+    },
+    "rotate": 0
+  },
+  "board": {
+    "version": "CORE600S-C_V2.5P2.5 (2021-09-29)",
+    "read_on": "another unit's photo (PXL_20260324_190822114.jpg)"
+  }
+}
