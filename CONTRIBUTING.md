@@ -196,6 +196,11 @@ credentials, and check that photos and captures do not carry them either —
 phone photos routinely include GPS EXIF, and device labels can show MAC
 addresses.
 
+CI fails on an image with GPS data. `python tools/photo_gps.py check` runs the
+same check, and `python tools/photo_gps.py strip <file>` takes the EXIF out of
+a JPEG without recompressing it. Strip before the first commit: a later one
+leaves the place in the git history.
+
 ## AI assistants
 
 [AGENTS.md](./AGENTS.md) is the short version of this page for coding

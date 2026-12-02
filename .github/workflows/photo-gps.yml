@@ -1,0 +1,22 @@
+name: Photo GPS data
+
+# Phone photos carry the place they were taken at. tools/photo_gps.py reads the
+# metadata of every image in the repository and fails when one has GPS data.
+# No path filter: an image can come in anywhere.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  photo-gps:
+    name: no GPS data in images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the images
+        run: python3 tools/photo_gps.py check
