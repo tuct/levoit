@@ -25,17 +25,17 @@ top:
 
 | Point | Module pin | Signal |
 |---|---|---|
-| Pad 1 | 2 | 3V3, expected |
-| Pad 2 | 1 | GND, expected |
-| Pad 3 | 3 | EN, expected |
+| Pad 1 | 2 | 3V3 |
+| Pad 2 | 1 | GND |
+| Pad 3 | 3 | EN |
 | Pads 4–6 | not traced | TXD0, RXD0 and IO9, expected |
 | Q2's single pin | 27 | MCU TX → ESP RX (IO18) |
 | The via left of Q1 | 28 | ESP TX (IO19) → MCU RX |
 | `VDD` / `VSS` on the control board | — | not measured |
 | `JP1` | — | not traced |
 
-*Expected* is the pin numbering of the Superior 6000S's ESP32-C3-SOLO-1 (pin 1
-GND, 2 3V3, 3 EN), not a measurement.
+Pads 1–3 are confirmed by tuct on the unit. *Expected* for pads 4–6 is taken
+from the Superior 6000S's ESP32-C3-SOLO-1, not measured.
 
 ![The module carrier with the traces drawn in: red from pad 1 to the module's left-edge pin 2 and from pad 2 to pin 1, green from pad 3 to pin 3](images/09-module-pads-traced.jpg)
 
