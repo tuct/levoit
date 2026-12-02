@@ -364,7 +364,7 @@ dependencies:
   levoit:
     git: https://github.com/tuct/levoit.git
     path: components/levoit
-    version: "1.8.0"   # a tag of this repo
+    version: "1.9.0"   # a tag of this repo
 ```
 
 [tests/idf](../../tests/idf) is the smallest such project; CI builds it on
@@ -602,6 +602,60 @@ Auto mode options per model:
 | On/Off Button Held | binary_sensor | `power_button_held` | `on` from a few seconds into a hold of the On/Off button until it is released (CMD `01 02 D1`), for a long-press action such as a reset. Seen on a Core 300S **Core models** |
 
 ## Change Log
+
+#### ESP Version: 1.9.0 - 2026.12.02
+
+Three humidifiers join as models: the Classic 300S and the OasisMist 450S, both
+run on an added XIAO ESP32-C3, and the LV600S on the shared core. The Superior
+6000S gets fixes for its speeds, modes and MCU 1.0.9. Filter life is counted in
+speed-weighted seconds; an existing counter is converted once at the first boot.
+
+**Levoit component**
+
+* **New** · **LV600S on the shared core**: Add `model: LV600S` with a fan
+  entity, MCU-confirmed controls and timer feedback based on the [LV600S UART
+  captures](../../devices/levoit-lv600s/uart/)
+  ([#181](https://github.com/tuct/levoit/pull/181))
+* **Enhancement** · **Filter life**: `LevoitDevice` accrues wear as seconds at
+  full CADR (`get_filter_seconds`), saved under `levoit_filter_seconds` once per
+  completed hour and in `shutdown()`, seeded once from `levoit_used_cadr`;
+  `get_used_cadr` and the reset keep their meaning
+  ([#175](https://github.com/tuct/levoit/pull/175))
+* **Enhancement** · **Protocol core**: per-model capabilities (`speed_count`, `has_auto`,
+  `has_air_quality`, `display_name`) and `set_filter_percent` are public on
+  `LevoitDevice`; the existing CADR, speed and Auto tables route through them.
+  No behaviour change ([#173](https://github.com/tuct/levoit/pull/173))
+
+**Levoit humidifiers**
+
+* **New** · **Classic 300S**: `model: CLASSIC300S` with its own decoder and
+  builder for the `01 85 40` status; `nightlight`, `auto_off` and
+  `target_reached` also work on it, from [the
+  captures](../../devices/levoit-classic-300s/uart/)
+  ([#225](https://github.com/tuct/levoit/pull/225))
+* **New** · **OasisMist 450S**: `model: OASISMIST450S` with its own decoder and
+  builder for the `01 11 41` status, a `nightlight` RGB type on the light
+  platform (the Sprout light stays the default) and an `auto_off` switch, from
+  [the captures](../../devices/levoit-oasismist-450s/uart/)
+  ([#197](https://github.com/tuct/levoit/pull/197))
+* **Fix** · **Superior 6000S**: Send commands in order
+  ([mode_speed.txt](../../devices/levoit-superior-6000s/uart/mode_speed.txt),
+  §06), report MCU 1.0.9 power
+  ([power.txt](../../devices/levoit-superior-6000s/uart/power.txt)), fix Dry
+  state/level/time
+  ([drying.txt](../../devices/levoit-superior-6000s/uart/drying.txt))
+  ([#176](https://github.com/tuct/levoit/pull/176)); Stop repeated status pushes
+  on MCU 1.0.9 by acknowledging with protocol 02; [before/after
+  capture](../../devices/levoit-superior-6000s/uart/status_acks.txt)
+  ([#183](https://github.com/tuct/levoit/pull/183)); the fan offers the Humidity
+  preset, Auto Profile (50%/55%) and Humidity Mode (Smart/Fan) get their two
+  options, and the timer number is in hours (0–12 h) as the code always read it;
+  found in [#78](https://github.com/tuct/levoit/discussions/78)
+  ([#184](https://github.com/tuct/levoit/pull/184))
+* **Fix** · **Fan entity**: the speed count and the no-Auto rule come from the
+  core's per-model facts (`speed_count()`, `has_auto()`) instead of a second
+  table in the entity, which had 4 speeds for the Superior 6000S where the core
+  and the README have 9 ([#174](https://github.com/tuct/levoit/pull/174))
 
 #### ESP Version: 1.8.0 - 2026.11.27
 

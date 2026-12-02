@@ -12,6 +12,226 @@ Changes merged since the last release are collected in
 the next release. `python tools/changelog.py preview` shows them as they will
 appear.
 
+### 2026.12.02 (component 1.9.0)
+
+* **Component [1.9.0](./components/levoit/README.md#change-log)**: three
+  humidifiers join as models, the Classic 300S, the OasisMist 450S and the
+  LV600S, the Superior 6000S gets fixes for its speeds, modes and MCU 1.0.9,
+  and filter life is counted in speed-weighted seconds.
+
+**Project**
+
+* **New** · **Add your own ESP32 on the Sprout and LV600S**: the Sprout gets a
+  XIAO ESP32-S3 config and the LV600S XIAO ESP32-C3 and S3 configs, with wiring
+  from the Sprout pad photos and the LV600S HARDWARE.md; they compile, not yet
+  run on hardware ([#195](https://github.com/tuct/levoit/pull/195))
+* **New** · **Add device content**: `devices/onboarding.json` gives the Levoit
+  ESPHome integration's Add device page a photo, status, spec and short notes
+  per device, taken from the README gallery and checked in CI
+  ([#185](https://github.com/tuct/levoit/pull/185))
+* **New** · **Change log**: release entries are laid out by where a change lands
+  (project, the Levoit component or one of its model families, LV600S, Philips)
+  and what it is (new, enhancement, fix); a fragment carries both tags and one
+  sentence, so the release step summarises and groups on its own
+  ([#172](https://github.com/tuct/levoit/pull/172))
+* **Enhancement** · **Logo**: a teal chip with the letters LE replaces the house
+  in the README, the social preview and the integration's icons, as the house
+  was close to Home Assistant's own logo
+  ([#222](https://github.com/tuct/levoit/pull/222))
+* **Enhancement** · **Add device content**: model codes per device in
+  `devices/onboarding.json`, so the Levoit ESPHome integration shows each
+  device's photo on its sidebar page and dashboard cards
+  ([#188](https://github.com/tuct/levoit/pull/188)); per device the guide's
+  disassembly, flash, add-ESP and assembly sections, and for the OasisMist 450S
+  wiring diagrams on its board photo, drawn by `tools/wiring_diagrams.py`, for
+  Add device to link by the chosen ESP
+  ([#207](https://github.com/tuct/levoit/pull/207))
+* **Enhancement** · **Device guides**: every install-your-own-ESP section
+  recommends the Seeed XIAO ESP32-S3 and C3 with store links, and points to Add
+  device in the Levoit ESPHome integration for a ready-made config from the
+  model's template ([#180](https://github.com/tuct/levoit/pull/180)); every
+  Levoit and Philips guide follows one order (build with Home Assistant or by
+  hand, disassembly, flash the original or add your own ESP32, assembly), the
+  shared steps are in [docs/installing.md](./docs/installing.md), and protocol
+  notes move to each folder's `PROTOCOL.md`
+  ([#189](https://github.com/tuct/levoit/pull/189)); every add-your-own-ESP
+  section shows the Seeed XIAO ESP32-S3 and C3 from the top, and the pins that
+  model's configs use, seen from below with RX and TX marked; the README shows
+  both boards in Get started ([#204](https://github.com/tuct/levoit/pull/204));
+  the install guide shows the XIAO ESP32-C3 and S3 under Choosing a route and
+  all their pads from below under Wire it in, and the component READMEs, the
+  LV131S and the Mini show the board they link to
+  ([#205](https://github.com/tuct/levoit/pull/205)); the XIAO ESP32-S3 and C3
+  images sit in a table, a column per board with its name as the header and its
+  pin view under its top view ([#206](https://github.com/tuct/levoit/pull/206))
+* **Enhancement** · **Project README**: the README opens with the new Levoit
+  ESPHome logo and shows every device as a photo card, Levoit first, then custom
+  builds, Philips and other brands, with a short Home Assistant section
+  ([#182](https://github.com/tuct/levoit/pull/182)); the humidifier gallery
+  shows the LV600S product photo
+  ([#187](https://github.com/tuct/levoit/pull/187))
+* **Fix** · **Photos**: no GPS data in the device photos: the EXIF of 49 photos
+  (Vital 100S, Philips 600 series, Everest Air, Core 400S) is blanked, the
+  pictures are unchanged, and CI now refuses an image with GPS data
+  ([#223](https://github.com/tuct/levoit/pull/223)); the short videos a phone
+  had attached to 16 photos (Philips 600 series, Everest Air, Vital 100S) are
+  gone, 40 MB less in the checkout; the pictures are unchanged
+  ([#224](https://github.com/tuct/levoit/pull/224))
+* **Fix** · **Sprout build**: levoit-sprout.yaml builds again on ESPHome 2026.6
+  and 2026.11: minimum_chip_revision moves under framework: advanced, and
+  levoit_audio adds its IDF components and include path itself and, on 2026.11's
+  native ESP-IDF toolchain, has ESP-IDF build the sound image
+  ([#194](https://github.com/tuct/levoit/pull/194))
+* **Fix** · **Philips 900 series**: the file list no longer calls the UART
+  sniffer the only flashable config: it is for capturing the MCU link, and the
+  AC0950 and AC0951 board configs are the ones to flash
+  ([#191](https://github.com/tuct/levoit/pull/191)); the file list adds the
+  AC0950 XIAO ESP32-S3 config and the two builder files, and the CoAP route no
+  longer reads as a stopgap until ESPHome works
+  ([#192](https://github.com/tuct/levoit/pull/192))
+* **Fix** · **Levoit Mini**: the guide says the schematic's XIAO ESP32C3 symbol
+  stands for the XIAO ESP32-S3 the BOM and YAML use (same footprint), with a
+  table of the nets by D-pin and their S3 GPIOs
+  ([#190](https://github.com/tuct/levoit/pull/190))
+* **Fix** · **LV-PUR131 config**: the fallback hotspot reads the
+  `wifi_ap_password` secret like every other device (it read `ap_password`), and
+  the folder gets a `secrets-example.yaml`; rename the secret in an existing
+  `secrets.yaml` ([#189](https://github.com/tuct/levoit/pull/189))
+* **Fix** · **Project README**: the Everest Air Amazon link reaches the product
+  again (the old one only opened the amazon.com home page), and the Eleva 300X,
+  Superior 6000S, LV600S and Philips 900 cards get one
+  ([#186](https://github.com/tuct/levoit/pull/186))
+
+**Levoit component**
+
+* **New** · **Device hardware notes**: the READMEs name the MCU: SinOne
+  SC95F8616P (8051) on the Core 200S/300S/400S, Chipsbank CBM7?32FLQ16 on the
+  Vital 100S, and a Cortex-M0+ on the Eleva 300X, read from its MCU update
+  image; background for [#177](https://github.com/tuct/levoit/issues/177)
+  ([#179](https://github.com/tuct/levoit/pull/179))
+* **Enhancement** · **Filter life**: is counted in speed-weighted seconds on
+  every loop pass instead of whole cubic metres once a minute, and saved once
+  per hour of wear and at shutdown instead of every minute; an existing counter
+  is converted once at the first boot, so no filter jumps back to 100 %
+  ([#175](https://github.com/tuct/levoit/pull/175))
+* **Enhancement** · **Towards one protocol core for ESPHome and Matter**
+  ([#147](https://github.com/tuct/levoit/issues/147)): `LevoitDevice` exposes
+  per-model capabilities (`speed_count`, `has_auto`, `has_air_quality`,
+  `display_name`) and `set_filter_percent`, so a firmware that is not ESPHome
+  reads them instead of keeping its own table. No change for ESPHome
+  ([#173](https://github.com/tuct/levoit/pull/173))
+
+**Levoit Core models**
+
+* **Enhancement** · **Wiring diagrams**: add-ESP (XIAO C3 and S3) and flash
+  diagrams on the Core 300S board photos, and section 4 names the supply: 5 V
+  from U3, or 3.3 V from the header
+  ([#210](https://github.com/tuct/levoit/pull/210)); add-ESP (XIAO C3 and S3)
+  and flash diagrams on the Core 600S board photos
+  ([#211](https://github.com/tuct/levoit/pull/211)); add-ESP (XIAO C3 and S3)
+  and flash diagrams on the Core 200S board photo; the flash one runs the board
+  from a 5 V supply on ISP1, and section 4 names the TXD/RXD pads by R31/R32
+  ([#215](https://github.com/tuct/levoit/pull/215)); add-ESP (XIAO C3 and S3)
+  and flash diagrams on kocy33's Core 400S V1.2 board photos, with close-ups of
+  TP33/TP29 and J4 ([#216](https://github.com/tuct/levoit/pull/216))
+
+**Levoit Vital models**
+
+* **Enhancement** · **Wiring diagrams**: add-ESP (XIAO C3 and S3) and flash
+  diagrams on the Eleva 300X board photo
+  ([#212](https://github.com/tuct/levoit/pull/212)); add-ESP (XIAO C3 and S3)
+  and flash diagrams on the Vital 100S pinout photo, and a note that the photo's
+  GPIO 16/17 pad labels are module pins 27/28 (IO18/IO19)
+  ([#213](https://github.com/tuct/levoit/pull/213)); add-ESP (XIAO C3 and S3)
+  and flash diagrams on the Everest Air board photo, with close-ups of the power
+  and UART pads; TP33 is the MCU's TX, as the working XIAO C3 is wired
+  ([#214](https://github.com/tuct/levoit/pull/214)); add-ESP (XIAO C3 and S3)
+  and flash diagrams on a Vital 200S module-side photo, the board version, and
+  the 5 V pin of the MCU's programming header named
+  ([#217](https://github.com/tuct/levoit/pull/217))
+* **Fix** · **Everest Air on a Seeed XIAO ESP32-S3**: wiring notes name pad D4
+  (RX) from TP33 and D5 (TX) to TP82, as the C3 config running on a working unit
+  is wired; the GPIOs are unchanged
+  ([#209](https://github.com/tuct/levoit/pull/209))
+* **Fix** · **Everest Air debug header**: pads listed in their silkscreen order,
+  TXD0, RXD0, GND, 3.3V, IO0, EN, instead of the Vital header's pin order, as
+  [`uart_connected.jpg`](./devices/levoit-everest-air/images/uart_connected.jpg)
+  shows ([#208](https://github.com/tuct/levoit/pull/208))
+
+**Levoit humidifiers**
+
+* **New** · **Classic 300S**: add `model: CLASSIC300S` (EU, MCU 1.0.25): fan
+  with mist 1–9 and Manual/Sleep/Auto, target humidity, night light, display,
+  auto-off and an ESP-side timer, built from [the UART
+  captures](./devices/levoit-classic-300s/uart/)
+  ([#225](https://github.com/tuct/levoit/pull/225)); the guide and the XIAO C3 /
+  S3 wiring diagrams show a divider (10 kΩ, 22 kΩ + 4.7 kΩ) in front of the
+  XIAO's RX: the MCU TX line idles at 3.97 V, above the ESP32's 3.6 V
+  ([#226](https://github.com/tuct/levoit/pull/226))
+* **New** · **OasisMist 450S**: first UART captures of the EU LUH-O451S-WEU (MCU
+  1.0.21, 9600 baud): app commands, boot, panel buttons and tank, with the
+  status and command decode in [the capture
+  notes](./devices/levoit-oasismist-450s/uart/)
+  ([#196](https://github.com/tuct/levoit/pull/196)); add `model: OASISMIST450S`
+  (EU LUH-O451S-WEU, MCU 1.0.21): fan with mist 1–9 and Manual/Auto, RGB night
+  light, target humidity, warm mist, display, auto-off and an ESP-side timer,
+  built from [the UART captures](./devices/levoit-oasismist-450s/uart/)
+  ([#197](https://github.com/tuct/levoit/pull/197))
+* **New** · **Superior 6000S**: MCU 1.0.5 captures from Jyers' protocol sheet
+  ([#10](https://github.com/tuct/levoit/issues/10)): stock-app commands, panel
+  timer and 38 status reports in
+  [`protocol_sheet_1.0.5.txt`](./devices/levoit-superior-6000s/uart/protocol_sheet_1.0.5.txt),
+  replayed in the host tests ([#193](https://github.com/tuct/levoit/pull/193))
+* **Enhancement** · **Classic 300S**: works on hardware: an EU unit (MCU 1.0.25)
+  runs the component on an added Seeed XIAO ESP32-C3; guide, gallery card and
+  Add device status say so, the S3 config and the original ESP stay untested
+  ([#227](https://github.com/tuct/levoit/pull/227))
+* **Enhancement** · **Wiring diagrams**: add-ESP (XIAO C3 and S3) and flash
+  diagrams on the LV600S board photo; the flash one runs the board from a 5 V
+  supply on CN1 ([#218](https://github.com/tuct/levoit/pull/218))
+* **Enhancement** · **OasisMist 450S**: Device Builder files and Add device
+  templates for the original ESP32-SOLO-1C, a XIAO ESP32-C3 and a XIAO ESP32-S3,
+  with the cleaning reminder folded into `common.yaml` and its interval a
+  *Cleaning Interval* number ([#200](https://github.com/tuct/levoit/pull/200));
+  tested on hardware: an EU LUH-O451S-WEU (MCU 1.0.21) runs the component on an
+  added Seeed XIAO ESP32-C3; guide, gallery card and Add device status say so,
+  the S3 config and the original ESP stay untested
+  ([#201](https://github.com/tuct/levoit/pull/201)); the guide says the control
+  board is clipped into the front cover, left and right (unclip it to take it
+  out, press it in until both clips hold), and to tape the added wires to the
+  back of the board, clear of the screw posts
+  ([#203](https://github.com/tuct/levoit/pull/203))
+* **Fix** · **Superior 6000S**: the fan entity offers speeds 1 to 9, as the
+  README always said; it had 4, and clamped the speeds 5 to 9 the MCU reports to
+  4 ([#174](https://github.com/tuct/levoit/pull/174)); Send commands in order
+  ([mode_speed.txt](devices/levoit-superior-6000s/uart/mode_speed.txt), §06),
+  report MCU 1.0.9 power
+  ([power.txt](devices/levoit-superior-6000s/uart/power.txt)), fix Dry
+  state/level/time ([drying.txt](devices/levoit-superior-6000s/uart/drying.txt))
+  ([#176](https://github.com/tuct/levoit/pull/176)); Stop repeated status pushes
+  on MCU 1.0.9 by acknowledging with protocol 02; [before/after
+  capture](devices/levoit-superior-6000s/uart/status_acks.txt)
+  ([#183](https://github.com/tuct/levoit/pull/183)); the fan offers the Humidity
+  preset, Auto Profile (50%/55%) and Humidity Mode (Smart/Fan) get their two
+  options, and the timer number is in hours (0–12 h) as the code always read it;
+  found in [#78](https://github.com/tuct/levoit/discussions/78)
+  ([#184](https://github.com/tuct/levoit/pull/184))
+
+**LV600S component**
+
+* **New** · **LV600S on the shared core**: Add `model: LV600S` with a fan
+  entity, MCU-confirmed controls and timer feedback based on the [LV600S UART
+  captures](./devices/levoit-lv600s/uart/)
+  ([#181](https://github.com/tuct/levoit/pull/181))
+
+**Philips component**
+
+* **Enhancement** · **Wiring diagrams**: add-ESP (XIAO C3 and S3) diagrams on
+  the annotated AC0650 board photo
+  ([#219](https://github.com/tuct/levoit/pull/219)); add-ESP (XIAO C3 and S3)
+  diagrams on the annotated MXCHIP photo, pad C straight to GND
+  ([#220](https://github.com/tuct/levoit/pull/220))
+
 ### 2026.11.27 (component 1.8.0)
 
 * **Component [1.8.0](./components/levoit/README.md#change-log)**: the
