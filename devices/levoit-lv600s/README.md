@@ -146,6 +146,10 @@ OTA credential when installing a replacement.
 Recover over UART0 if the network paths are unavailable.
 [Serial recovery requirements](HARDWARE.md)
 
+The wiring at a glance, on the board photo:
+
+![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on CN1 GND, a 5 V supply on CN1 +5V (the adapter's 3V3 not connected), its RX on module pin 35 (TXD0) and its TX on module pin 34 (RXD0); IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
+
 ## 4. Add your own ESP32 (recommended)
 
 Configs: [`levoit-lv600s-shared-c3_dev.yaml`](levoit-lv600s-shared-c3_dev.yaml)
@@ -188,6 +192,15 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 - Park the original by pulling its `EN` to GND.
 
 The generic steps are in the [install guide](../../docs/installing.md#4-add-your-own-esp32).
+
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 5 V from CN1 +5V to 5V, CN1 GND to GND, module pin 27, GPIO16 (MCU TX) to D3 (RX), D4 (TX) to module pin 28, GPIO17 (MCU RX), and EN to module shield (GND)](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 5 V from CN1 +5V to 5V, CN1 GND to GND, module pin 27, GPIO16 (MCU TX) to D4 (RX), D5 (TX) to module pin 28, GPIO17 (MCU RX), and EN to module shield (GND)](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
 
 ## 5. Assembly
 
