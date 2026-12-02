@@ -614,8 +614,9 @@ def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dic
     (adapters differ anyway). IO0 and EN go to the touch point on lanes of
     their own. Returns the adapter pin rows.
 
-    supply: the box of a separate 5 V supply above the adapter; the feed with
-    pin "+5V" goes to it, and its GND comes down into the adapter's GND wire."""
+    supply: the box of a separate 5 V supply, above the adapter or below it
+    (its top under the adapter); the feed with pin "+5V" goes to it, and its GND
+    joins the adapter's GND wire beside the boxes."""
     f = spec["flash"]
     ax0, ay0, _ax1, _ay1 = adapter
     px1 = board.box[2]
@@ -623,7 +624,8 @@ def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dic
     cols = [px1 + 30 + 28 * k for k in range(len(feeds))]
     to_adapter = [i for i, feed in enumerate(feeds) if feed[1] != "+5V"]
     slots = [ay0 + 40 + 40 * k for k in range(len(to_adapter))]
-    fixed = {"+5V": supply[1] + 35} if supply else {}
+    below = supply is not None and supply[1] > ay0
+    fixed = {"+5V": supply[1] + (75 if below else 35)} if supply else {}
 
     def make(order, col):
         rows = {feeds[i][1]: slots[order[k]] for k, i in enumerate(to_adapter)} | fixed
@@ -634,7 +636,7 @@ def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dic
             out.append((f"{point} wire", pin, {point}, [*s, (x, s[-1][1]), (x, rows[pin]), (ax0 - 6, rows[pin])]))
         if supply:
             # the supply's GND, up beside the boxes into the adapter's GND wire
-            sy = supply[1] + 75
+            sy = supply[1] + (35 if below else 75)
             out.append(("supply GND", "GND", set(), [(ax0 - 6, sy), (ax0 - 22, sy), (ax0 - 22, rows["GND"])]))
         return out, rows
 
@@ -693,10 +695,11 @@ def flash(folder: Path, spec: dict) -> None:
     wires = [(gnd, "GND", "black"), (v33, "+5V" if supply else "3V3", "red"), (f["txd0"], "RX", "blue"), (f["rxd0"], "TX", "yellow")]
     box5 = None
     if supply:
-        box5 = (ax0, ay0 - 160, ax1 - 70, ay0 - 50)
+        below5 = supply.get("place") == "below"
+        box5 = (ax0, ay1 + 50, ax1 - 70, ay1 + 160) if below5 else (ax0, ay0 - 160, ax1 - 70, ay0 - 50)
         cv.g.rounded_rectangle(cv.s(*box5), radius=14 * K, fill=(120, 30, 30), outline=(0, 0, 0), width=2 * K)
         cv.text(((box5[0] + box5[2]) / 2 + 20, box5[3] - 22), "5 V / 1 A supply", 14, True, fill=(255, 235, 235), anchor="mm")
-        for name, y in (("+5V", box5[1] + 35), ("GND", box5[1] + 75)):
+        for name, y in ((("GND", box5[1] + 35), ("+5V", box5[1] + 75)) if below5 else (("+5V", box5[1] + 35), ("GND", box5[1] + 75))):
             cv.g.rectangle(cv.s(ax0 - 6, y - 8, ax0 + 10, y + 8), fill=(214, 175, 90), outline=INK, width=K)
             cv.text((ax0 + 18, y), name, 14, True, fill=(255, 235, 235), anchor="lm")
     touch_label = spec["points"][f["touch"]]["label"]
