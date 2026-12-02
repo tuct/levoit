@@ -1,0 +1,352 @@
+{
+  "title": "Core 400S",
+  "photo": "images/v12-kocy33-7-board.jpg",
+  "rotate": 180,
+  "crop": [
+    280,
+    60,
+    1010,
+    1420
+  ],
+  "source": "Board points from kocy33's CORE400S Ctrl V1.2 photos: TP33 (marked RX) and TP29 (marked TX), J4 5V as kocy33 powered the XIAO, J1 per the pinout in section 3.",
+  "layout": {
+    "board_width": 560,
+    "xiao_x": 1290,
+    "route": "sides"
+  },
+  "points": {
+    "J1_3V3": {
+      "at": [
+        562.5,
+        1270.8
+      ],
+      "label": "J1 pin 4 (3.3 V)",
+      "name": "J1 pin 4",
+      "tag_text": "J1-4 3.3 V",
+      "tag": [
+        0,
+        22,
+        "mt"
+      ]
+    },
+    "J1_GND": {
+      "at": [
+        537.5,
+        1260.8
+      ],
+      "label": "J1 pin 3 (GND)",
+      "name": "J1 pin 3",
+      "tag_text": "J1-3 GND",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "EN": {
+      "at": [
+        612.5,
+        1293.3
+      ],
+      "label": "J1 pin 6 (EN)",
+      "tag": [
+        0,
+        -18,
+        "mb"
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        386,
+        1111
+      ],
+      "label": "TP33 (MCU TX)",
+      "tag": null
+    },
+    "MCU_RX": {
+      "at": [
+        429,
+        1128
+      ],
+      "label": "TP29 (MCU RX)",
+      "tag": null,
+      "jog": [
+        [
+          0,
+          -20
+        ]
+      ]
+    },
+    "J4_5V": {
+      "at": [
+        851.7,
+        180
+      ],
+      "label": "J4 5V",
+      "name": "J4 5V",
+      "tag": null
+    },
+    "J4_GND": {
+      "at": [
+        830,
+        170
+      ],
+      "label": "J4 GND",
+      "name": "J4 GND",
+      "tag": null,
+      "jog": [
+        [
+          0,
+          -30
+        ]
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "J4_5V",
+      "name": "J4 5V",
+      "volts": "5 V"
+    }
+  ],
+  "gnd": {
+    "point": "J4_GND",
+    "name": "J4 GND"
+  },
+  "en_gnd": "J1_GND",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D2"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D3"
+    }
+  },
+  "flash": {
+    "layout": {
+      "board_width": 1000,
+      "adapter_x": 1330,
+      "route": "sides",
+      "short_touch_tags": true
+    },
+    "power": "V33",
+    "gnd": "GND",
+    "txd0": "TXD0",
+    "rxd0": "RXD0",
+    "io0": "IO0",
+    "touch": "SHIELD",
+    "points": {
+      "TXD0": {
+        "at": [
+          486.7,
+          1239.2
+        ],
+        "label": "J1 pin 1 (TX)",
+        "tag": [
+          0,
+          22,
+          "mt"
+        ],
+        "tag_text": "TX",
+        "jog": [
+          [
+            0,
+            -25
+          ]
+        ]
+      },
+      "RXD0": {
+        "at": [
+          511.7,
+          1250.0
+        ],
+        "label": "J1 pin 2 (RX)",
+        "tag": [
+          0,
+          22,
+          "mt"
+        ],
+        "tag_text": "RX",
+        "jog": [
+          [
+            0,
+            -50
+          ]
+        ]
+      },
+      "GND": {
+        "at": [
+          537.5,
+          1260.8
+        ],
+        "label": "J1 pin 3 (GND)",
+        "name": "J1 pin 3",
+        "tag_text": "GND",
+        "tag": [
+          0,
+          22,
+          "mt"
+        ],
+        "jog": [
+          [
+            0,
+            -75
+          ]
+        ]
+      },
+      "V33": {
+        "at": [
+          562.5,
+          1270.8
+        ],
+        "label": "J1 pin 4 (3.3 V)",
+        "name": "J1 pin 4",
+        "tag_text": "3.3V",
+        "tag": [
+          0,
+          22,
+          "mt"
+        ],
+        "jog": [
+          [
+            0,
+            -100
+          ]
+        ]
+      },
+      "IO0": {
+        "at": [
+          587.5,
+          1281.7
+        ],
+        "label": "J1 pin 5 (IO0)",
+        "tag": [
+          -6,
+          22,
+          "rt"
+        ]
+      },
+      "EN": {
+        "at": [
+          612.5,
+          1293.3
+        ],
+        "label": "J1 pin 6 (EN)",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ]
+      },
+      "SHIELD": {
+        "at": [
+          760,
+          1320
+        ],
+        "label": "module shield (GND)",
+        "short": "shield",
+        "tag_text": "shield = GND",
+        "tag": [
+          -18,
+          0,
+          "rm"
+        ]
+      }
+    },
+    "crop": [
+      440,
+      1150,
+      900,
+      1470
+    ],
+    "rotate": 180
+  },
+  "board": {
+    "version": "Core400S_Ctrl_V1.2",
+    "read_on": "v12-kocy33-7-board.jpg (kocy33's unit); the Core400S_C_V2.2P2.2SP3 board is not photographed"
+  },
+  "magnifiers": [
+    {
+      "photo": "images/v12-kocy33-4-rx-tx-pads.jpg",
+      "rotate": 180,
+      "crop": [
+        420,
+        380,
+        1000,
+        780
+      ],
+      "at": [
+        700,
+        660
+      ],
+      "width": 420,
+      "points": {
+        "MCU_TX": {
+          "at": [
+            742,
+            597
+          ],
+          "tag": [
+            -22,
+            0,
+            "rm"
+          ]
+        },
+        "MCU_RX": {
+          "at": [
+            652,
+            554
+          ],
+          "tag": [
+            22,
+            0,
+            "lm"
+          ]
+        }
+      }
+    },
+    {
+      "photo": "images/v12-kocy33-5-j4-5v.jpg",
+      "rotate": 180,
+      "crop": [
+        560,
+        560,
+        1120,
+        1000
+      ],
+      "at": [
+        740,
+        990
+      ],
+      "width": 360,
+      "points": {
+        "J4_5V": {
+          "at": [
+            785.2,
+            779.8
+          ],
+          "tag": [
+            -22,
+            0,
+            "rm"
+          ],
+          "tag_text": "J4 5V"
+        },
+        "J4_GND": {
+          "at": [
+            827.1,
+            804.5
+          ],
+          "tag": [
+            22,
+            0,
+            "lm"
+          ],
+          "tag_text": "J4 GND"
+        }
+      }
+    }
+  ]
+}
