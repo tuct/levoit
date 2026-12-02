@@ -269,6 +269,7 @@ class LevoitDevice {
       case ModelType::SUPERIOR6000S:
       case ModelType::LV600S:
       case ModelType::OASISMIST450S:
+      case ModelType::CLASSIC300S:
         return 9;
       default:
         return 4;
@@ -277,7 +278,8 @@ class LevoitDevice {
   bool has_auto() const { return this->model_ != ModelType::CORE200S; }
   bool has_air_quality() const {
     return this->model_ != ModelType::CORE200S && this->model_ != ModelType::SUPERIOR6000S &&
-           this->model_ != ModelType::LV600S && this->model_ != ModelType::OASISMIST450S;
+           this->model_ != ModelType::LV600S && this->model_ != ModelType::OASISMIST450S &&
+           this->model_ != ModelType::CLASSIC300S;
   }
   // get_model_name() returns the configured key ("CORE300S"); this is "Core 300S".
   const char *display_name() const {
@@ -294,6 +296,7 @@ class LevoitDevice {
       case ModelType::LV600S: return "LV600S";
       case ModelType::ELEVA300X: return "Eleva 300X";
       case ModelType::OASISMIST450S: return "OasisMist 450S";
+      case ModelType::CLASSIC300S: return "Classic 300S";
       default: return "Levoit";
     }
   }

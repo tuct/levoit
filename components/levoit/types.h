@@ -18,6 +18,7 @@ namespace levoit
             ELEVA300X = 9,      // Vital protocol; MCU status arrives as REPORT (0x02), not SEND (0x22)
             LV600S = 10,       // Fixed-layout humidifier status at 9600 baud
             OASISMIST450S = 11, // Humidifier, 28-byte status 01 11 41 at 9600 baud (devices/levoit-oasismist-450s/uart)
+            CLASSIC300S = 12,   // Humidifier, 16-byte status 01 85 40 at 9600 baud (devices/levoit-classic-300s/uart)
         };
 
         enum class SwitchType : uint8_t
@@ -38,7 +39,7 @@ namespace levoit
             ADAPTIVE_START = 13,      // Eleva 300X: adaptive start flag (CMD 02 21 55 key 02)
             DYNAMIC_MANUAL = 14,      // Eleva 300X: manual speed jumps to turbo on pollution (CMD 02 21 55 key 03)
             DYNAMIC_SLEEP = 15,       // Eleva 300X: dynamic sleep (CMD 02 21 55 key 04)
-            AUTO_OFF = 16             // OasisMist 450S: auto-off (CMD 01 E5 A5); the MCU does not report it
+            AUTO_OFF = 16             // OasisMist 450S, Classic 300S: auto-off (CMD 01 E5 A5); the MCU does not report it
         };
         // SwitchType aliases (flat namespace)
         static constexpr SwitchType DISPLAY = SwitchType::DISPLAY;
@@ -153,10 +154,10 @@ namespace levoit
             QUIET_ACTIVE = 6,     // Eleva 300X: quiet period currently lowering the fan (CMD 02 21 55 REPORT key 09: 7 = start, 8 = end)
             POWER_BUTTON_HELD = 7, // Core: On/Off button held (CMD 01 02 D1: 02 = hold registered, 03 = released)
             TANK_REMOVED = 8,     // LV600S: tank switch
-            MCU_FAULT = 9,        // LV600S: nonzero fault byte
+            MCU_FAULT = 9,        // LV600S: nonzero fault byte; Classic 300S: nonzero error code (E1, ...)
             HEATING_ENABLED = 10, // LV600S: derived from power, safety and warm mist level
             MCU_CONNECTION = 11, // LV600S: fresh validated MCU status
-            TARGET_REACHED = 12, // OasisMist 450S: auto-off stopped Auto at its target (status offset 22)
+            TARGET_REACHED = 12, // OasisMist 450S, Classic 300S: auto-off stopped misting at the target
         };
         static constexpr BinarySensorType FILTER_LOW = BinarySensorType::FILTER_LOW;
         static constexpr BinarySensorType COVER_OPEN = BinarySensorType::COVER_OPEN;
@@ -328,9 +329,12 @@ namespace levoit
             // OasisMist 450S (humidifier)
             setWarmLevel,             // CMD=01 12 41 PAY=<0..3> 00 00 00 00, level from NumberType::WARM_LEVEL
             setNightlightColor,       // CMD=01 C2 40 PAY=<on> 01 R G B, from send_nightlight_color
-            requestHumidifierStatus,  // CMD=01 10 41, no payload; MCU answers with the status in its ACK
+            requestHumidifierStatus,  // CMD=01 10 41 (Classic 300S: 01 84 40), no payload; MCU answers with the status in its ACK
             setAutoOffOn,             // CMD=01 E5 A5 PAY=01
             setAutoOffOff,            // CMD=01 E5 A5 PAY=00
+            // Classic 300S (humidifier): the ESP keeps the timer, the MCU only shows its icon
+            setTimerIndicatorOn,      // CMD=01 6A A2 PAY=01
+            setTimerIndicatorOff,     // CMD=01 6A A2 PAY=00
             COMMAND_TYPE_MAX
 
             // dedicated command for setSleepModeCustom
@@ -418,6 +422,8 @@ namespace levoit
                 "requestHumidifierStatus",
                 "setAutoOffOn",
                 "setAutoOffOff",
+                "setTimerIndicatorOn",
+                "setTimerIndicatorOff",
             };
             static_assert(
                 sizeof(names) / sizeof(names[0]) == COMMAND_TYPE_MAX,

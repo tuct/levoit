@@ -1,0 +1,31 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session13.tsv), MCU->ESP and ESP->MCU, 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+# Panel buttons. The ESP sends nothing and there are no event frames: each press only changes the pushed status.
+# Sections are named from what changed in the status.
+
+## start: Manual 5, misting
+   3.728  MCU->ESP  A5 02 5D 14 00 1C 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 18 01 05 00 00
+
+## night-light-button: night light 50, 100, off (byte 24 32, 64, 00)
+   4.447  MCU->ESP  A5 02 5E 14 00 E9 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 18 01 05 32 00
+   5.885  MCU->ESP  A5 02 5F 14 00 B6 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 18 01 05 64 00
+   7.015  MCU->ESP  A5 02 60 14 00 19 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 18 01 05 00 00
+
+## mode-presses: Sleep, Auto, Sleep, Auto (byte 22 02, 00, 02, 00; byte 23 stays 05)
+   9.393  MCU->ESP  A5 02 61 14 00 16 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 02 05 00 00
+  11.464  MCU->ESP  A5 02 62 14 00 17 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 00 05 00 00
+  14.664  MCU->ESP  A5 02 63 14 00 15 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 18 02 05 00 00
+  16.015  MCU->ESP  A5 02 64 14 00 15 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 00 05 00 00
+
+## mist-button: Manual 1, 5, 9, then Auto, then Manual 1, 5, 9 (byte 22 / 23)
+  18.393  MCU->ESP  A5 02 65 14 00 17 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 01 01 00 00
+  19.437  MCU->ESP  A5 02 66 14 00 12 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 01 05 00 00
+  20.275  MCU->ESP  A5 02 67 14 00 0D 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 01 09 00 00
+  21.420  MCU->ESP  A5 02 68 14 00 11 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 00 05 00 00
+  22.361  MCU->ESP  A5 02 69 14 00 14 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 18 01 01 00 00
+  23.302  MCU->ESP  A5 02 6A 14 00 0E 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 01 05 00 00
+  25.064  MCU->ESP  A5 02 6B 14 00 09 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 01 09 00 00
+
+## power-button: off (byte 13 and byte 18 to 00)
+  28.453  MCU->ESP  A5 02 6C 14 00 0A 01 85 40 00 19 00 01 00 00 00 00 64 00 35 32 19 01 09 00 00

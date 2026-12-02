@@ -1,0 +1,15 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session12.tsv), MCU->ESP and ESP->MCU, 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+
+## timer-1min-set: app timer 1 min while misting in Manual 5; only the timer indicator on (01 6A A2, 01)
+  13.602  ESP->MCU  A5 22 36 05 00 EF 01 6A A2 00 01
+  13.617  MCU->ESP  A5 12 36 04 00 01 01 6A A2 00
+  13.719  MCU->ESP  A5 02 58 14 00 20 01 85 40 00 19 00 01 01 00 00 00 64 01 35 33 18 01 05 00 00
+
+## timer-ends: 60.0 s later the ESP sends power off (01 00 A0, 00), then the timer indicator off (01 6A A2, 00); byte 13 to 00
+  73.588  ESP->MCU  A5 22 37 05 00 5B 01 00 A0 00 00
+  73.601  MCU->ESP  A5 12 37 04 00 6C 01 00 A0 00
+  73.627  ESP->MCU  A5 22 38 05 00 EE 01 6A A2 00 00
+  73.642  MCU->ESP  A5 12 38 04 00 FF 01 6A A2 00
+  73.744  MCU->ESP  A5 02 59 14 00 21 01 85 40 00 19 00 01 00 00 00 00 64 00 35 33 18 01 05 00 00

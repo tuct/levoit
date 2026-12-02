@@ -1,0 +1,9 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session11.tsv), MCU->ESP and ESP->MCU, 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+
+## tank-removed: tank taken out while misting in Manual 5; byte 14 to 01, misting byte 18 to 00, mode and level kept
+   5.171  MCU->ESP  A5 02 54 14 00 24 01 85 40 00 19 00 01 01 01 00 00 64 00 35 33 18 01 05 00 00
+
+## tank-refitted: tank put back; byte 14 to 00, misting again (byte 18 to 01)
+   9.075  MCU->ESP  A5 02 55 14 00 23 01 85 40 00 19 00 01 01 00 00 00 64 01 35 33 18 01 05 00 00

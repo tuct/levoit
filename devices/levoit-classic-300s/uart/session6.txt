@@ -1,0 +1,23 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session6.tsv), MCU->ESP and ESP->MCU, 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+
+## display-off: app display off (01 05 A1, 00); status byte 17 from 64 to 00
+   1.092  ESP->MCU  A5 22 1C 05 00 70 01 05 A1 00 00
+   1.104  MCU->ESP  A5 12 1C 04 00 81 01 05 A1 00
+   1.217  MCU->ESP  A5 02 20 14 00 A2 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3E 17 00 09 00 00
+   2.347  MCU->ESP  A5 02 21 14 00 A0 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3F 17 00 09 00 00
+
+## display-on: app display on (01 05 A1, 64); status byte 17 back to 64. The Wi-Fi LED frame at 3.996 gets no ACK and is sent again with the same counter at 5.993
+   3.963  ESP->MCU  A5 22 1D 05 00 0B 01 05 A1 00 64
+   3.974  MCU->ESP  A5 12 1D 04 00 80 01 05 A1 00
+   3.996  ESP->MCU  A5 22 1E 0A 00 44 01 29 A1 00 01 00 00 00 00 00
+   4.089  MCU->ESP  A5 02 22 14 00 3B 01 85 40 00 19 00 01 01 00 00 00 64 01 42 3F 17 00 09 00 00
+   5.993  ESP->MCU  A5 22 1E 0A 00 44 01 29 A1 00 01 00 00 00 00 00
+   6.010  MCU->ESP  A5 12 1E 04 00 5B 01 29 A1 00
+
+## display-off-again: app display off
+   6.031  ESP->MCU  A5 22 1F 05 00 6D 01 05 A1 00 00
+   6.043  MCU->ESP  A5 12 1F 04 00 7E 01 05 A1 00
+   6.159  MCU->ESP  A5 02 23 14 00 9E 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3F 17 00 09 00 00
+   6.467  MCU->ESP  A5 02 24 14 00 A0 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3C 17 00 09 00 00

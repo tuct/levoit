@@ -21,6 +21,7 @@
 #include "sprout_commands.h"
 #include "superior_commands.h"
 #include "oasismist_commands.h"
+#include "classic300s_commands.h"
 #include "decoder_helpers.h"   // format_duration_minutes
 #include "sprout_status.h"
 
@@ -266,10 +267,15 @@ namespace levoit
             // OasisMist 450S: auto-off is an Auto setting. The app offers it only
             // in Auto and every captured command was sent there (uart/session1,
             // session8); outside Auto nothing is sent and the switch goes back.
-            if (type == SwitchType::AUTO_OFF && this->model_ == ModelType::OASISMIST450S &&
-                this->state_.fan.mode != 2)
+            // Classic 300S: the app sent it in Auto (uart/session5) and in Sleep
+            // (session7); Manual has no target to stop at.
+            const bool auto_off_refused =
+                type == SwitchType::AUTO_OFF &&
+                ((this->model_ == ModelType::OASISMIST450S && this->state_.fan.mode != 2) ||
+                 (this->model_ == ModelType::CLASSIC300S && this->state_.fan.mode != 2 && this->state_.fan.mode != 1));
+            if (auto_off_refused)
             {
-                ESP_LOGW(TAG, "Auto off can only be set in Auto mode");
+                ESP_LOGW(TAG, "Auto off can only be set in %s", this->model_ == ModelType::CLASSIC300S ? "Auto or Sleep" : "Auto mode");
                 bool last = false;
                 this->state_.get_switch(type, last);
                 host_->switch_changed(type, last);
@@ -363,6 +369,19 @@ namespace levoit
                     lv600s_->set_timer_seconds(static_cast<uint32_t>(std::lround(value)) * 60);
                 return;
             }
+            // Classic 300S: the target travels inside the Auto and Sleep commands,
+            // so sending it in Manual or while off would change the mode. No
+            // capture shows the app doing that; nothing is sent and the number
+            // goes back.
+            if (type == NumberType::HUMIDITY_TARGET && this->model_ == ModelType::CLASSIC300S &&
+                (this->state_.fan.power != 1 || (this->state_.fan.mode != 1 && this->state_.fan.mode != 2)))
+            {
+                ESP_LOGW(TAG, "Target humidity can only be set in Auto or Sleep, with the unit on");
+                float last = 0.0f;
+                if (this->state_.get_number(type, last))
+                    host_->number_changed(type, last);
+                return;
+            }
             // Requested value first: the builders below read it back.
             this->state_.set_number(type, value);
             this->note_command();
@@ -391,16 +410,20 @@ namespace levoit
                         this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT,
                                                   format_duration_minutes(0));
                     }
-                } else if (this->model_ == ModelType::OASISMIST450S) {
-                    // OasisMist 450S: the MCU keeps no timer. Like the stock ESP
-                    // (devices/levoit-oasismist-450s/uart/session6.txt), count
-                    // down here and send a plain power off at the end. Minutes.
+                } else if (this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S) {
+                    // OasisMist 450S, Classic 300S: the MCU keeps no timer. Like
+                    // the stock ESP (devices/levoit-oasismist-450s/uart/session6.txt,
+                    // devices/levoit-classic-300s/uart/session12.txt), count down
+                    // here and send a plain power off at the end. Minutes. The
+                    // Classic 300S MCU only shows the timer icon (session9).
                     const uint32_t secs = static_cast<uint32_t>(value) * 60;
                     const uint16_t mins = static_cast<uint16_t>(secs / 60);
                     if (secs > 0)
                         this->start_esp_timer(secs);
                     else
                         this->stop_esp_timer();
+                    if (this->model_ == ModelType::CLASSIC300S)
+                        this->sendCommand(secs > 0 ? setTimerIndicatorOn : setTimerIndicatorOff);
                     this->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(mins));
                     this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(mins));
                     this->publish_sensor(SensorType::TIMER_CURRENT, mins);
@@ -805,6 +828,8 @@ namespace levoit
                 model_ = ModelType::LV600S;
             else if (model == "OASISMIST450S")
                 model_ = ModelType::OASISMIST450S;
+            else if (model == "CLASSIC300S")
+                model_ = ModelType::CLASSIC300S;
 
             if (model_ == ModelType::LV600S)
             {
@@ -914,6 +939,17 @@ namespace levoit
             if (this->model_ == ModelType::OASISMIST450S) {
                 this->stop_timer();
                 platform_->set_timeout("oasismist_boot_status", 1000, [this]() {
+                    this->sendCommand(CommandType::requestHumidifierStatus);
+                });
+            }
+
+            // Classic 300S: the MCU pushes status on every change and keeps no
+            // timer. At boot the stock ESP clears the timer icon and asks for the
+            // status once (devices/levoit-classic-300s/uart/session1.txt).
+            if (this->model_ == ModelType::CLASSIC300S) {
+                this->stop_timer();
+                platform_->set_timeout("classic300s_boot_status", 1000, [this]() {
+                    this->sendCommand(CommandType::setTimerIndicatorOff);
                     this->sendCommand(CommandType::requestHumidifierStatus);
                 });
             }
@@ -1203,10 +1239,11 @@ namespace levoit
                     }
                 }
             }
-            else if (this->model_ == ModelType::OASISMIST450S)
+            else if (this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S)
             {
-                // OasisMist 450S: the ESP-side timer (on_number_command). It ends
-                // when the unit is switched off before it runs out.
+                // OasisMist 450S, Classic 300S: the ESP-side timer
+                // (on_number_command). It ends when the unit is switched off
+                // before it runs out.
                 if (this->esp_timer_active_)
                 {
                     const uint32_t elapsed_secs = (now - esp_timer_start_millis_) / 1000;
@@ -1220,6 +1257,9 @@ namespace levoit
                         this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(0));
                         if (expired)
                             this->sendCommand(setDeviceOFF);
+                        // Classic 300S: power off, then the icon off (session12)
+                        if (this->model_ == ModelType::CLASSIC300S)
+                            this->sendCommand(setTimerIndicatorOff);
                     }
                     else if (now - esp_timer_last_update_ >= 60000)
                     {
@@ -1409,7 +1449,15 @@ namespace levoit
                 (this->model_ == ModelType::VITAL100S && msg[6] != 0x02) ||
                 ((this->model_ == ModelType::CORE600S || this->model_ == ModelType::VITAL100S) && msg[9] != 0))
                 return;
-            if (this->model_ == ModelType::OASISMIST450S && (msg[6] != 0x01 || msg[9] != 0))
+            // Classic 300S: A5 52 is the MCU refusing a command, the code in byte 9
+            // (Taxom's protocol notes: 34 a display value other than 00 / 64)
+            if (this->model_ == ModelType::CLASSIC300S && msg[1] == 0x52)
+            {
+                ESP_LOGW(TAG, "MCU refused command %02X %02X, code %02X", msg[7], msg[8], msg[9]);
+                return;
+            }
+            if ((this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S) &&
+                (msg[6] != 0x01 || msg[9] != 0))
                 return;
 
             const uint8_t msg_type = msg[1];
@@ -1468,6 +1516,10 @@ namespace levoit
             else if (this->model_ == ModelType::OASISMIST450S)
             {
                 message = build_oasismist_command(this, commandType);
+            }
+            else if (this->model_ == ModelType::CLASSIC300S)
+            {
+                message = build_classic300s_command(this, commandType);
             }
             else if (this->model_ == ModelType::CORE200S || this->model_ == ModelType::CORE300S || this->model_ == ModelType::CORE400S || this->model_ == ModelType::CORE600S)
             {

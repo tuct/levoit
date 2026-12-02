@@ -27,6 +27,7 @@
 #include "../../components/levoit/levoit_message.h"
 #include "../../components/levoit/superior_commands.h"
 #include "../../components/levoit/oasismist_commands.h"
+#include "../../components/levoit/classic300s_commands.h"
 
 using namespace levoit;
 
@@ -1524,6 +1525,260 @@ static void test_oasismist_timer() {
   CHECK(early.platform.last_with(0x00, 0xA0) == nullptr);
 }
 
+// Classic 300S, MCU 1.0.25: frames from devices/levoit-classic-300s/uart/,
+// cited as file and time. The status pushes (0x02) and the status in the ACK
+// to 01 84 40 decode to what the host hears; neither is ACKed.
+static void test_classic300s_status() {
+  Rig rig("CLASSIC300S");
+  rig.device.begin();
+  // Boot: the timer icon off, then one status request (session1 14.089, 14.382)
+  messageUpCounter = 0x02;
+  CHECK(rig.platform.fire("classic300s_boot_status"));
+  CHECK(rig.platform.tx.size() == 2);
+  if (rig.platform.tx.size() == 2) {
+    CHECK(rig.platform.tx[0] == hex("A5 22 02 05 00 24 01 6A A2 00 00"));
+    CHECK(rig.platform.tx[1] == hex("A5 22 03 04 00 6C 01 84 40 00"));
+  }
+  rig.platform.tx.clear();
+
+  // session1 14.499: the reply after mains power, off, Auto, humidity not read yet
+  rig.feed(hex("A5 12 03 14 00 AA 01 84 40 00 19 00 01 00 00 00 00 64 00 2D 00 17 00 00 00 00"), 1000);
+  CHECK(rig.host.texts[TextSensorType::MCU_VERSION] == "1.0.25");
+  CHECK(rig.host.fan_power == 0 && rig.host.fan_mode == 2);
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 45);
+  CHECK(std::isnan(rig.host.sensors[SensorType::HUMIDITY]));
+  CHECK(rig.host.sensors[SensorType::TEMPERATURE] == 23);
+  CHECK(rig.host.sensors[SensorType::MIST_LEVEL] == 0);
+  CHECK(rig.host.switches[SwitchType::DISPLAY] == true);
+  CHECK(rig.host.selects[SelectType::NIGHTLIGHT] == 0);
+  CHECK(rig.host.binaries[BinarySensorType::WATER_TANK_EMPTY] == false);
+  CHECK(rig.host.binaries[BinarySensorType::TANK_REMOVED] == false);
+  CHECK(rig.host.binaries[BinarySensorType::MCU_FAULT] == false);
+  CHECK(rig.host.texts[TextSensorType::ERROR_MESSAGE] == "Ok");
+
+  // session1 15.321: the empty tank seen, humidity read
+  rig.feed(hex("A5 02 05 14 00 86 01 85 40 00 19 00 01 00 00 01 00 64 00 2D 30 17 00 00 00 00"), 1100);
+  CHECK(rig.host.binaries[BinarySensorType::WATER_TANK_EMPTY] == true);
+  CHECK(rig.host.sensors[SensorType::HUMIDITY] == 48);
+
+  // session4 5.407: Manual, mist 1, misting
+  rig.feed(hex("A5 02 2C 14 00 57 01 85 40 00 19 00 01 01 00 00 00 64 01 2D 34 18 01 01 00 00"), 2000);
+  CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 1 && rig.host.fan_mode == 0);
+  CHECK(rig.host.binaries[BinarySensorType::WATER_TANK_EMPTY] == false);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == true);
+  CHECK(rig.host.sensors[SensorType::MIST_LEVEL] == 1);
+  CHECK(rig.host.sensors[SensorType::HUMIDITY] == 52);
+  CHECK(rig.host.sensors[SensorType::TEMPERATURE] == 24);
+
+  // session5 3.192: Auto at 45 %, above it: stopped at the target. The Auto
+  // level (00) does not replace the Manual speed.
+  rig.feed(hex("A5 02 3B 14 00 48 01 85 40 00 19 00 01 01 00 00 01 64 00 2D 37 17 00 00 00 00"), 3000);
+  CHECK(rig.host.fan_mode == 2 && rig.host.fan_speed == 1);
+  CHECK(rig.host.binaries[BinarySensorType::TARGET_REACHED] == true);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
+  CHECK(rig.host.sensors[SensorType::MIST_LEVEL] == 0);
+  CHECK(rig.host.sensors[SensorType::HUMIDITY] == 55);
+  // A 1 in offset 6 proves auto-off is on
+  CHECK(rig.host.switches[SwitchType::AUTO_OFF] == true);
+
+  // session5 42.287: target 66 %, misting at 9 in Auto
+  rig.feed(hex("A5 02 41 14 00 21 01 85 40 00 19 00 01 01 00 00 00 64 01 42 3A 17 00 09 00 00"), 4000);
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 66);
+  CHECK(rig.host.binaries[BinarySensorType::TARGET_REACHED] == false);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == true);
+  CHECK(rig.host.sensors[SensorType::MIST_LEVEL] == 9);
+  CHECK(rig.host.fan_speed == 1);
+
+  // session7 4.177: Sleep, display off, misting at 5
+  rig.feed(hex("A5 02 2A 14 00 9B 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3D 17 02 05 00 00"), 5000);
+  CHECK(rig.host.fan_mode == 1);
+  CHECK(rig.host.switches[SwitchType::DISPLAY] == false);
+  CHECK(rig.host.sensors[SensorType::MIST_LEVEL] == 5);
+
+  // session8 3.820, 7.293: night light 50 %, 100 %
+  rig.feed(hex("A5 02 27 14 00 88 01 85 40 00 19 00 01 01 00 00 01 00 00 32 36 17 02 00 32 00"), 6000);
+  CHECK(rig.host.selects[SelectType::NIGHTLIGHT] == 1);
+  rig.feed(hex("A5 02 28 14 00 55 01 85 40 00 19 00 01 01 00 00 01 00 00 32 36 17 02 00 64 00"), 6100);
+  CHECK(rig.host.selects[SelectType::NIGHTLIGHT] == 2);
+
+  // session11 5.171: tank out while misting in Manual 5; mode and level kept
+  rig.feed(hex("A5 02 54 14 00 24 01 85 40 00 19 00 01 01 01 00 00 64 00 35 33 18 01 05 00 00"), 7000);
+  CHECK(rig.host.binaries[BinarySensorType::TANK_REMOVED] == true);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
+  CHECK(rig.host.sensors[SensorType::MIST_LEVEL] == 0);
+  CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 5 && rig.host.fan_mode == 0);
+  // session11 9.075: tank back, misting again
+  rig.feed(hex("A5 02 55 14 00 23 01 85 40 00 19 00 01 01 00 00 00 64 01 35 33 18 01 05 00 00"), 7100);
+  CHECK(rig.host.binaries[BinarySensorType::TANK_REMOVED] == false);
+  CHECK(rig.host.sensors[SensorType::MIST_LEVEL] == 5);
+
+  // session8 11.587: power off from the app
+  rig.feed(hex("A5 02 2A 14 00 B9 01 85 40 00 19 00 01 00 00 00 00 00 00 32 36 17 02 00 00 00"), 8000);
+  CHECK(rig.host.fan_power == 0);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
+
+  // Power button: session14 11.654 held 5 s, 21.881 held 15 s with no
+  // release after it; session2 36.282 / 36.734 held 5 s and released
+  rig.feed(hex("A5 02 72 05 00 0B 01 02 D1 00 02"), 9000);
+  CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == true);
+  rig.feed(hex("A5 02 76 05 00 04 01 03 D1 00 04"), 9100);
+  CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == false);
+  rig.feed(hex("A5 02 07 05 00 76 01 02 D1 00 02"), 9200);
+  CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == true);
+  rig.feed(hex("A5 02 09 05 00 73 01 02 D1 00 03"), 9300);
+  CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == false);
+
+  // The MCU's reports and ACK replies get no ACK, as with the stock ESP
+  CHECK(rig.platform.tx.empty());
+
+  // A5 52, the MCU refusing a command: not captured here, the frame is built
+  // from Taxom's notes (display 4B, code 34). Neither status nor ACKed.
+  rig.feed(hex("A5 52 3E 04 00 EB 01 05 A1 34"), 9400);
+  CHECK(rig.platform.tx.empty());
+  CHECK(rig.host.fan_power == 0);
+}
+
+// Every command the builder makes, byte for byte as the stock ESP sent it
+static void test_classic300s_commands() {
+  Rig rig("CLASSIC300S");
+  const struct
+  {
+    CommandType cmd;
+    const char *frame;
+  } fixed[] = {
+      {CommandType::setDeviceON, "A5 22 07 05 00 8A 01 00 A0 00 01"},                       // session3 10.580
+      {CommandType::setDeviceOFF, "A5 22 28 05 00 6A 01 00 A0 00 00"},                      // session8 11.471
+      {CommandType::setDeviceFanLvl1, "A5 22 0D 07 00 1F 01 60 A2 00 00 01 01"},            // session4 5.284
+      {CommandType::setDeviceFanLvl5, "A5 22 11 07 00 17 01 60 A2 00 00 01 05"},            // session4 10.193
+      {CommandType::setDeviceFanLvl9, "A5 22 15 07 00 0F 01 60 A2 00 00 01 09"},            // session4 15.813
+      {CommandType::requestHumidifierStatus, "A5 22 03 04 00 6C 01 84 40 00"},              // session1 14.382
+      {CommandType::setDisplayOff, "A5 22 1C 05 00 70 01 05 A1 00 00"},                     // session6 1.092
+      {CommandType::setDisplayOn, "A5 22 1D 05 00 0B 01 05 A1 00 64"},                      // session6 3.963
+      {CommandType::setNightlightMid, "A5 22 25 06 00 36 01 03 A0 00 01 32"},               // session8 3.701
+      {CommandType::setNightlightFull, "A5 22 26 06 00 03 01 03 A0 00 01 64"},              // session8 7.191
+      {CommandType::setNightlightOff, "A5 22 27 06 00 66 01 03 A0 00 01 00"},               // session8 8.921
+      {CommandType::setAutoOffOff, "A5 22 1A 05 00 8E 01 E5 A5 00 00"},                     // session5 61.285
+      {CommandType::setAutoOffOn, "A5 22 1B 05 00 8C 01 E5 A5 00 01"},                      // session5 62.834
+      {CommandType::setTimerIndicatorOn, "A5 22 36 05 00 EF 01 6A A2 00 01"},               // session12 13.602
+      {CommandType::setTimerIndicatorOff, "A5 22 38 05 00 EE 01 6A A2 00 00"},              // session12 73.627
+      {CommandType::setWifiLedOff, "A5 22 01 0A 00 CC 01 29 A1 00 00 4B 00 4B 00 00"},      // session1 13.965
+      {CommandType::setWifiLedBlinking, "A5 22 05 0A 00 62 01 29 A1 00 02 7D 00 7D 00 00"}, // session2 46.282
+      {CommandType::setWifiLedOn, "A5 22 06 0A 00 62 01 29 A1 00 01 7D 00 7D 00 00"},       // session2 59.497
+  };
+  for (const auto &row : fixed)
+  {
+    const Bytes want = hex(row.frame);
+    messageUpCounter = want[2];
+    CHECK(build_classic300s_command(&rig.device, row.cmd) == want);
+  }
+  // No frame the stock ESP never sent
+  CHECK(build_classic300s_command(&rig.device, CommandType::requestTimerStatus).empty());
+  CHECK(build_classic300s_command(&rig.device, CommandType::setWarmLevel).empty());
+
+  // Auto and Sleep carry the target and its band: session5 2.135 at 45 %,
+  // 41.746 at 66 %; session7 4.057 Sleep at 66 %
+  rig.device.note_number_state(NumberType::HUMIDITY_TARGET, 45);
+  messageUpCounter = 0x17;
+  CHECK(build_classic300s_command(&rig.device, CommandType::setFanModeAuto) ==
+        hex("A5 22 17 0A 00 C0 01 80 40 00 2D 28 32 09 05 01"));
+  rig.device.note_number_state(NumberType::HUMIDITY_TARGET, 66);
+  messageUpCounter = 0x18;
+  rig.platform.tx.clear();
+  rig.device.on_fan_command(-1, -1, 2);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 18 0A 00 80 01 80 40 00 42 3D 47 09 05 01"));
+  messageUpCounter = 0x20;
+  rig.platform.tx.clear();
+  rig.device.on_fan_command(-1, -1, 1);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 20 0A 00 76 01 82 40 00 42 3D 47 09 05 01"));
+
+  // A new target in Sleep sends Sleep again (session7 40.652), in Auto sends
+  // Auto again (session5 41.746)
+  rig.feed(hex("A5 02 2A 14 00 9B 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3D 17 02 05 00 00"), 1000);  // session7 4.177
+  CHECK(rig.host.fan_mode == 1);
+  messageUpCounter = 0x21;
+  rig.platform.tx.clear();
+  rig.device.on_number_command(NumberType::HUMIDITY_TARGET, 50);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 21 0A 00 A5 01 82 40 00 32 2D 37 09 05 01"));
+  rig.feed(hex("A5 02 3B 14 00 48 01 85 40 00 19 00 01 01 00 00 01 64 00 2D 37 17 00 00 00 00"), 2000);  // session5 3.192
+  CHECK(rig.host.fan_mode == 2);
+  messageUpCounter = 0x18;
+  rig.platform.tx.clear();
+  rig.device.on_number_command(NumberType::HUMIDITY_TARGET, 66);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 18 0A 00 80 01 80 40 00 42 3D 47 09 05 01"));
+
+  // The night light select: session8 3.701
+  messageUpCounter = 0x25;
+  rig.platform.tx.clear();
+  rig.device.on_select_command(SelectType::NIGHTLIGHT, 1);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 25 06 00 36 01 03 A0 00 01 32"));
+
+  // Manual at the level the MCU last reported (session4 10.320, mist 5)
+  rig.feed(hex("A5 02 30 14 00 50 01 85 40 00 19 00 01 01 00 00 00 64 01 2D 34 17 01 05 00 00"), 3000);
+  messageUpCounter = 0x11;
+  rig.platform.tx.clear();
+  rig.device.on_fan_command(-1, -1, 0);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 11 07 00 17 01 60 A2 00 00 01 05"));
+
+  // A target in Manual would change the mode: refused, the number goes back
+  rig.platform.tx.clear();
+  rig.device.on_number_command(NumberType::HUMIDITY_TARGET, 60);
+  CHECK(rig.platform.tx.empty());
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 45);
+
+  // Auto-off: refused in Manual, the switch goes back; sent in Sleep
+  // (session7 55.780)
+  rig.platform.tx.clear();
+  rig.device.on_switch_command(SwitchType::AUTO_OFF, false);
+  CHECK(rig.platform.tx.empty());
+  rig.feed(hex("A5 02 2A 14 00 9B 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3D 17 02 05 00 00"), 4000);  // session7 4.177
+  messageUpCounter = 0x23;
+  rig.platform.tx.clear();
+  rig.device.on_switch_command(SwitchType::AUTO_OFF, false);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 23 05 00 85 01 E5 A5 00 00"));
+}
+
+// The timer runs on the ESP: the icon on, and at the end a plain power off
+// and the icon off (session12); it ends early when the unit is switched off.
+static void test_classic300s_timer() {
+  Rig rig("CLASSIC300S");
+  rig.device.begin();
+  rig.platform.network = NetworkState::CONNECTED;
+  // session11 9.075: on, Manual 5
+  rig.feed(hex("A5 02 55 14 00 23 01 85 40 00 19 00 01 01 00 00 00 64 01 35 33 18 01 05 00 00"), 1000);
+  rig.platform.now = 1000;
+  messageUpCounter = 0x36;
+  rig.platform.tx.clear();
+  rig.device.on_number_command(NumberType::TIMER, 1);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == hex("A5 22 36 05 00 EF 01 6A A2 00 01"));  // session12 13.602
+  CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "1 min");
+  rig.platform.now = 30000;
+  rig.device.tick(30000);
+  CHECK(rig.platform.last_with(0x00, 0xA0) == nullptr);
+  messageUpCounter = 0x37;
+  rig.platform.tx.clear();
+  rig.platform.now = 61000;
+  rig.device.tick(61000);
+  CHECK(rig.platform.last_with(0x00, 0xA0) != nullptr && *rig.platform.last_with(0x00, 0xA0) == hex("A5 22 37 05 00 5B 01 00 A0 00 00"));  // session12 73.588
+  CHECK(rig.platform.last_with(0x6A, 0xA2) != nullptr && *rig.platform.last_with(0x6A, 0xA2) == hex("A5 22 38 05 00 EE 01 6A A2 00 00"));  // session12 73.627
+  CHECK(rig.host.numbers[NumberType::TIMER] == 0);
+  CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "Off");
+
+  // Switched off before the end: the timer clears and the icon goes off,
+  // without a power off
+  Rig early("CLASSIC300S");
+  early.device.begin();
+  early.feed(hex("A5 02 55 14 00 23 01 85 40 00 19 00 01 01 00 00 00 64 01 35 33 18 01 05 00 00"), 1000);
+  early.platform.now = 1000;
+  early.device.on_number_command(NumberType::TIMER, 5);
+  // session12 73.744: off
+  early.feed(hex("A5 02 59 14 00 21 01 85 40 00 19 00 01 00 00 00 00 64 00 35 33 18 01 05 00 00"), 2000);
+  early.platform.tx.clear();
+  early.device.tick(2000);
+  CHECK(early.host.numbers[NumberType::TIMER] == 0);
+  CHECK(early.platform.last_with(0x00, 0xA0) == nullptr);
+  CHECK(early.platform.last_with(0x6A, 0xA2) != nullptr && early.platform.last_with(0x6A, 0xA2)->back() == 0x00);
+}
+
 int main() {
   test_superior_capture();
   test_superior_dry_controls_capture();
@@ -1551,6 +1806,9 @@ int main() {
   test_oasismist_status();
   test_oasismist_commands();
   test_oasismist_timer();
+  test_classic300s_status();
+  test_classic300s_commands();
+  test_classic300s_timer();
   if (failures == 0)
     std::printf("levoit device core: all checks passed\n");
   return failures == 0 ? 0 : 1;

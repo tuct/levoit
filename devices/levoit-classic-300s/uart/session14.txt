@@ -1,0 +1,35 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session14.tsv), MCU->ESP and ESP->MCU, 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+
+## running: Manual 9, misting
+   4.157  MCU->ESP  A5 02 71 14 00 03 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 01 09 00 00
+
+## hold-5s: power button held; at about 5 s the MCU sends 01 02 D1 02, the ESP blinks the Wi-Fi LED
+  11.654  MCU->ESP  A5 02 72 05 00 0B 01 02 D1 00 02
+  11.677  ESP->MCU  A5 22 3A 0A 00 3D 01 29 A1 00 02 F4 01 F4 01 00
+  11.696  MCU->ESP  A5 12 3A 04 00 3F 01 29 A1 00
+  11.798  MCU->ESP  A5 02 73 14 00 01 01 85 40 00 19 00 01 01 00 00 00 64 01 35 32 19 01 09 00 00
+  15.701  MCU->ESP  A5 02 74 14 00 00 01 85 40 00 19 00 01 01 00 00 00 64 01 35 33 18 01 09 00 00
+  19.810  MCU->ESP  A5 02 75 14 00 FD 01 85 40 00 19 00 01 01 00 00 00 64 01 35 35 18 01 09 00 00
+
+## hold-15s-reset: at about 15 s the MCU sends 01 03 D1 04; the ESP sets the Wi-Fi LED 02 7D 00 7D 00 0A, the timer indicator off, and sends 01 01 D1 01; the MCU goes to its defaults: off, Auto, target 2D (45 %), level 00
+  21.881  MCU->ESP  A5 02 76 05 00 04 01 03 D1 00 04
+  22.370  ESP->MCU  A5 22 3B 0A 00 22 01 29 A1 00 02 7D 00 7D 00 0A
+  22.387  MCU->ESP  A5 12 3B 04 00 3E 01 29 A1 00
+  22.409  ESP->MCU  A5 22 3C 05 00 EA 01 6A A2 00 00
+  22.420  MCU->ESP  A5 12 3C 04 00 FB 01 6A A2 00
+  22.449  ESP->MCU  A5 22 3D 05 00 22 01 01 D1 00 01
+  22.460  MCU->ESP  A5 12 3D 04 00 34 01 01 D1 00
+  22.575  MCU->ESP  A5 02 77 14 00 0F 01 85 40 00 19 00 01 00 00 00 00 64 00 2D 35 18 00 00 00 00
+  23.603  MCU->ESP  A5 02 78 14 00 0B 01 85 40 00 19 00 01 00 00 00 01 64 00 2D 36 19 00 00 00 00
+
+## esp-restart: the ESP starts again (its counter from 01) with the start-up frames of session1; after the 01 84 40 answer the MCU counter continues from 04
+  24.825  ESP->MCU  A5 22 01 0A 00 CC 01 29 A1 00 00 4B 00 4B 00 00
+  24.842  MCU->ESP  A5 12 01 04 00 78 01 29 A1 00
+  24.938  MCU->ESP  A5 02 79 14 00 0A 01 85 40 00 19 00 01 00 00 00 01 64 00 2D 36 19 00 00 00 00
+  25.282  ESP->MCU  A5 22 02 05 00 24 01 6A A2 00 00
+  25.293  MCU->ESP  A5 12 02 04 00 35 01 6A A2 00
+  25.320  ESP->MCU  A5 22 03 04 00 6C 01 84 40 00
+  25.390  MCU->ESP  A5 12 03 14 00 71 01 84 40 00 19 00 01 00 00 00 01 64 00 2D 36 19 00 00 00 00
+  28.678  MCU->ESP  A5 02 04 14 00 82 01 85 40 00 19 00 01 00 00 00 01 64 00 2D 33 19 00 00 00 00

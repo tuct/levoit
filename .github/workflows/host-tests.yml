@@ -52,12 +52,14 @@ jobs:
             components/levoit/sprout_status.cpp \
             components/levoit/superior_status.cpp \
             components/levoit/oasismist_status.cpp \
+            components/levoit/classic300s_status.cpp \
             components/levoit/lv600s_status.cpp \
             components/levoit/core_commands.cpp \
             components/levoit/vital_commands.cpp \
             components/levoit/sprout_commands.cpp \
             components/levoit/superior_commands.cpp \
             components/levoit/oasismist_commands.cpp \
+            components/levoit/classic300s_commands.cpp \
             components/levoit/tlv.cpp \
             components/levoit/levoit_message.cpp \
             -o /tmp/levoit-device-test

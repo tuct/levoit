@@ -1,0 +1,16 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session1.tsv), MCU->ESP and ESP->MCU, 9600 8N1 (1.04 ms per byte)
+# Time in seconds from capture start; every frame passes the length and checksum checks
+# Left out: three 0x00 bytes with framing errors (12.930 ESP->MCU, 25.958 ESP->MCU, 26.364 MCU->ESP)
+
+## first-turn-on: the very first start-up
+  13.965  ESP->MCU  A5 22 01 0A 00 CC 01 29 A1 00 00 4B 00 4B 00 00
+  13.985  MCU->ESP  A5 12 01 04 00 78 01 29 A1 00
+  14.087  MCU->ESP  A5 02 00 14 00 BC 01 85 40 00 19 00 01 00 00 00 00 64 00 2D 00 17 00 00 00 00
+  14.089  ESP->MCU  A5 22 02 05 00 24 01 6A A2 00 00
+  14.114  MCU->ESP  A5 12 02 04 00 35 01 6A A2 00
+  14.191  MCU->ESP  A5 02 01 14 00 BB 01 85 40 00 19 00 01 00 00 00 00 64 00 2D 00 17 00 00 00 00
+  14.382  ESP->MCU  A5 22 03 04 00 6C 01 84 40 00
+  14.499  MCU->ESP  A5 12 03 14 00 AA 01 84 40 00 19 00 01 00 00 00 00 64 00 2D 00 17 00 00 00 00
+  14.910  MCU->ESP  A5 02 04 14 00 88 01 85 40 00 19 00 01 00 00 00 00 64 00 2D 30 17 00 00 00 00
+  15.321  MCU->ESP  A5 02 05 14 00 86 01 85 40 00 19 00 01 00 00 01 00 64 00 2D 30 17 00 00 00 00
