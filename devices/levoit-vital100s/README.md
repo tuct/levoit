@@ -121,6 +121,11 @@ PCB fully accessible:
 | 6 | IO0 |
 
 ![Board pinout](./images/Vital100s-board_pinout_small.jpg)
+
+The labels "GPIO 17/TX" and "GPIO 16/RX" on the two test pads in this photo
+are wrong: the ESP32-C3-SOLO-1 has no GPIO16/17 there. TP57 is module pin 28
+(`IO19`, the MCU's RX) and TP64 is module pin 27 (`IO18`, the MCU's TX), as in
+section 4.
 ![Board connector](./images/Vital100s-board_connector_small.jpg)
 
 ## 3. Flash the original ESP32
@@ -142,6 +147,10 @@ esphome run levoit-vital100s.yaml
 
 Check the [component README](../../components/levoit/README.md) for the UART
 pin mapping per board.
+
+The wiring at a glance, on the board photo:
+
+![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on header GND, 3V3 on header 3.3V, its RX on header TX and its TX on header RX; IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
 
 ## 4. Add your own ESP32 (recommended)
 
@@ -214,6 +223,15 @@ ESP's TX disconnected: both modules would otherwise drive the same line.
 > metal fan assembly. The XIAO's onboard antenna works, but the FPC antenna in
 > the photo is a worthwhile upgrade if your Wi-Fi is marginal — and the XIAO
 > variants with a u.FL connector need their antenna switch set in firmware.
+
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 3.3 V from header pin 3 to 3V3, header pin 2 to GND, TP64 (MCU TX) to D3 (RX), D4 (TX) to TP57 (MCU RX), and EN to header pin 2 GND](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 3.3 V from header pin 3 to 3V3, header pin 2 to GND, TP64 (MCU TX) to D4 (RX), D5 (TX) to TP57 (MCU RX), and EN to header pin 2 GND](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.
