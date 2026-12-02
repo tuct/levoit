@@ -1,0 +1,283 @@
+{
+  "title": "Vital 100S",
+  "photo": "images/Vital100s-board_pinout.jpg",
+  "rotate": 180,
+  "crop": [
+    308,
+    440,
+    640,
+    1010
+  ],
+  "source": "Board points from the pinout photo and the wiring table in section 4.",
+  "layout": {
+    "board_width": 600,
+    "route": "sides",
+    "xiao_x": 1290
+  },
+  "points": {
+    "EN": {
+      "at": [
+        324,
+        470
+      ],
+      "label": "header pin 1 EN",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "GND": {
+      "at": [
+        323,
+        493
+      ],
+      "label": "header pin 2 GND",
+      "name": "header GND",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "V33": {
+      "at": [
+        323,
+        516
+      ],
+      "label": "header pin 3 3.3V",
+      "name": "header 3.3V",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "TXD": {
+      "at": [
+        325,
+        540
+      ],
+      "label": "header TX",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "RXD": {
+      "at": [
+        324,
+        563
+      ],
+      "label": "header RX",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "IO0": {
+      "at": [
+        324,
+        586
+      ],
+      "label": "header IO0",
+      "tag": [
+        -16,
+        -16,
+        "rm"
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        372,
+        600
+      ],
+      "label": "TP57 (MCU RX)",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        322,
+        690
+      ],
+      "label": "TP64 (MCU TX)",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "SHIELD": {
+      "at": [
+        500,
+        820
+      ],
+      "label": "module shield (GND)",
+      "short": "shield",
+      "tag_text": "shield = GND",
+      "tag": [
+        -18,
+        0,
+        "rm"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "V33",
+      "name": "header pin 3",
+      "volts": "3.3 V"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "header pin 2"
+  },
+  "en_gnd": "GND",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D4"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D5"
+    }
+  },
+  "flash": {
+    "power": "V33",
+    "gnd": "GND",
+    "txd0": "TXD",
+    "rxd0": "RXD",
+    "io0": "IO0",
+    "touch": "SHIELD",
+    "points": {
+      "EN": {
+        "at": [
+          324,
+          470
+        ],
+        "label": "header pin 1 EN",
+        "tag": [
+          0,
+          18,
+          "mt"
+        ],
+        "jog": [
+          [
+            -130,
+            0
+          ]
+        ]
+      },
+      "GND": {
+        "at": [
+          323,
+          493
+        ],
+        "label": "header pin 2 GND",
+        "name": "header GND",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ],
+        "tag_text": "GND"
+      },
+      "V33": {
+        "at": [
+          323,
+          516
+        ],
+        "label": "header pin 3 3.3V",
+        "name": "header 3.3V",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ],
+        "tag_text": "3.3V"
+      },
+      "TXD": {
+        "at": [
+          325,
+          540
+        ],
+        "label": "header TX",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ],
+        "tag_text": "TX"
+      },
+      "RXD": {
+        "at": [
+          324,
+          563
+        ],
+        "label": "header RX",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ],
+        "tag_text": "RX"
+      },
+      "IO0": {
+        "at": [
+          324,
+          586
+        ],
+        "label": "header IO0",
+        "tag": [
+          0,
+          -18,
+          "mb"
+        ],
+        "jog": [
+          [
+            -60,
+            0
+          ]
+        ]
+      },
+      "SHIELD": {
+        "at": [
+          500,
+          820
+        ],
+        "label": "module shield (GND)",
+        "short": "shield",
+        "tag_text": "shield = GND",
+        "tag": [
+          -18,
+          0,
+          "rm"
+        ]
+      }
+    },
+    "rotate": 180,
+    "crop": [
+      308,
+      440,
+      640,
+      1010
+    ],
+    "layout": {
+      "route": "sides",
+      "short_touch_tags": true
+    }
+  },
+  "chip": "esp32c3",
+  "board": {
+    "version": "Vital 100S-C_V1.3P1.4 (20221027)",
+    "read_on": "Vital100s-board_version.jpg"
+  }
+}
