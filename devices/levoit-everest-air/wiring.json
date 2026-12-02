@@ -1,0 +1,317 @@
+{
+  "title": "Everest Air",
+  "photo": "images/pcb.jpg",
+  "crop": [
+    1320,
+    300,
+    2660,
+    730
+  ],
+  "rotate": 180,
+  "source": "Board points from the close-ups in section 4 (power_pins.jpg, Uart_pins.jpg) and the debug header silkscreen; TP33 is the MCU's TX, as wired on a working unit (XIAO C3 D3 from TP33, D4 to TP82).",
+  "points": {
+    "P5V": {
+      "at": [
+        2592.5,
+        364
+      ],
+      "label": "+5 V",
+      "name": "+5 V (square pad)",
+      "tag": null,
+      "jog": [
+        [
+          -16,
+          0
+        ]
+      ]
+    },
+    "GND": {
+      "at": [
+        2570,
+        364
+      ],
+      "label": "GND",
+      "name": "GND next to +5 V",
+      "tag": null
+    },
+    "MCU_TX": {
+      "at": [
+        1614,
+        447.5
+      ],
+      "label": "TP33 (MCU TX)",
+      "tag": null
+    },
+    "MCU_RX": {
+      "at": [
+        1632,
+        468
+      ],
+      "label": "TP82 (MCU RX)",
+      "jog": [
+        [
+          0,
+          -16
+        ]
+      ],
+      "tag": null
+    },
+    "EN": {
+      "at": [
+        1367.5,
+        687.5
+      ],
+      "label": "EN",
+      "tag": [
+        0,
+        20,
+        "mt"
+      ]
+    },
+    "H_GND": {
+      "at": [
+        1425,
+        687.5
+      ],
+      "label": "header GND",
+      "tag": [
+        0,
+        -22,
+        "mb"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "P5V",
+      "name": "+5 V",
+      "volts": "5 V"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "GND next to +5 V"
+  },
+  "en_gnd": "H_GND",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D4"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D5"
+    }
+  },
+  "flash": {
+    "crop": [
+      1340,
+      470,
+      1760,
+      760
+    ],
+    "layout": {
+      "board_width": 900,
+      "adapter_x": 1260,
+      "route": "sides",
+      "short_touch_tags": true
+    },
+    "power": "V33",
+    "gnd": "H_GND",
+    "txd0": "TXD0",
+    "rxd0": "RXD0",
+    "io0": "IO0",
+    "touch": "SHIELD",
+    "points": {
+      "EN": {
+        "at": [
+          1367.5,
+          687.5
+        ],
+        "label": "EN",
+        "tag": [
+          16,
+          0,
+          "lm"
+        ]
+      },
+      "IO0": {
+        "at": [
+          1386.5,
+          687.5
+        ],
+        "label": "IO0",
+        "tag": [
+          -10,
+          100,
+          "rm"
+        ]
+      },
+      "V33": {
+        "at": [
+          1405.5,
+          687.5
+        ],
+        "label": "3V3",
+        "name": "header 3V3",
+        "tag": null,
+        "jog": [
+          [
+            0,
+            -40
+          ]
+        ]
+      },
+      "H_GND": {
+        "at": [
+          1425,
+          687.5
+        ],
+        "label": "GND",
+        "name": "header GND",
+        "tag": null,
+        "jog": [
+          [
+            0,
+            -65
+          ]
+        ]
+      },
+      "RXD0": {
+        "at": [
+          1444.5,
+          687.5
+        ],
+        "label": "RXD0",
+        "tag": null,
+        "jog": [
+          [
+            0,
+            -90
+          ]
+        ]
+      },
+      "TXD0": {
+        "at": [
+          1463,
+          687.5
+        ],
+        "label": "TXD0",
+        "tag": null,
+        "jog": [
+          [
+            0,
+            -115
+          ]
+        ]
+      },
+      "SHIELD": {
+        "at": [
+          1600,
+          600
+        ],
+        "label": "module shield (GND)",
+        "short": "shield",
+        "tag_text": "shield = GND",
+        "tag": [
+          0,
+          22,
+          "mt"
+        ]
+      }
+    },
+    "rotate": 180
+  },
+  "layout": {
+    "route": "sides",
+    "xiao_x": 1290,
+    "board_width": 900,
+    "power_exit": "down",
+    "board_y": 440
+  },
+  "magnifiers": [
+    {
+      "photo": "images/power_pins.jpg",
+      "crop": [
+        228,
+        1155,
+        1748,
+        2326
+      ],
+      "at": [
+        40,
+        120
+      ],
+      "width": 370,
+      "points": {
+        "P5V": {
+          "at": [
+            1094,
+            1512
+          ],
+          "tag": [
+            -24,
+            0,
+            "rm"
+          ],
+          "tag_text": "+5 V"
+        },
+        "GND": {
+          "at": [
+            1224,
+            1535
+          ],
+          "tag": [
+            0,
+            26,
+            "mt"
+          ],
+          "tag_text": "GND"
+        }
+      }
+    },
+    {
+      "photo": "images/Uart_pins.jpg",
+      "rotate": 37,
+      "crop": [
+        866,
+        1276,
+        3328,
+        2690
+      ],
+      "at": [
+        440,
+        120
+      ],
+      "width": 400,
+      "points": {
+        "MCU_RX": {
+          "at": [
+            1910,
+            1960
+          ],
+          "tag": [
+            -24,
+            0,
+            "rm"
+          ]
+        },
+        "MCU_TX": {
+          "at": [
+            2200,
+            2280
+          ],
+          "tag": [
+            24,
+            0,
+            "lm"
+          ]
+        }
+      }
+    }
+  ],
+  "board": {
+    "version": "High end Lite-C-V1.3.1P1.3.1SP5 (20211231)",
+    "read_on": "pcb_front.jpg"
+  }
+}
