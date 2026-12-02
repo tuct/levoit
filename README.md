@@ -275,7 +275,9 @@ build guide and YAML here.
 </table>
 
 Elsewhere: a [non-smart Core 300 with a broken PCB](https://www.reddit.com/r/homeassistant/comments/1rqz9gq/turned_a_broken_dumb_air_purifier_into_a_smart/)
-wired straight to an ESP32 (Reddit), and the
+wired straight to an ESP32 (Reddit), a
+[Core 300 with a XIAO ESP32-C6](https://github.com/thennen/esp32_levoit_core_300)
+that presses the original touch buttons, so the panel keeps working, and the
 [Core300-P](https://shop.silocitylabs.com/products/core300-p), a ready-made
 ESP32-C6 controller for the non-smart Core 300-P from Silo City Labs (check the
 Intertek number on the back, 5014566 or 5030453, before ordering).
