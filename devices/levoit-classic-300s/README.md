@@ -2,10 +2,12 @@
 
 # Levoit Classic 300S
 
-> 🚧 **Not tested on hardware.** `model: CLASSIC300S` on the
+> ✅ **Runs on an added XIAO ESP32-C3.** Flashed from Home Assistant on the EU
+> unit (MCU 1.0.25) and reported working by tuct on 2026-12-02; there is no
+> list of what was tried. The XIAO S3 and the original module are untested.
+> `model: CLASSIC300S` on the
 > [`levoit`](../../components/levoit/README.md#classic-300s-humidifier)
-> component is decoded from the [captures](uart/) and compiles; it has not run
-> on a unit yet.
+> component is decoded from the [captures](uart/).
 
 ## Quick Facts
 
@@ -39,7 +41,7 @@ From the user manual; the captures are linked where they have been taken.
 | [UART captures](uart/) | session1–14: start-up, pairing, empty tank, every app setting, the tank pulled while misting, a timer running out, the panel buttons, the 15 s reset |
 | Status and command decode ([PROTOCOL.md](PROTOCOL.md)) | every app command and status bytes 10–24; 25 from Taxom only |
 | `model:` on the component | `CLASSIC300S`, checked against the captured frames; compiles |
-| Hardware test | open |
+| Hardware test | works on an added XIAO ESP32-C3 (tuct, 2026-12-02); XIAO S3 and original module open |
 
 ## Pins
 

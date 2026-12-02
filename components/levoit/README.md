@@ -507,7 +507,7 @@ The MCU pushes its status on a change and about once a minute, so the component 
 
 #### Classic 300S (humidifier)
 
-`model: CLASSIC300S`, with the UART at **9600** baud. Decoded from captures of an EU unit with MCU 1.0.25 and the stock ESP ([uart/](../../devices/levoit-classic-300s/uart/)); the entities are in [common.yaml](../../devices/levoit-classic-300s/common.yaml). Compiles, not tested on hardware.
+`model: CLASSIC300S`, with the UART at **9600** baud. Decoded from captures of an EU unit with MCU 1.0.25 and the stock ESP ([uart/](../../devices/levoit-classic-300s/uart/)); the entities are in [common.yaml](../../devices/levoit-classic-300s/common.yaml). Works on an added XIAO ESP32-C3; the XIAO S3 and the original module are untested.
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
