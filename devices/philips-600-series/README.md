@@ -168,6 +168,15 @@ The SIP4 header is the ESP debug console, not the MCU link; see
 Solder 4 wires to the PCB test pads: **`+5V`, `GND`, `RX`, `TX`**. The RX/TX pads
 are **not** on the pin header — use the test pads near the original ESP32.
 
+The wiring on the board, for each XIAO config:
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: 5 V from +5V pad to 5V, GND pad to GND, RX pad (MCU TX) to D7 (RX), D6 (TX) to TX pad (MCU RX), and EN to SIP4 GND](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: 5 V from +5V pad to 5V, GND pad to GND, RX pad (MCU TX) to D7 (RX), D6 (TX) to TX pad (MCU RX), and EN to SIP4 GND](images/wiring-xiao-s3.jpg)
+
+The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
+
 #### AC0650
 ![AC0650 PCB — all relevant pins](./images/ac0650_wiring.jpg)
 ![AC0650 PCB - Close up](./images/ac0650_pcb_closer.jpg)

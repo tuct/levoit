@@ -260,7 +260,11 @@
       "summary": "Secure boot, so add an ESP; the AC0651 adds PM2.5, allergen index, Auto",
       "open": "easy",
       "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
-      "routes": ["add_esp"]
+      "routes": ["add_esp"],
+      "wiring": {
+        "c3": "devices/philips-600-series/images/wiring-xiao-c3.jpg",
+        "s3": "devices/philips-600-series/images/wiring-xiao-s3.jpg"
+      }
     },
     {
       "id": "philips-900-series",
