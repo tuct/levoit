@@ -218,7 +218,7 @@
       "spec": "6 L",
       "summary": "Cool mist, night light, one EU unit on MCU 1.0.25",
       "open": "easy",
-      "sections": {"disassembly": "opening-the-unit", "add_esp": "wiring"},
+      "sections": {"disassembly": "2-disassembly", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
       "routes": ["add_esp"],
       "wiring": {
         "xiao_c3": "devices/levoit-classic-300s/images/wiring-xiao-c3.jpg",
