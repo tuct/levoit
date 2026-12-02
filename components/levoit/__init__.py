@@ -15,7 +15,7 @@ CODEOWNERS = ["@tuct"]
 LEVOIT_VERSION = version_info.version()
 
 CONF_LEVOIT_MODEL = "model"
-VALID_MODELS = ["VITAL100S", "VITAL200S", "CORE200S", "CORE300S", "CORE400S", "CORE600S", "SPROUT", "EVERESTAIR", "SUPERIOR6000S", "ELEVA300X", "LV600S", "OASISMIST450S"] # same name: VITAL200S PRO == VITAL200S
+VALID_MODELS = ["VITAL100S", "VITAL200S", "CORE200S", "CORE300S", "CORE400S", "CORE600S", "SPROUT", "EVERESTAIR", "SUPERIOR6000S", "ELEVA300X", "LV600S", "OASISMIST450S", "CLASSIC300S"] # same name: VITAL200S PRO == VITAL200S
 
 CONF_LEVOIT_ID = "levoit"
 # Optional clock. The Eleva 300X MCU runs its quiet window itself and asks the
@@ -48,7 +48,7 @@ CONFIG_SCHEMA = cv.All(
 
 def _validate_uart(config):
     # The humidifiers on the fixed-layout protocol talk at 9600 8N1
-    if config[CONF_LEVOIT_MODEL] in ("LV600S", "OASISMIST450S"):
+    if config[CONF_LEVOIT_MODEL] in ("LV600S", "OASISMIST450S", "CLASSIC300S"):
         return uart.final_validate_device_schema(
             config[CONF_LEVOIT_MODEL], baud_rate=9600, data_bits=8, parity="NONE", stop_bits=1,
             require_tx=True, require_rx=True,

@@ -1,0 +1,23 @@
+# Levoit Classic 300S with a Seeed XIAO ESP32-C3 on the MCU link, the original
+# module held off with EN to GND (README, Wiring). The MCU TX line is above
+# 3.3 V: 3.97 V idle, 4.35 V high bits. Read the warning there before
+# connecting the XIAO's RX. Untested on hardware.
+substitutions:
+  device_name: levoit-classic-300s-c3
+  wifi_ap_ssid: "Levoit-Classic300S"
+  rx_pin: GPIO5  # XIAO ESP32-C3 pad D3 <- MCU TX (module pin 27)
+  tx_pin: GPIO4  # XIAO ESP32-C3 pad D2 -> MCU RX (module pin 28)
+
+esphome:
+  name: ${device_name}
+  min_version: 2026.6.0
+
+esp32:
+  board: seeed_xiao_esp32c3
+  framework:
+    type: esp-idf
+
+packages:
+  network: !include network.yaml
+  device: !include common.yaml
+  source: !include ../packages/source_local.yaml

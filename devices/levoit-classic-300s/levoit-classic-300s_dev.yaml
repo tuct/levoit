@@ -1,0 +1,26 @@
+# Levoit Classic 300S, flashing the original ESP32-C3-SOLO-1. The ESP <-> MCU
+# link (9600 8N1) is on module pins 27 (IO18, ESP RX) and 28 (IO19, ESP TX).
+# GPIO18/19 are the C3's USB pins, so ESPHome warns that USB-Serial-JTAG uses
+# them; that is expected. The flashing pads 4-6 are not traced yet (README).
+# Back up the stock firmware first. Untested on hardware.
+substitutions:
+  device_name: levoit-classic-300s
+  wifi_ap_ssid: "Levoit-Classic300S"
+  rx_pin: GPIO18  # ESP RX <- MCU TX (module pin 27)
+  tx_pin: GPIO19  # ESP TX -> MCU RX (module pin 28)
+
+esphome:
+  name: ${device_name}
+  min_version: 2026.6.0
+
+esp32:
+  board: esp32-c3-devkitm-1
+  flash_size: 4MB
+  flash_mode: dio
+  framework:
+    type: esp-idf
+
+packages:
+  network: !include network.yaml
+  device: !include common.yaml
+  source: !include ../packages/source_local.yaml

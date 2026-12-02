@@ -125,7 +125,7 @@ levoit:
   id: air_purifier
   model: CORE300S  # Options: VITAL100S, VITAL200S, CORE200S, CORE300S, CORE400S,
                    #          CORE600S, SPROUT, EVERESTAIR, SUPERIOR6000S, ELEVA300X,
-                   #          LV600S, OASISMIST450S
+                   #          LV600S, OASISMIST450S, CLASSIC300S
 ```
 
 #### Step 5: Compile and Flash
@@ -217,7 +217,7 @@ levoit:
   id: air_purifier
   model: CORE300S  # or VITAL100S, VITAL200S, CORE200S, CORE400S, CORE600S,
                    #    SPROUT, EVERESTAIR, ELEVA300X, SUPERIOR6000S (humidifier),
-                   #    LV600S, OASISMIST450S (humidifiers, uart at 9600)
+                   #    LV600S, OASISMIST450S, CLASSIC300S (humidifiers, uart at 9600)
 
 fan:
   - platform: levoit
@@ -446,6 +446,7 @@ Available speed levels and presets are based on model.
 | EverestAir | 1–3 | Auto, Turbo, Manual |
 | Eleva 300X | 1–4 (4 = Turbo) | Auto, Manual, Sleep |
 | OasisMist 450S | 1–9 (mist level) | Auto, Manual |
+| Classic 300S | 1–9 (mist level) | Auto, Manual, Sleep |
 
 The `fan_operating_mode` select exposes the active fan mode as a normal ESPHome select for dashboards that do not render fan presets directly. It stays synchronized with MCU fan-mode status and uses the same Manual / Sleep / Auto / Pet / Turbo model-specific modes as the fan preset path.
 
@@ -504,6 +505,24 @@ The MCU runs the quiet period itself. For the Timer trigger it needs the local t
 The MCU pushes its status on a change and about once a minute, so the component asks once at boot and after each target change, as the stock ESP does. The light platform's `type` defaults to `sprout`, so existing Sprout configs are unchanged.
 
 
+#### Classic 300S (humidifier)
+
+`model: CLASSIC300S`, with the UART at **9600** baud. Decoded from captures of an EU unit with MCU 1.0.25 and the stock ESP ([uart/](../../devices/levoit-classic-300s/uart/)); the entities are in [common.yaml](../../devices/levoit-classic-300s/common.yaml). Compiles, not tested on hardware.
+
+| Feature | Type | Config Key | Description |
+|---------|----|------------|-------------|
+| Humidifier | fan | — | Power, mist level 1–9 as the speed, Manual / Sleep / Auto as the preset |
+| Target Humidity | number | `humidity_target` | 30–80 %; set `min_value`/`max_value` in YAML. Sent with Auto or Sleep (CMD `01 80 40` / `01 82 40`); in Manual or while off nothing is sent and the number goes back |
+| Night Light | select | `nightlight` | Off / Mid (50 %) / Full (100 %) (CMD `01 03 A0`) |
+| Timer | number | `timer` | Minutes. Runs on the ESP, as on the stock firmware, and ends with a power off; the MCU only shows the timer icon (CMD `01 6A A2`) |
+| Auto Off | switch | `auto_off` | CMD `01 E5 A5`: on, misting stops at the target; off, it goes on at level 1. Auto and Sleep only. The MCU does not report it; the switch turns on when Target Reached does |
+| Display | switch | `display` | Display on/off |
+| Humidity, Temperature, Mist Level | sensor | `humidity`, `temperature`, `mist_level` | Mist level is 0 while not misting |
+| Water Tank Empty, Tank Removed, Humidifying, Target Reached | binary_sensor | `water_tank_empty`, `tank_removed`, `humidifying`, `target_reached` | |
+| Fault, Error Message | binary_sensor, text_sensor | `mcu_fault`, `error_message` | The MCU's error code (`E1`), from [Taxom's protocol notes](../../devices/levoit-classic-300s/PROTOCOL.md#other-work), not seen in a capture |
+| Power Button Held | binary_sensor | `power_button_held` | On about 5 s into a hold, off on release or at 15 s. The component does not reset anything at 15 s |
+
+
 #### Display / Light
 
 | Feature | Type | Config Key | Description |
@@ -511,7 +530,7 @@ The MCU pushes its status on a change and about once a minute, so the component 
 | Display | switch | `display` | Toggle the LED display on/off |
 | Child Lock | switch | `child_lock` | Disable physical buttons on the device |
 | Light Detect | switch | `light_detect` | Auto-dim display when ambient light is low **Vital Series + Core 600S + EverestAir + Eleva 300X** |
-| Night Light | select | `nightlight` | Night light brightness: Off / Mid / Full **Only Core200S** |
+| Night Light | select | `nightlight` | Night light brightness: Off / Mid / Full **Core200S + Classic 300S** |
 
 #### Timer
 

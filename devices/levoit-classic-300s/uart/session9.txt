@@ -1,0 +1,36 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session9.tsv), MCU->ESP and ESP->MCU, 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+# App timer. No frame carries a duration: the ESP runs the timer and only switches the timer indicator (01 6A A2)
+
+## timer-set: timer indicator on (01 6A A2, 01); the unit in Auto, the mist stops at the 50 % target (byte 16 to 01)
+   1.460  ESP->MCU  A5 22 2C 05 00 F9 01 6A A2 00 01
+   1.471  MCU->ESP  A5 12 2C 04 00 0B 01 6A A2 00
+   1.568  MCU->ESP  A5 02 2F 14 00 AD 01 85 40 00 19 00 01 01 00 00 00 00 01 32 38 17 00 05 00 00
+   2.595  MCU->ESP  A5 02 30 14 00 B1 01 85 40 00 19 00 01 01 00 00 01 00 00 32 38 17 00 00 00 00
+   5.677  MCU->ESP  A5 02 31 14 00 AF 01 85 40 00 19 00 01 01 00 00 01 00 00 32 39 17 00 00 00 00
+   9.787  MCU->ESP  A5 02 32 14 00 AD 01 85 40 00 19 00 01 01 00 00 01 00 00 32 3A 17 00 00 00 00
+
+## display-on: display on (01 05 A1, 64) with the Wi-Fi LED on (01 29 A1, 01 00 00 00 00); the Wi-Fi LED frame gets no ACK and is sent again
+  21.736  ESP->MCU  A5 22 2D 05 00 FB 01 05 A1 00 64
+  21.748  MCU->ESP  A5 12 2D 04 00 70 01 05 A1 00
+  21.771  ESP->MCU  A5 22 2E 0A 00 34 01 29 A1 00 01 00 00 00 00 00
+  21.865  MCU->ESP  A5 02 33 14 00 47 01 85 40 00 19 00 01 01 00 00 01 64 00 32 3A 18 00 00 00 00
+  23.771  ESP->MCU  A5 22 2E 0A 00 34 01 29 A1 00 01 00 00 00 00 00
+  23.788  MCU->ESP  A5 12 2E 04 00 4B 01 29 A1 00
+  23.879  MCU->ESP  A5 02 34 14 00 46 01 85 40 00 19 00 01 01 00 00 01 64 00 32 3A 18 00 00 00 00
+  30.351  MCU->ESP  A5 02 35 14 00 46 01 85 40 00 19 00 01 01 00 00 01 64 00 32 39 18 00 00 00 00
+
+## timer-off: timer indicator off (01 6A A2, 00)
+  31.080  ESP->MCU  A5 22 2F 05 00 F7 01 6A A2 00 00
+  31.091  MCU->ESP  A5 12 2F 04 00 08 01 6A A2 00
+  31.194  MCU->ESP  A5 02 36 14 00 45 01 85 40 00 19 00 01 01 00 00 01 64 00 32 39 18 00 00 00 00
+  34.481  MCU->ESP  A5 02 37 14 00 43 01 85 40 00 19 00 01 01 00 00 01 64 00 32 3A 18 00 00 00 00
+
+## timer-set-again: timer indicator on (01 6A A2, 01); no other frame until the capture ends 43 s later
+  36.997  ESP->MCU  A5 22 30 05 00 F5 01 6A A2 00 01
+  37.009  MCU->ESP  A5 12 30 04 00 07 01 6A A2 00
+  37.111  MCU->ESP  A5 02 38 14 00 42 01 85 40 00 19 00 01 01 00 00 01 64 00 32 3A 18 00 00 00 00
+  38.652  MCU->ESP  A5 02 39 14 00 42 01 85 40 00 19 00 01 01 00 00 01 64 00 32 39 18 00 00 00 00
+  75.637  MCU->ESP  A5 02 3A 14 00 40 01 85 40 00 19 00 01 01 00 00 01 64 00 32 3A 18 00 00 00 00
+  79.746  MCU->ESP  A5 02 3B 14 00 40 01 85 40 00 19 00 01 01 00 00 01 64 00 32 39 18 00 00 00 00

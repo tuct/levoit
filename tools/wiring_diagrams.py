@@ -365,7 +365,8 @@ def route_sides(cv: Canvas, board: Board, spec: dict, chip: str, pins, xiao, fee
     right = [(point, pin, colour) for point, pin, colour in link if pin not in LEFT]
     en_gnd = spec["en_gnd"]
 
-    boxes = point_boxes(cv, board, {f[0] for f in feeds} | {"MCU_TX", "MCU_RX", "EN", en_gnd}, {"EN": "EN → GND"})
+    also = {a for p in ("MCU_TX", "MCU_RX") for a in board.points[p].get("also", [])}
+    boxes = point_boxes(cv, board, {f[0] for f in feeds} | {"MCU_TX", "MCU_RX", "EN", en_gnd} | also, {"EN": "EN → GND"})
 
     n = len(feeds)
     cols = [px0 - 25 - 25 * k for k in range(n)]  # 0 nearest the photo
@@ -599,6 +600,11 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     for point, colour in (("MCU_TX", "blue"), ("MCU_RX", "yellow")):
         cv.ring(board.at(point), colour)
         board.label(cv, point, colour)
+        # `also` on an MCU point: the same signal elsewhere (a module pin),
+        # ringed and named in the wire's colour, with no wire to it
+        for other in board.points[point].get("also", []):
+            cv.ring(board.at(other), colour)
+            board.label(cv, other, colour)
     cv.ring(en, "black")
     cv.ring(gp, "black")
     board.label(cv, "EN", "black", "EN → GND")

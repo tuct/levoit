@@ -87,7 +87,7 @@ namespace esphome
             this->traits.set_options({"Manual", "Auto"});
           else if (parent_ && parent_->get_model() == ModelType::EVERESTAIR)
             this->traits.set_options({"Manual", "Sleep", "Auto", "Turbo"});
-          else if (parent_ && parent_->get_model() == ModelType::ELEVA300X)
+          else if (parent_ && (parent_->get_model() == ModelType::ELEVA300X || parent_->get_model() == ModelType::CLASSIC300S))
             this->traits.set_options({"Manual", "Sleep", "Auto"});
           else
             this->traits.set_options({"Manual"});

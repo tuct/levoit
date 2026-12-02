@@ -1,0 +1,9 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session10.tsv), MCU->ESP and ESP->MCU, 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+
+## warming: the room warmed to move the temperature (tried); byte 21 stays 18 (24), byte 20 between 38 and 39
+  28.322  MCU->ESP  A5 02 42 14 00 39 01 85 40 00 19 00 01 01 00 00 01 64 00 32 39 18 00 00 00 00
+  32.431  MCU->ESP  A5 02 43 14 00 39 01 85 40 00 19 00 01 01 00 00 01 64 00 32 38 18 00 00 00 00
+  36.541  MCU->ESP  A5 02 44 14 00 37 01 85 40 00 19 00 01 01 00 00 01 64 00 32 39 18 00 00 00 00
+  48.869  MCU->ESP  A5 02 45 14 00 37 01 85 40 00 19 00 01 01 00 00 01 64 00 32 38 18 00 00 00 00

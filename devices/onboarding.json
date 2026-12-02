@@ -208,6 +208,24 @@
       }
     },
     {
+      "id": "levoit-classic-300s",
+      "models": ["CLASSIC300S"],
+      "title": "Classic 300S",
+      "photo": "docs/images/devices/levoit-classic-300s.jpg",
+      "guide": "devices/levoit-classic-300s",
+      "status": "untested",
+      "status_note": "Compiles, not tested on hardware",
+      "spec": "6 L",
+      "summary": "Cool mist, night light, one EU unit on MCU 1.0.25",
+      "open": "easy",
+      "sections": {"disassembly": "opening-the-unit", "add_esp": "wiring"},
+      "routes": ["add_esp"],
+      "wiring": {
+        "xiao_c3": "devices/levoit-classic-300s/images/wiring-xiao-c3.jpg",
+        "s3": "devices/levoit-classic-300s/images/wiring-xiao-s3.jpg"
+      }
+    },
+    {
       "id": "levoit-dual200s",
       "title": "Dual 200S",
       "photo": "docs/images/devices/levoit-dual200s.jpg",

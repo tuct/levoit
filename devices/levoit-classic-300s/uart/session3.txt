@@ -1,0 +1,24 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session3.tsv), MCU->ESP and ESP->MCU, 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+
+## power-on-empty: app power on (01 00 A0, 01) with the tank empty; status byte 13 goes to 01
+  10.580  ESP->MCU  A5 22 07 05 00 8A 01 00 A0 00 01
+  10.595  MCU->ESP  A5 12 07 04 00 9C 01 00 A0 00
+  10.697  MCU->ESP  A5 02 11 14 00 79 01 85 40 00 19 00 01 01 00 01 00 64 00 2D 30 17 00 00 00 00
+
+## auto-off-empty: the MCU switches itself off 18.5 s later (byte 13 to 00)
+  29.190  MCU->ESP  A5 02 12 14 00 79 01 85 40 00 19 00 01 00 00 01 00 64 00 2D 30 17 00 00 00 00
+
+## power-on-again: app power on again, tank still empty
+  60.447  ESP->MCU  A5 22 08 05 00 89 01 00 A0 00 01
+  60.462  MCU->ESP  A5 12 08 04 00 9B 01 00 A0 00
+  60.565  MCU->ESP  A5 02 13 14 00 77 01 85 40 00 19 00 01 01 00 01 00 64 00 2D 30 17 00 00 00 00
+
+## water-added: water added (byte 14 stays 00, the tank is not reported out); byte 15 goes 01 to 00, then the unit switches off (byte 13 to 00)
+  78.336  MCU->ESP  A5 02 14 14 00 77 01 85 40 00 19 00 01 01 00 00 00 64 00 2D 30 17 00 00 00 00
+  79.055  MCU->ESP  A5 02 15 14 00 77 01 85 40 00 19 00 01 00 00 00 00 64 00 2D 30 17 00 00 00 00
+
+## panel-power-on: power on from the panel (no ESP frame); byte 13 and byte 18 to 01, byte 20 from 30 to 32 eleven seconds later
+  82.240  MCU->ESP  A5 02 16 14 00 74 01 85 40 00 19 00 01 01 00 00 00 64 01 2D 30 17 00 00 00 00
+  93.539  MCU->ESP  A5 02 17 14 00 71 01 85 40 00 19 00 01 01 00 00 00 64 01 2D 32 17 00 00 00 00

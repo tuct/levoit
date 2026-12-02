@@ -1,0 +1,19 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session8.tsv), MCU->ESP and ESP->MCU, 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+
+## night-light: app night light 50 %, 100 %, off (01 03 A0, 01 NN); status byte 24 follows: 32, 64, 00
+   3.701  ESP->MCU  A5 22 25 06 00 36 01 03 A0 00 01 32
+   3.718  MCU->ESP  A5 12 25 04 00 7B 01 03 A0 00
+   3.820  MCU->ESP  A5 02 27 14 00 88 01 85 40 00 19 00 01 01 00 00 01 00 00 32 36 17 02 00 32 00
+   7.191  ESP->MCU  A5 22 26 06 00 03 01 03 A0 00 01 64
+   7.204  MCU->ESP  A5 12 26 04 00 7A 01 03 A0 00
+   7.293  MCU->ESP  A5 02 28 14 00 55 01 85 40 00 19 00 01 01 00 00 01 00 00 32 36 17 02 00 64 00
+   8.921  ESP->MCU  A5 22 27 06 00 66 01 03 A0 00 01 00
+   8.937  MCU->ESP  A5 12 27 04 00 79 01 03 A0 00
+   9.039  MCU->ESP  A5 02 29 14 00 B8 01 85 40 00 19 00 01 01 00 00 01 00 00 32 36 17 02 00 00 00
+
+## power-off: app power off (01 00 A0, 00); byte 13 and byte 16 to 00
+  11.471  ESP->MCU  A5 22 28 05 00 6A 01 00 A0 00 00
+  11.484  MCU->ESP  A5 12 28 04 00 7B 01 00 A0 00
+  11.587  MCU->ESP  A5 02 2A 14 00 B9 01 85 40 00 19 00 01 00 00 00 00 00 00 32 36 17 02 00 00 00

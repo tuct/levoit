@@ -1,0 +1,31 @@
+# Classic 300S EU, stock ESP firmware 3.0.0, stock MCU firmware 1.0.25
+# Logic 2 data table (session7.tsv), MCU->ESP and ESP->MCU, 9600 8N1
+# Time in seconds from capture start; every frame passes the length and checksum checks
+
+## sleep-target-66: app Auto to Sleep, target 66 % kept (01 82 40, 42 3D 47 09 05 01); mode byte 22 to 02, mist level byte 23 from 09 to 05
+   1.511  MCU->ESP  A5 02 29 14 00 9A 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3D 17 00 09 00 00
+   4.057  ESP->MCU  A5 22 20 0A 00 76 01 82 40 00 42 3D 47 09 05 01
+   4.074  MCU->ESP  A5 12 20 04 00 61 01 82 40 00
+   4.177  MCU->ESP  A5 02 2A 14 00 9B 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3D 17 02 05 00 00
+   5.615  MCU->ESP  A5 02 2B 14 00 9B 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3C 17 02 05 00 00
+  13.832  MCU->ESP  A5 02 2C 14 00 9B 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3B 17 02 05 00 00
+  17.941  MCU->ESP  A5 02 2D 14 00 9B 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3A 17 02 05 00 00
+  22.049  MCU->ESP  A5 02 2E 14 00 98 01 85 40 00 19 00 01 01 00 00 00 00 01 42 3C 17 02 05 00 00
+  26.158  MCU->ESP  A5 02 2F 14 00 9A 01 85 40 00 19 00 01 01 00 00 00 00 01 42 39 17 02 05 00 00
+
+## sleep-target-50: app target 50 %, below the room's 56 %; the mist stops, byte 16 to 01. The 01 84 40 query (40.690) gets no ACK and is sent again (42.684); after it the MCU's own counter goes from 32 to 23
+  30.267  MCU->ESP  A5 02 30 14 00 9A 01 85 40 00 19 00 01 01 00 00 00 00 01 42 38 17 02 05 00 00
+  40.652  ESP->MCU  A5 22 21 0A 00 A5 01 82 40 00 32 2D 37 09 05 01
+  40.669  MCU->ESP  A5 12 21 04 00 60 01 82 40 00
+  40.690  ESP->MCU  A5 22 22 04 00 4D 01 84 40 00
+  40.780  MCU->ESP  A5 02 31 14 00 AC 01 85 40 00 19 00 01 01 00 00 01 00 01 32 38 17 02 01 00 00
+  41.602  MCU->ESP  A5 02 32 14 00 AD 01 85 40 00 19 00 01 01 00 00 01 00 00 32 38 17 02 00 00 00
+  42.684  ESP->MCU  A5 22 22 04 00 4D 01 84 40 00
+
+## auto-off: app auto-off off (01 E5 A5, 00): byte 16 to 00, misting again at level 1; on (01): stopped again, byte 16 to 01
+  42.731  MCU->ESP  A5 12 22 14 00 AE 01 84 40 00 19 00 01 01 00 00 01 00 00 32 38 17 02 00 00 00
+  46.738  MCU->ESP  A5 02 23 14 00 BD 01 85 40 00 19 00 01 01 00 00 01 00 00 32 37 17 02 00 00 00
+  55.780  ESP->MCU  A5 22 23 05 00 85 01 E5 A5 00 00
+  55.792  MCU->ESP  A5 12 23 04 00 96 01 E5 A5 00
+  56.001  MCU->ESP  A5 02 24 14 00 BB 01 85 40 00 19 00 01 01 00 00 00 00 01 32 37 17 02 01 00 00
+  56.601  ESP->MCU  A5 22 24 05 00 83 01 E5 A5 00 01

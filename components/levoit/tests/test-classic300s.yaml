@@ -1,0 +1,28 @@
+substitutions:
+  rx_pin: GPIO18
+  tx_pin: GPIO19
+
+esphome:
+  name: test-levoit-classic300s
+  min_version: 2026.6.0
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+  baud_rate: 0
+
+api:
+
+wifi:
+  ssid: compile-test
+  password: compile-test
+
+packages:
+  device: !include ../../../devices/levoit-classic-300s/common.yaml
+
+external_components:
+  - source: ../..
+    components: [levoit]

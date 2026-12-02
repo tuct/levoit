@@ -4,6 +4,7 @@
 #include "sprout_status.h"
 #include "superior_status.h"
 #include "oasismist_status.h"
+#include "classic300s_status.h"
 #include "levoit_log.h"
 #include "types.h"
 
@@ -327,6 +328,32 @@ namespace levoit
               (msg_type == 0x12 && ptype0 == 0x10 && ptype1 == 0x41))
           {
             decode_oasismist_status(self, payload, payload_len);
+          }
+        }
+        if (model == ModelType::CLASSIC300S)
+        {
+          // Classic 300S: status pushed as REPORT 01 85 40 on every change, and
+          // the same payload in the ACK to the 01 84 40 request. Neither is
+          // ACKed by the stock ESP (devices/levoit-classic-300s/uart/session1.txt).
+          if ((msg_type == 0x02 && ptype0 == 0x85 && ptype1 == 0x40) ||
+              (msg_type == 0x12 && ptype0 == 0x84 && ptype1 == 0x40))
+          {
+            decode_classic300s_status(self, payload, payload_len);
+          }
+          // Power button held, as REPORT: 01 02 D1 02 at about 5 s, 03 on
+          // release (session2); 01 03 D1 04 at about 15 s, the reset (session14)
+          if (msg_type == 0x02 && ptype0 == 0x02 && ptype1 == 0xD1 && payload_len >= 1)
+          {
+            if (payload[0] == 0x02)
+              self->publish_binary_sensor(BinarySensorType::POWER_BUTTON_HELD, true);
+            else if (payload[0] == 0x03)
+              self->publish_binary_sensor(BinarySensorType::POWER_BUTTON_HELD, false);
+          }
+          // No release event follows the 15 s one (session14), so the hold ends here
+          if (msg_type == 0x02 && ptype0 == 0x03 && ptype1 == 0xD1)
+          {
+            ESP_LOGI(TAG_DEC, "Power button held 15 s (the stock firmware resets here)");
+            self->publish_binary_sensor(BinarySensorType::POWER_BUTTON_HELD, false);
           }
         }
       }
