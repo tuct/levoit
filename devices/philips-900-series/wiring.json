@@ -1,0 +1,130 @@
+{
+  "title": "Philips 900 series (AC0950 / AC0951)",
+  "photo": "images/mxchip_emc6069_pins.jpg",
+  "crop": [
+    150,
+    0,
+    1500,
+    1150
+  ],
+  "rotate": 90,
+  "source": "Board points from the annotated MXCHIP photo in section 4 (+5V, GND, A, B, C), turned so the module's antenna points up; C is the module's reset/enable, tied straight to GND (README section 4).",
+  "layout": {
+    "board_width": 560,
+    "xiao_x": 1290,
+    "route": "sides"
+  },
+  "points": {
+    "P5V": {
+      "at": [
+        356,
+        24
+      ],
+      "label": "+5V (header)",
+      "name": "+5V on the 4-pin header",
+      "tag": [
+        0,
+        -18,
+        "mb"
+      ]
+    },
+    "GND": {
+      "at": [
+        369,
+        116
+      ],
+      "label": "GND (header)",
+      "tag": [
+        16,
+        -12,
+        "lb"
+      ],
+      "jog": [
+        [
+          0,
+          34
+        ]
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        615,
+        317
+      ],
+      "label": "pad A (MCU TX)",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        707,
+        306
+      ],
+      "label": "pad B (MCU RX)",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "EN": {
+      "at": [
+        810,
+        302
+      ],
+      "label": "pad C (reset / enable)",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ],
+      "jog": [
+        [
+          0,
+          -30
+        ],
+        [
+          170,
+          -30
+        ],
+        [
+          170,
+          280
+        ],
+        [
+          -90,
+          280
+        ]
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "P5V",
+      "name": "+5V on the 4-pin header",
+      "volts": "5 V"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "GND on the 4-pin header"
+  },
+  "en_gnd": "GND",
+  "xiao": {
+    "c3": {
+      "rx": "D7",
+      "tx": "D10"
+    },
+    "s3": {
+      "rx": "D7",
+      "tx": "D10"
+    }
+  },
+  "board": {
+    "version": "TL-2780-C-V1.0 (sticker TL2780-C-V1.0, HV1.00 SV1.01)",
+    "read_on": "ac0951_pcb_display_side.jpg (AC0951)"
+  }
+}
