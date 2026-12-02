@@ -170,11 +170,14 @@ class Board:
         self.x0, self.y0, self.cx0, self.cy0 = x0, y0, box[0], box[1]
         self.box = (x0, y0, x0 + photo.width * self.scale, y0 + photo.height * self.scale)
         self.points = spec["points"]
+        self.fixed = {}  # points on a panel: canvas coordinates
 
     def _turn(self, x: float, y: float) -> tuple[float, float]:
         return turn(x, y, self.w, self.h, self.rotate)
 
     def at(self, name: str) -> tuple[float, float]:
+        if name in self.fixed:
+            return self.fixed[name]
         x, y = self._turn(*self.points[name]["at"])
         return (self.x0 + (x - self.cx0) * self.scale, self.y0 + (y - self.cy0) * self.scale)
 
@@ -436,6 +439,38 @@ def magnifier(cv: Canvas, folder: Path, board: Board, m: dict, colours: dict) ->
         cv.tag((px + dx, py + dy), p.get("tag_text", board.points[name]["label"]), colour, anchor, 15)
 
 
+def open_panel(folder: Path, m: dict):
+    """A panel's (or magnifier's) photo, turned (any angle) and cropped."""
+    photo = Image.open(folder / m["photo"]).convert("RGB")
+    if m.get("rotate"):
+        photo = photo.rotate(m["rotate"], resample=Image.BICUBIC, expand=True, fillcolor=(255, 255, 255))
+    return photo.crop(tuple(m["crop"]))
+
+
+def panels_height(folder: Path, spec: dict) -> float:
+    return sum(30 + open_panel(folder, m).height * m["width"] / open_panel(folder, m).width + 24 for m in spec.get("panels", []))
+
+
+def place_panels(cv: Canvas, folder: Path, board: Board, spec: dict) -> None:
+    """`panels`: a second photo under the board for points the board photo does
+    not show (a pad elsewhere on the board, from another photo). Its points are
+    wired like board points; `at` and `crop` in pixels of the turned photo."""
+    x0, y = board.box[0], board.box[3]
+    for m in spec.get("panels", []):
+        photo = open_panel(folder, m)
+        s = m["width"] / photo.width
+        y += 30
+        cv.img.paste(photo.resize((round(m["width"] * K), round(photo.height * s * K)), Image.LANCZOS), cv.s(x0, y))
+        h = photo.height * s
+        cv.g.rectangle(cv.s(x0 - 3, y - 3, x0 + m["width"] + 3, y + h + 3), outline=INK, width=2 * K)
+        cv.text((x0 + m["width"] + 14, y + 4), m.get("caption", ""), 14, True, fill=MUTED)
+        for name, p in m["points"].items():
+            board.fixed[name] = (x0 + (p[0] - m["crop"][0]) * s, y + (p[1] - m["crop"][1]) * s)
+        y += h
+        bx0, by0, bx1, by1 = board.box
+        board.box = (bx0, by0, max(bx1, x0 + m["width"]), y)
+
+
 def board_line(cv: Canvas, spec: dict, y: float) -> None:
     """`board` in wiring.json: the board revision the drawing was made on, and
     the photo it was read on, so a newer board can be told apart later."""
@@ -456,8 +491,8 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     sides = spec.get("layout", {}).get("route") == "sides"
     # power feeds: the supplies, GND, and an alternative supply's own GND
     n_feeds = len(spec["power"]) + 1 + sum(1 for p in spec["power"] if p.get("alternative") and p.get("gnd"))
-    width, height = layout(folder, spec, 110 if down else 35 + 25 * n_feeds if sides else 0)
-    cv = Canvas(height)
+    width, height = layout(folder, spec, (110 if down else 35 + 25 * n_feeds if sides else 0) + panels_height(folder, spec))
+    cv = Canvas(int(height))
     cv.text((40, 24), f"{spec['title']}: add a {CHIP[chip]}", 28, True)
     power = spec["power"]
     supply = " or ".join(f"{p['volts']} from {p['name']}" for p in power)
@@ -465,6 +500,7 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
     board_line(cv, spec, 94)
     margin = sides and spec["layout"].get("power_exit") != "down"
     board = Board(cv, folder, spec, 40 + 25 * n_feeds + 20 if margin else 40, board_top(spec), width)
+    place_panels(cv, folder, board, spec)
     pins, (bx0, by0, bx1, by1) = place_xiao(cv, chip, spec.get("layout", {}).get("xiao_x", 1290), board_top(spec) + 40, 380)
     px0, py0, px1, py1 = board.box
 
