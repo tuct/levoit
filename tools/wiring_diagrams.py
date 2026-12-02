@@ -184,6 +184,9 @@ class Board:
         for vx, vy in self.points[name].get("via", []):
             x, y = self._turn(vx, vy)
             out.append((self.x0 + (x - self.cx0) * self.scale, self.y0 + (y - self.cy0) * self.scale))
+        # `jog`: then canvas offsets from the point, easier to write than photo pixels
+        px, py = self.at(name)
+        out += [(px + dx, py + dy) for dx, dy in self.points[name].get("jog", [])]
         return out
 
     def label(self, cv: Canvas, name: str, colour: str, text: str | None = None) -> None:
@@ -527,8 +530,14 @@ def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dic
     wires, rows = min((make(o, c) for o in permutations(n) for c in permutations(n)), key=lambda m: _score(problems(m[0], boxes), m[0]))
     io, en, touch = board.at(f["io0"]), board.at("EN"), board.at(f["touch"])
     side = -12 if touch[0] > max(io[0], en[0]) else 12
-    cands = [[("IO0 touch", "IO0", {f["io0"], f["touch"]}, [io, (io[0], touch[1] + a), (touch[0] + side, touch[1] + a)]),
-              ("EN touch", "EN", {"EN", f["touch"]}, [en, (en[0], touch[1] - a), (touch[0] + side, touch[1] - a)])] for a in (-10, 10)]
+
+    def touch_path(name, lane):
+        p, v = board.at(name), board.via(name)
+        last = v[-1] if v else p
+        return [p, *v, (last[0], lane), (touch[0] + side, lane)]
+
+    cands = [[("IO0 touch", "IO0", {f["io0"], f["touch"]}, touch_path(f["io0"], touch[1] + a)),
+              ("EN touch", "EN", {"EN", f["touch"]}, touch_path("EN", touch[1] - a))] for a in (-10, 10)]
     touches = min(cands, key=lambda w: _score(problems(wires + w, boxes), w))
     for warning in sorted(set(problems(wires + touches, boxes))):
         print(f"  {spec['title']} flash: {warning}")
