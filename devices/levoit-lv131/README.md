@@ -11,7 +11,7 @@ levoit reused the same components between this and the wireless model. The steps
 shared by all devices are in the [install guide](../../docs/installing.md);
 this page has what is particular to the LV-PUR131.
 
-![Whole mod](./images/whole.jpg)
+<img src="./images/whole.jpg" width="420" alt="Whole mod">
 
 ## Quick Facts
 
@@ -59,16 +59,16 @@ Same as the S model: [LV-PUR131S disassembly](../levoit-lv131s/README.md#2-disas
 We need to force the board to behave like the S model so the S mod works here as well. To acomplish this we need to add a voltage divider, cut a trace, and desolder the old UC.
 
 This is what the board looks like:
-![Board](./images/board.gif)
+<img src="./images/board.gif" width="420" alt="Board">
 
 This is what the mod schematics look like. Only the parts interesting us are laid down, I did not copy the whole board. The mod parts are marked in red:
-![Schematics](./images/schematics.png)
+<img src="./images/schematics.png" width="600" alt="Schematics">
 
 This is what example solder points look like:
-![Solder points](./images/solder_points.jpg)
+<img src="./images/solder_points.jpg" width="420" alt="Solder points">
 
 This is what the finished board looks like. Sorry for the flux, I ran out of IPA: 
-![Mod](./images/mod.png)
+<img src="./images/mod.png" width="600" alt="Mod">
 
 #### Important?
 - The original UC is stuck in place with some kind of glue. You might have to apply a bit of force to get it to move.

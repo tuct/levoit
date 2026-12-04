@@ -9,7 +9,7 @@ ESP32-S3 takes its place. The steps shared by all devices are in the
 [install guide](../../docs/installing.md); this page has what is particular to
 the Mini.
 
-![Levoit Mini Custom Build](./photos/da_06.jpg)
+<img src="./photos/da_06.jpg" width="420" alt="Levoit Mini Custom Build">
 
 ## Quick Facts
 
@@ -34,8 +34,8 @@ the Mini.
   * Filter replacement reminders
 * **Compact & Custom** – Custom PCB with built-in components; 3D-printed enclosure parts for seamless integration
 
-![Home Assistant Dashboard - Controls](./photos/ha_one.png)
-![Home Assistant Dashboard - Diagnostics](./photos/ha_two.png)
+<img src="./photos/ha_one.png" width="49%" alt="Home Assistant Dashboard - Controls">
+<img src="./photos/ha_two.png" width="49%" alt="Home Assistant Dashboard - Diagnostics">
 
 ## Usage Instructions
 
@@ -63,13 +63,13 @@ into the Device Builder. [Step by step](../../docs/installing.md#manually).
 * Remove the Air Filter
 * Remove the 4 Screws 
 
-  ![a](./photos/da_01.jpg)
+  <img src="./photos/da_01.jpg" width="420" alt="a">
 * User a long Screwdriver or similar item to carfully lift the top, by pushing inwards and down, after the first one or two are open, continue from the outside 
 
-  ![a](./photos/da_02.jpg)
+  <img src="./photos/da_02.jpg" width="420" alt="a">
 * Unplug the original PCB 
 
-  ![a](./photos/da_03.jpg)
+  <img src="./photos/da_03.jpg" width="420" alt="a">
 
 ## 3. Build the custom PCB
 
@@ -91,7 +91,7 @@ into the Device Builder. [Step by step](../../docs/installing.md#manually).
 
 ### Custom PCB
 
-![Custom PCB](./photos/pcb.png)
+<img src="./photos/pcb.png" width="600" alt="Custom PCB">
 
 Files: [Gerber and schematic](./PCB/), [schematic image](./photos/schematics.png).
 
@@ -128,10 +128,10 @@ Models: [`3dparts/`](./3dparts/).
 ## 5. Assembly
 
 * Insert the replacement top housing (larger custom-printed part) and connect the new PCB to the device's internal connectors:
-  ![PCB installed in device](./photos/da_05.jpg)
+  <img src="./photos/da_05.jpg" width="420" alt="PCB installed in device">
 
 * Cross-reference the original connector positions and replicate the same connections:
-  ![Original connector reference](./photos/da_04.jpg)
+  <img src="./photos/da_04.jpg" width="420" alt="Original connector reference">
 
 * Connect the LCD and button assembly to the main PCB
 
@@ -141,6 +141,6 @@ Models: [`3dparts/`](./3dparts/).
 
 ## Leftover Original Parts
 
-![Original components not needed](./photos/leftovers.jpg)
+<img src="./photos/leftovers.jpg" width="420" alt="Original components not needed">
 
 The original ESP32 and peripheral components from the factory PCB are no longer needed.

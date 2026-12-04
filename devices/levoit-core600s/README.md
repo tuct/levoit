@@ -71,27 +71,27 @@ esphome run levoit-core600s-s3.yaml
 
 Remove the base and filter from the upper assembly. Turn upside down.
 
-![Levoit Core 600S Underside](images/C600S_underside_annotated.jpg)
+<img src="images/C600S_underside_annotated.jpg" width="420" alt="Levoit Core 600S Underside">
 
 Remove the screws highlighted in green. You can also remove the screws highlighted in blue to remove the fan grille and gasket piece to make removing the fan less unwieldy. In that case, the PM2.5 sensor will be lose so be careful.
 
-![Levoit Core 600S Upper Inside](images/C600S_inside_upper_assembly.jpg)
+<img src="images/C600S_inside_upper_assembly.jpg" width="420" alt="Levoit Core 600S Upper Inside">
 
 To release the fan, remove the screws hidden behind plastic plugs in each of the handle.
 
-![Levoit Core 600S Handle Screws](images/C600S_handle_screws.jpg)
+<img src="images/C600S_handle_screws.jpg" width="420" alt="Levoit Core 600S Handle Screws">
 
 Then pop the handles out and carefully slide the fan assembly out slightly. There are a couple of cables connecting to the control board which is clipped into the top fan grille. Luckily the holes left by the handles make it relatively easy to unplug these from the connectors on the control board.
 
-![Levoit 600S Access Hole](images/C600S_handle_access_hole.jpg)
+<img src="images/C600S_handle_access_hole.jpg" width="420" alt="Levoit 600S Access Hole">
 
 Carefully unplug these cables before pulling the fan assembly out.
 
-![Levoit 600S Unplugging Cables](images/C600S_unplugging_cables.jpg)
+<img src="images/C600S_unplugging_cables.jpg" width="420" alt="Levoit 600S Unplugging Cables">
 
 That will get you access to flash the ESP32.
 
-![Levoit 600S Top Case](images/C600S_top_case.jpg)
+<img src="images/C600S_top_case.jpg" width="420" alt="Levoit 600S Top Case">
 
 ## 3. Flash the original ESP32
 
@@ -101,7 +101,7 @@ The header for the ESP32 is highlighted in blue. Connect your UART adapter here,
 
 The header for the microvontroller is highlighted in yellow. This is not what you're looking for if you're looking to flash esphome.
 
-![Levoit 600S Control Board](images/C600S_control_board_annotated.jpg)
+<img src="images/C600S_control_board_annotated.jpg" width="420" alt="Levoit 600S Control Board">
 
 It is recommended to replace the original module with a new ESP module.
 

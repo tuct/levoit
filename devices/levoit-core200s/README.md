@@ -96,13 +96,13 @@ two UART pins first, see
 * Unscrew the logic board / top module 
 * Unplug the logic board
 
-![Teardown](./images/teardown_1.jpg)
+<img src="./images/teardown_1.jpg" width="420" alt="Teardown">
 
 ### PCB
 
-![PCB back](./images/pcb_back.jpg)
+<img src="./images/pcb_back.jpg" width="420" alt="PCB back">
 
-![PCB front](./images/pcb_front.jpg)
+<img src="./images/pcb_front.jpg" width="420" alt="PCB front">
 
 ## 3. Flash the original ESP32
 
@@ -208,7 +208,7 @@ ESP's RX) and `RXD` (by R32, the MCU's RX), as wired in the photo below and in
 the diagrams; the names are the MCU's, the table's are the ESP's. They are not
 the `TXD` / `RXD` of ISP1.
 
-![PCB ESP32-S3 wiring](./images/pcb_wire_s3.jpg)
+<img src="./images/pcb_wire_s3.jpg" width="420" alt="PCB ESP32-S3 wiring">
 
 > Pull the `EN` pin of the original ESP32 to GND to disable it.
 
@@ -249,17 +249,17 @@ in the install guide.
 
 No room to fit the esp32! i placed mine outside in the airstream. I had to break out a small part to get the wires through.
 
-![custom esp](./images/esp_1.jpg)
+<img src="./images/esp_1.jpg" width="420" alt="custom esp">
 
-![custom esp](./images/esp_2.jpg)
+<img src="./images/esp_2.jpg" width="420" alt="custom esp">
 
-![custom esp](./images/esp_3.jpg)
+<img src="./images/esp_3.jpg" width="420" alt="custom esp">
 
-![custom esp](./images/esp_4.jpg)
+<img src="./images/esp_4.jpg" width="420" alt="custom esp">
 
-![custom esp](./images/esp_5.jpg)
+<img src="./images/esp_5.jpg" width="420" alt="custom esp">
 
-![custom esp](./images/esp_6.jpg)
+<img src="./images/esp_6.jpg" width="420" alt="custom esp">
 
 * Plug the logic board back in
 * Screw the logic board / top module back in

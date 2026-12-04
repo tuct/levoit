@@ -101,7 +101,7 @@ round centre cover.
 
    <img src="images/disassembly-1-ring.jpg" width="400" alt="Eleva 300X: turning the middle ring counter-clockwise to remove it">
 
-   <img src="images/disassembly-1-ring-removed.jpg" width="600" alt="The Eleva 300X middle ring, removed, with its four bayonet hooks">
+   <img src="images/disassembly-1-ring-removed.jpg" width="420" alt="The Eleva 300X middle ring, removed, with its four bayonet hooks">
 
 2. **Unclip the centre cover:** it is held by clips that sit in notches in the
    grille, next to the cover's edge (circled below). At each notch, push a flat
@@ -109,15 +109,15 @@ round centre cover.
    clip **clicks** free. Keep it open (an opening pick wedged under the cover
    works) and move on to the next.
 
-   <img src="images/disassembly-2-latch.jpg" width="600" alt="Eleva 300X: one of the clip notches, circled in red, where the screwdriver goes in">
+   <img src="images/disassembly-2-latch.jpg" width="420" alt="Eleva 300X: one of the clip notches, circled in red, where the screwdriver goes in">
 
-   <img src="images/disassembly-2-screwdriver.jpg" width="600" alt="Eleva 300X: screwdriver in a notch at the centre cover's edge, levering up">
+   <img src="images/disassembly-2-screwdriver.jpg" width="420" alt="Eleva 300X: screwdriver in a notch at the centre cover's edge, levering up">
 
-   <img src="images/disassembly-2-picks.jpg" width="600" alt="Eleva 300X: opening picks keep the released clips open while the screwdriver works on the next one">
+   <img src="images/disassembly-2-picks.jpg" width="420" alt="Eleva 300X: opening picks keep the released clips open while the screwdriver works on the next one">
 
    A released clip, with the cover lifted:
 
-   <img src="images/disassembly-2-clip.jpg" width="600" alt="Eleva 300X: the centre cover lifted, one of its clips released from the grille">
+   <img src="images/disassembly-2-clip.jpg" width="420" alt="Eleva 300X: the centre cover lifted, one of its clips released from the grille">
 
 3. **Lift the cover off:** with all clips free, the centre cover comes up with
    the main board mounted underneath it. The board stays connected to the base
@@ -130,7 +130,7 @@ round centre cover.
 
 The pins for a replacement ESP (here a Seeed XIAO ESP32-C3): the MCU link on two pads at the stock module, power and EN on the J3 header (pin 1 is EN):
 
-![Eleva 300X main board pins for a XIAO ESP32-C3: MCU TX to XIAO D3 and MCU RX from XIAO D2 at the stock module, J3 EN, GND, +3V3, TXD0, RXD0 and IO0](images/xiao-c3-pins.jpg)
+<img src="images/xiao-c3-pins.jpg" width="420" alt="Eleva 300X main board pins for a XIAO ESP32-C3: MCU TX to XIAO D3 and MCU RX from XIAO D2 at the stock module, J3 EN, GND, +3V3, TXD0, RXD0 and IO0">
 
 The full board photo and the part list are in the
 [hardware notes](./PROTOCOL.md#pcb-a--main-board).
@@ -197,17 +197,17 @@ For either board the stock module's EN is held low.
 
 The working XIAO ESP32-C3 install: the two MCU link wires soldered to the stock module's pins (the USB-UART on J3 and the logic analyzer on the right were for reverse engineering and flashing, not needed for the XIAO):
 
-![XIAO ESP32-C3 on the Eleva 300X MCU link: green wire to XIAO D3 (GPIO5, RX), blue wire to XIAO D2 (GPIO4, TX)](images/xiao-c3-mcu-link.jpg)
+<img src="images/xiao-c3-mcu-link.jpg" width="420" alt="XIAO ESP32-C3 on the Eleva 300X MCU link: green wire to XIAO D3 (GPIO5, RX), blue wire to XIAO D2 (GPIO4, TX)">
 
 The XIAO end, fitted in the base: the cable from the board's connector lands on **D2 (blue, GPIO4, TX)** and **D3 (yellow, GPIO5, RX)**, with red / black for power. The wire colours change at the connector, so go by the pads, not the colours. The stock module's EN is held to GND (a dupont jumper on this unit), so the stock ESP32-C3 stays off the link:
 
-![XIAO ESP32-C3 in the Eleva 300X base: blue wire on D2 (GPIO4, TX), yellow wire on D3 (GPIO5, RX)](images/xiao-c3-wiring.jpg)
+<img src="images/xiao-c3-wiring.jpg" width="420" alt="XIAO ESP32-C3 in the Eleva 300X base: blue wire on D2 (GPIO4, TX), yellow wire on D3 (GPIO5, RX)">
 
 Where everything goes on the main board: see the [labelled pins](#pcb-a--main-board) under PCB A (MCU link on two pads at the stock module, power and EN on J3).
 
 And the board end, back on the unit: the four-wire cable from the XIAO (top left) plugs into a small connector whose wires are soldered to the board, and a dupont jumper holds the stock module's EN to GND:
 
-![Eleva 300X main board with the XIAO ESP32-C3 cable connected and the stock module's EN held to GND by a dupont jumper](images/xiao-c3-pcb.jpg)
+<img src="images/xiao-c3-pcb.jpg" width="420" alt="Eleva 300X main board with the XIAO ESP32-C3 cable connected and the stock module&#x27;s EN held to GND by a dupont jumper">
 
 The wiring on the board, for each XIAO config:
 
@@ -225,9 +225,9 @@ in the install guide.
 
 **Where the XIAO goes:** wrap it in insulating tape so nothing can short, and slide it into the gap at the side of the base, under the centre cover, as here (the cable runs from the board's connector down into the side):
 
-<img src="images/xiao-c3-taped.jpg" width="600" alt="Eleva 300X: the XIAO ESP32-C3 wrapped in black insulating tape on its cable, ready to slide into the side">
+<img src="images/xiao-c3-taped.jpg" width="420" alt="Eleva 300X: the XIAO ESP32-C3 wrapped in black insulating tape on its cable, ready to slide into the side">
 
-<img src="images/xiao-c3-placement.jpg" width="600" alt="Eleva 300X: the centre cover lifted, the XIAO cable running from the board down into the gap at the side of the base, where the taped XIAO sits">
+<img src="images/xiao-c3-placement.jpg" width="420" alt="Eleva 300X: the centre cover lifted, the XIAO cable running from the board down into the gap at the side of the base, where the taped XIAO sits">
 
 * Set the centre cover, with the main board underneath it, back into the
   grille and refit its clips in the notches
