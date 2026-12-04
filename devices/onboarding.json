@@ -235,8 +235,8 @@
       "status_note": "Compiles, not tested on hardware",
       "summary": "Self clean, TVOC, one EU unit on MCU 1.0.01",
       "open": "hard",
-      "sections": {"disassembly": "2-disassembly", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
-      "routes": ["add_esp"]
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
+      "routes": ["flash", "add_esp"]
     },
     {
       "id": "levoit-dual200s",

@@ -18,7 +18,7 @@
 | Firmware | The app shows 1.0.01 and 1.0.0: MCU 1.0.01 (its status reports 1.0.1), Wi-Fi module 1.0.0. The board sticker has the same, `U5:1.0.01` (MCU) and `U8:1.0.00` (module) |
 | Module | ESP32-C3-SOLO-1 (U8), soldered on the main board, with the MCU next to it ([Figure 10](#figure-10--module)) |
 | MCU | U5, a QFP; the marking is not legible under the coating ([Figure 14](#figure-14--main-board-back-mcu)) |
-| MCU UART | **115200 8N1**, the Vital TLV frames of [LEVOIT_UART.md](../../LEVOIT_UART.md) with tags of its own ([session1](uart/session1.txt)); 3.3 V logic on both lines ([PROTOCOL.md](PROTOCOL.md#uart-levels)), on the two pads marked in [Figure 11](#figure-11--module-traced); which is TX and which RX is not noted yet |
+| MCU UART | **115200 8N1**, the Vital TLV frames of [LEVOIT_UART.md](../../LEVOIT_UART.md) with tags of its own ([session1](uart/session1.txt)); 3.3 V logic on both lines ([PROTOCOL.md](PROTOCOL.md#uart-levels)), on module pins 27 (`IO18`, ESP RX ← MCU TX) and 28 (`IO19`, ESP TX → MCU RX), as on the Vital 100S / 200S ([Figure 11](#figure-11--module-traced)) |
 | Captured MCU FW | 1.0.1 (status tag `01`) |
 | Component | `levoit` with `model: VITALPETPRO` |
 
@@ -42,7 +42,7 @@ moderate, bad), and starts a cleaning run (12 minutes in
 |-------|-------|
 | Board photos | one EU unit, 2026-12-03 |
 | UART captures | 25 sessions, 2026-12-03 and 04: every app and panel function ([uart/](uart/README.md)) |
-| MCU link pins | the pads in [Figure 11](#figure-11--module-traced), 3.3 V; TX/RX assignment open |
+| MCU link pins | module pins 27 / 28 (`IO18` / `IO19`), traced in [Figure 11](#figure-11--module-traced) and matched to the analyzer's channels; 3.3 V |
 | Component model | `VITALPETPRO`: host tests against the captured frames, compiles on ESPHome 2026.6.0 and 2026.11.0 |
 | Hardware test | open |
 
@@ -55,15 +55,15 @@ The model is not in a component release yet: until it is, build from the
 
 | File | Use |
 |------|-----|
+| [`levoit-vital-pet-pro.yaml`](levoit-vital-pet-pro.yaml), [`…-builder.yaml`](levoit-vital-pet-pro-builder.yaml) | The original ESP32-C3-SOLO-1 module: GPIO18 ← MCU TX, GPIO19 → MCU RX |
 | [`levoit-vital-pet-pro-c3.yaml`](levoit-vital-pet-pro-c3.yaml), [`…-builder-c3.yaml`](levoit-vital-pet-pro-builder-c3.yaml) | An [added](#4-add-your-own-esp32-recommended) Seeed XIAO ESP32-C3: D3 (GPIO5) ← MCU TX, D2 (GPIO4) → MCU RX |
 | [`levoit-vital-pet-pro-s3.yaml`](levoit-vital-pet-pro-s3.yaml), [`…-builder-s3.yaml`](levoit-vital-pet-pro-builder-s3.yaml) | An added Seeed XIAO ESP32-S3: D4 (GPIO5) ← MCU TX, D3 (GPIO4) → MCU RX |
-| `…-c3_dev.yaml`, `…-s3_dev.yaml` | The XIAO configs, built from this checkout's component |
+| `…_dev.yaml`, `…-c3_dev.yaml`, `…-s3_dev.yaml` | The same configs, built from this checkout's component |
 | [`common.yaml`](common.yaml) | `levoit:` with `model: VITALPETPRO` and its entities |
 | `network.yaml` | Logger, API, OTA and Wi-Fi |
 | `secrets-example.yaml` | Copy to `secrets.yaml` and fill in |
 
-There is no config for the original module yet: which of its GPIOs carry the
-MCU link is not traced. The `-builder` files are self-contained for the Device
+The `-builder` files are self-contained for the Device
 Builder and pull the component from the `stable` channel; they are generated
 by [`make-builder-yaml.ps1`](../make-builder-yaml.ps1), edit the others.
 
@@ -126,7 +126,14 @@ apart.
 
 ## 3. Flash the original ESP32
 
-Not tried. `J10` on the front is marked `EN`, `GND`, `3.3V`, `TXD`, `RXD`,
+Not tried. The config is
+[`levoit-vital-pet-pro.yaml`](levoit-vital-pet-pro.yaml): the MCU link on
+module pins 27 (`IO18`, ESP RX) and 28 (`IO19`, ESP TX), the same module and
+pins as the [Vital 100S](../levoit-vital100s/README.md) and
+[Vital 200S](../levoit-vital200s/README.md). GPIO18 / GPIO19 are the C3's USB
+pins, so ESPHome warns that USB-Serial-JTAG uses them; that is expected.
+
+`J10` on the front is marked `EN`, `GND`, `3.3V`, `TXD`, `RXD`,
 `IO0` ([Figure 8](#figure-8--j10-header)), the same signals as the Vital
 200S's [debug header](../levoit-vital200s/README.md#debug-header-pinout). That
 they reach the module's pins of the same name is not checked. Back up the stock
@@ -142,10 +149,21 @@ here.
 
 ![The same view with lines drawn in by tuct from two module pins at the top edge up through vias to the resistors near Q6](images/11-module-traced.jpg)
 
-The lines in Figure 11 mark the MCU link: tuct's analyzer probes sat on
-these pads for the captures, both 3.3 V
-([PROTOCOL.md](PROTOCOL.md#uart-levels)). Which pad is the MCU's TX and which
-its RX is not noted yet.
+The lines in Figure 11 mark the MCU link, from two pads near Q6 to the
+module's top row. tuct's analyzer probes sat on these pads for the captures,
+both 3.3 V ([PROTOCOL.md](PROTOCOL.md#uart-levels)):
+
+| Pad | Analyzer | Signal | Module pin |
+|-----|----------|--------|------------|
+| above C38 | channel 0 | MCU TX → ESP RX | 27, `IO18` |
+| next to it, by the C of `C38` | channel 1 | ESP TX → MCU RX | 28, `IO19` |
+
+Channel 0 carries the MCU's `02 00 55` status and channel 1 the ESP's ACKs
+([Figure 16](PROTOCOL.md#uart-levels)). The module has the ESP32-WROOM
+footprint with the antenna to the left here, so its top row runs from pin 38
+on the left to pin 25 on the right; the traces end on the 11th and 12th pads
+from the left, pins 28 and 27. That is the pairing of the Vital 100S (TP64 is
+pin 27, the MCU's TX; TP57 pin 28, its RX), the Vital 200S and the Eleva 300X.
 
 ## 4. Add your own ESP32 (recommended)
 
@@ -153,15 +171,13 @@ Not tried yet. The plan, as on the other Vital models:
 
 | Connection | Notes |
 |-----------|-------|
-| XIAO D3 (GPIO5, RX) ← MCU TX | one of the two pads marked in [Figure 11](#figure-11--module-traced) |
-| XIAO D2 (GPIO4, TX) → MCU RX | the other one |
+| XIAO D3 (GPIO5, RX) ← MCU TX | the pad above C38, module pin 27 ([Figure 11](#figure-11--module-traced)) |
+| XIAO D2 (GPIO4, TX) → MCU RX | the pad by the C of `C38`, module pin 28 |
 | 3.3 V and GND | from the board |
 | Original module EN → GND | holds the stock ESP in reset |
 
-Which Figure 11 pad is the MCU's TX is not noted yet: it is the one the MCU's
-status frames (`A5 22 … 02 00 55`) come from, about every 5 s with the stock
-ESP running, so the analyzer channel that decoded them as `MCU->ESP` tells. Both
-lines are 3.3 V ([PROTOCOL.md](PROTOCOL.md#uart-levels)), so no divider is
+On a XIAO ESP32-S3 the same lines go to D4 (GPIO5, RX) and D3 (GPIO4, TX).
+Both lines are 3.3 V ([PROTOCOL.md](PROTOCOL.md#uart-levels)), so no divider is
 needed. Where to take 3.3 V and EN from (`J10` is marked `3.3V`, `GND` and
 `EN`) is not checked on the unit.
 

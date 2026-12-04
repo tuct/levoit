@@ -36,14 +36,17 @@ L1 (`330`) looks like the 5 V buck, U7 the 3.3 V regulator.
 
 The MCU link between U8 and U5 runs over the two pads tuct marked in
 [Figure 11](README.md#figure-11--module-traced); the analyzer probes sat there
-for all captures. Which pad is TX and which RX is not noted yet.
+for all captures. The pad above C38 is the MCU's TX (analyzer channel 0),
+to module pin 27 (`IO18`); the pad by the C of `C38` its RX (channel 1), to
+pin 28 (`IO19`): the same pins as the Vital 100S / 200S.
 
 ### UART levels
 
 Both lines are 3.3 V logic, measured by tuct with the stock module running
 (Logic 2, analog channels): MCU TX → ESP RX idles at 3.28 V, ESP TX → MCU RX
 at about 3.2 V, lows near 0 V. An added ESP can take both lines directly, no
-divider. The probes sat on the pads marked in Figure 11.
+divider. The probes sat on the pads marked in Figure 11: A0 / D0 on the
+pad above C38, A1 / D1 on the one by the C.
 
 ![Logic 2: an MCU status frame (A5 22, 02 00 55) on A0, idle 3.28 V, and the ESP's ACK on A1, idle about 3.2 V; both swing to about 0 V](images/16-uart-levels.png)
 
