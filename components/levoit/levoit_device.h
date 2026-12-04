@@ -361,6 +361,7 @@ class LevoitDevice {
       case ModelType::EVERESTAIR: return 612;
       case ModelType::SUPERIOR6000S: return 500;  // humidifier: nominal, feeds the CADR counters
       case ModelType::ELEVA300X: return 273;   // spec 161 CFM smoke/dust/PM2.5
+      case ModelType::VITALPETPRO: return 251; // 148 CFM; Levoit gives 229 sq ft at 4.8 ACH
       default: return 235;
     }
   }

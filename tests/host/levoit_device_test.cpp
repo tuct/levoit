@@ -1842,6 +1842,14 @@ static void test_vitalpetpro_status() {
   // session3 4.829: Manual 2
   rig.feed(petpro_frame("session3", "4.829"), 2000);
   CHECK(rig.host.fan_power == 1 && rig.host.fan_mode == 0 && rig.host.fan_speed == 2);
+  {
+    // begin() sets the spec CADR, 251 m³/h (148 CFM) at speed 3 of 3, so
+    // two thirds at the Manual 2 of the same frame
+    Rig cadr("VITALPETPRO");
+    cadr.device.begin();
+    cadr.feed(petpro_frame("session3", "4.829"), 1000);
+    CHECK(cadr.device.calculate_current_cadr_per_hour() == 167);
+  }
   // session5 5.476: Auto quiet (08); the Manual speed 3 is kept, not the running level 1
   rig.feed(petpro_frame("session5", "5.476"), 3000);
   CHECK(rig.host.fan_mode == 2 && rig.host.fan_speed == 3);
