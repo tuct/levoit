@@ -526,7 +526,7 @@ The MCU pushes its status on a change and about once a minute, so the component 
 
 #### Vital Pet Pro
 
-`model: VITALPETPRO`, UART at 115200 like the other Vital models. Decoded from 25 captures of an EU LAP-P501S-WEU with MCU 1.0.01 and the stock ESP 1.0.0 ([uart/](../../devices/levoit-vital-pet-pro/uart/README.md)); the entities are in [common.yaml](../../devices/levoit-vital-pet-pro/common.yaml). Compiles, not tested on hardware.
+`model: VITALPETPRO`, UART at 115200 like the other Vital models. Decoded from 25 captures of an EU LAP-P501S-WEU with MCU 1.0.01 and the stock ESP 1.0.0 ([uart/](../../devices/levoit-vital-pet-pro/uart/README.md)); the entities are in [common.yaml](../../devices/levoit-vital-pet-pro/common.yaml). Tested on that unit, on its own ESP32-C3 module and on a XIAO ESP32-C3.
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
@@ -541,7 +541,7 @@ The MCU pushes its status on a change and about once a minute, so the component 
 | TVOC, TVOC Level | sensor | `tvoc`, `tvoc_level` | TVOC as the app shows it, 1–500, no unit (status `0x34`), and its level 1–4 (`0x31`) |
 | PM2.5, AQI | sensor | `pm25`, `aqi` | As on the Vital; AQI 1–4 is the app's four steps, and looked like the worse of PM2.5 and TVOC in one capture (session10) |
 | Timer | number | `timer` | Minutes. Runs on the ESP, as on the stock firmware, and ends with a power off |
-| Filter | sensor, button | `filter_life_left`, `reset_filter_stats` | Filter life on the ESP, its % pushed to the panel (`02 05 55` + `02 01 <pct>`). The button also sends the app's reset (`03 00`); a reset on the panel (`03 01 00` from the MCU) resets the ESP counters |
+| Filter | sensor, button | `filter_life_left`, `reset_filter_stats` | Filter life on the ESP, its % pushed to the panel (`02 05 55` + `02 01 <pct>`). The button also sends the app's reset (`03 00`); a reset on the panel (`03 01 00` from the MCU) resets the ESP counters. Current CADR and the filter wear follow the level the fan runs at (tag `0x04`), spec 251 m³/h at level 3; Sleep (`06`) and the `0F` seen in Auto count as the lowest level, derated as Sleep |
 | Power Button Held | binary_sensor | `power_button_held` | On a few seconds into a hold of the power key, off about 2 s later (CMD `02 42 51` from the MCU, `02` / `03`); the stock ESP starts Wi-Fi pairing on it |
 
 Pet mode and the app's Auto plus scenes are not on the MCU; nothing reaches it when they change. The protocol notes are in [the Vital Pet Pro folder](../../devices/levoit-vital-pet-pro/PROTOCOL.md).

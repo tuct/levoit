@@ -185,7 +185,11 @@ namespace levoit
           // Vital Pet Pro: the level the fan runs at, also in Auto (01..03,
           // 0F) and Sleep (06), FF while off; the speed comes from 0x05
           if (model == ModelType::VITALPETPRO)
+          {
+            if (self != nullptr)
+              self->set_petpro_running_level(static_cast<uint8_t>(t.value_u32));
             break;
+          }
           // Eleva 300X reports 0 in sleep and 255 while powered off; treat those
           // as "no level" so the fan keeps its last manual speed, like the
           // other Vital-protocol models that omit the level in those states.

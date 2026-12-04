@@ -1843,12 +1843,22 @@ static void test_vitalpetpro_status() {
   rig.feed(petpro_frame("session3", "4.829"), 2000);
   CHECK(rig.host.fan_power == 1 && rig.host.fan_mode == 0 && rig.host.fan_speed == 2);
   {
-    // begin() sets the spec CADR, 251 m³/h (148 CFM) at speed 3 of 3, so
-    // two thirds at the Manual 2 of the same frame
+    // begin() sets the spec CADR, 251 m³/h (148 CFM) at level 3 of 3. The
+    // CADR follows the running level (TLV 04), not the Manual speed the fan
+    // keeps through Auto and Sleep
     Rig cadr("VITALPETPRO");
     cadr.device.begin();
-    cadr.feed(petpro_frame("session3", "4.829"), 1000);
+    cadr.feed(petpro_frame("session3", "4.829"), 1000);  // Manual 2, level 2
     CHECK(cadr.device.calculate_current_cadr_per_hour() == 167);
+    cadr.feed(petpro_frame("session5", "5.476"), 2000);  // Auto quiet, level 1, Manual 3
+    CHECK(cadr.host.fan_speed == 3);
+    CHECK(cadr.device.calculate_current_cadr_per_hour() == 83);
+    cadr.feed(petpro_frame("session7", "13.072"), 3000);  // Sleep, level 06: lowest, derated
+    CHECK(cadr.device.calculate_current_cadr_per_hour() == 52);
+    cadr.feed(petpro_frame("session8", "3.033"), 4000);  // Auto balanced, level 0F
+    CHECK(cadr.device.calculate_current_cadr_per_hour() == 52);
+    cadr.feed(petpro_frame("session25", "19.514"), 5000);  // off, level FF
+    CHECK(cadr.device.calculate_current_cadr_per_hour() == 0);
   }
   // session5 5.476: Auto quiet (08); the Manual speed 3 is kept, not the running level 1
   rig.feed(petpro_frame("session5", "5.476"), 3000);

@@ -148,6 +148,9 @@ class LevoitDevice {
   // in seconds of the day; the ESP, not the MCU, runs the schedule).
   uint8_t petpro_auto_mode() const { return petpro_auto_mode_; }
   void set_petpro_auto_mode(uint8_t mode) { if (mode >= 0x08 && mode <= 0x0A) petpro_auto_mode_ = mode; }
+  // Vital Pet Pro: the level the fan runs at (status TLV 04), which the CADR
+  // follows; the fan's speed is the Manual pick (TLV 05).
+  void set_petpro_running_level(uint8_t level) { petpro_running_level_ = level; }
   struct PetProDisplaySetting {
     uint8_t mode{0x01};      // 01 always on, 02 on a schedule
     uint32_t start{28800};   // 08:00, as the captured unit came
@@ -401,6 +404,7 @@ class LevoitDevice {
   uint32_t pending_local_time_{0};   // local epoch for setElevaLocalTime
   // Vital Pet Pro
   uint8_t petpro_auto_mode_{0x09};   // balanced, what the app's plain Auto sends
+  uint8_t petpro_running_level_{0xFF};  // FF: off, as the MCU reports it
   PetProDisplaySetting petpro_display_{};
   bool fan_sleep_speed_{false};  // true when MCU reports FanLevel 0 (Sleep or Auto-low speed)
 

@@ -1081,6 +1081,21 @@ namespace levoit
                 return 0;
             }
 
+            // Vital Pet Pro: the fan's speed is the Manual pick, kept through
+            // Auto and Sleep, so the CADR follows the running level (TLV 04)
+            // instead: 01..03; 06 in Sleep (session7) and 0F in Auto balanced
+            // at AQI 2 (session8, meaning open) counted as the lowest level,
+            // derated as Sleep is below.
+            if (this->model_ == ModelType::VITALPETPRO)
+            {
+                const uint8_t level = this->petpro_running_level_;
+                if (level >= 1 && level <= 3)
+                    return (cadr * (uint32_t)level) / 3u;
+                if (level == 0x06 || level == 0x0F)
+                    return (uint32_t)(((uint32_t)cadr / 3u) * 0.63f);
+                return 0;
+            }
+
             // Max speed per model (speed_count). Core200S/300S have 3; using 4
             // here once undercounted their CADR by 25% at every level.
             uint32_t max_speed = this->speed_count();
