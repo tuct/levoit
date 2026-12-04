@@ -321,11 +321,11 @@ The I2C sensors (SHT4x and SGP40: GPIO14 SCL, GPIO27 SDA) and the CO2 sensor's
 UART (GPIO2 / GPIO15) also go to the original ESP32, but no config here reads
 them yet, so they need no wire for this config.
 
-![MCU UART and audio pads, J3](./images/mcu_uart_audio.jpg)
+<img src="./images/mcu_uart_audio.jpg" width="420" alt="MCU UART and audio pads, J3">
 
-![Audio lines: SD, BCLK, WS, EN](./images/audio_connection.jpg)
+<img src="./images/audio_connection.jpg" width="420" alt="Audio lines: SD, BCLK, WS, EN">
 
-![Module pins: MCU UART, I2C sensors, CO2 UART, audio, +5 V and GND](./images/uart_2_i2c.jpg)
+<img src="./images/uart_2_i2c.jpg" width="420" alt="Module pins: MCU UART, I2C sensors, CO2 UART, audio, +5 V and GND">
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.

@@ -107,27 +107,27 @@ display, buttons and connectors on the other (Figure 6).
 
 ### Figure 1 — Underside, front feet
 
-![Underside of the unit with the two front feet circled, the screws to remove are under them; the serial number and QR code on the rating label are blurred](images/01-rating-label.jpg)
+<img src="images/01-rating-label.jpg" width="420" alt="Underside of the unit with the two front feet circled, the screws to remove are under them; the serial number and QR code on the rating label are blurred">
 
 ### Figure 2 — Rubber foot
 
-![A rubber foot being lifted with a small screwdriver](images/02-foot-screws.jpg)
+<img src="images/02-foot-screws.jpg" width="420" alt="A rubber foot being lifted with a small screwdriver">
 
 ### Figure 3 — Tank bay, four screws
 
-![The tank bay with the tank removed, its four screws circled](images/08-tank-bay-screws.jpg)
+<img src="images/08-tank-bay-screws.jpg" width="420" alt="The tank bay with the tank removed, its four screws circled">
 
 ### Figure 4 — Front cover, top pulled out
 
-![The front cover seen from the side, its top pulled outward from the base, the tank bay beside it](images/09-front-cover.jpg)
+<img src="images/09-front-cover.jpg" width="420" alt="The front cover seen from the side, its top pulled outward from the base, the tank bay beside it">
 
 ### Figure 5 — Control board, module side
 
-![Control board with the ESP32-SOLO module at the lower right and the RGB night-light LED at the left](images/03-board-esp32-side.jpg)
+<img src="images/03-board-esp32-side.jpg" width="420" alt="Control board with the ESP32-SOLO module at the lower right and the RGB night-light LED at the left">
 
 ### Figure 6 — Control board, panel side
 
-![Panel side of the control board, marked CB-LV450S V1.5, with the display, buttons and connectors](images/04-board-panel-side.jpg)
+<img src="images/04-board-panel-side.jpg" width="420" alt="Panel side of the control board, marked CB-LV450S V1.5, with the display, buttons and connectors">
 
 ## 3. Flash the original ESP32
 
@@ -150,11 +150,11 @@ and EN are touched to the module shield by hand.
 
 ### Figure 7 — Solder points, module side
 
-![Module side of the control board with the GND, 5 V and 3.3 V jumpers, the regulator pins, the EN, IO0, TXD0 and RXD0 pads, the module shield and the MCU link taps labelled](images/06-module-side-points.jpg)
+<img src="images/06-module-side-points.jpg" width="420" alt="Module side of the control board with the GND, 5 V and 3.3 V jumpers, the regulator pins, the EN, IO0, TXD0 and RXD0 pads, the module shield and the MCU link taps labelled">
 
 ### Figure 8 — Flash wiring
 
-![Control board turned 180 degrees with the USB-UART adapter on the TXD0 and RXD0 pads, IO0 and EN wires on their pads and 3.3 V and GND on JR6 and JR3](images/07-flash-wiring.jpg)
+<img src="images/07-flash-wiring.jpg" width="420" alt="Control board turned 180 degrees with the USB-UART adapter on the TXD0 and RXD0 pads, IO0 and EN wires on their pads and 3.3 V and GND on JR6 and JR3">
 
 ### Back up the stock firmware
 
@@ -229,19 +229,19 @@ The generic steps are in the [install guide](../../docs/installing.md#4-add-your
 
 ### Figure 9 — Wires for an added ESP
 
-![The panel side of the control board on the unit, with red, black, yellow and blue wires leaving the base, labelled 3.3 V, GND, ESP TX to MCU RX and MCU TX to ESP RX](images/11-external-wires.jpg)
+<img src="images/11-external-wires.jpg" width="420" alt="The panel side of the control board on the unit, with red, black, yellow and blue wires leaving the base, labelled 3.3 V, GND, ESP TX to MCU RX and MCU TX to ESP RX">
 
 ### Figure 10 — XIAO pushed into the base
 
-![A Seeed XIAO with its external antenna pushed into the opening at the front corner of the base](images/13-xiao-pushed-in.jpg)
+<img src="images/13-xiao-pushed-in.jpg" width="420" alt="A Seeed XIAO with its external antenna pushed into the opening at the front corner of the base">
 
 ### Figure 11 — XIAO in the base, close up
 
-![Close-up of the XIAO inside the opening of the base, its antenna cable running out](images/14-xiao-in-base.jpg)
+<img src="images/14-xiao-in-base.jpg" width="420" alt="Close-up of the XIAO inside the opening of the base, its antenna cable running out">
 
 ### Figure 12 — Base opened from below
 
-![The base opened from below with all six screws out, showing the heater block and its wiring, no ESP fitted](images/15-base-open.jpg)
+<img src="images/15-base-open.jpg" width="420" alt="The base opened from below with all six screws out, showing the heater block and its wiring, no ESP fitted">
 
 ## 5. Assembly
 
@@ -259,11 +259,11 @@ Reconnect mains only with the housing closed.
 
 ### Figure 13 — Control board in the front cover
 
-![The front cover lying open with the control board placed in it, the base with the tank bay below](images/10-reassembly.jpg)
+<img src="images/10-reassembly.jpg" width="420" alt="The front cover lying open with the control board placed in it, the base with the tank bay below">
 
 ### Figure 14 — Wires behind the board, clear of the post
 
-![Wires running behind the control board past a mounting post, not trapped under it](images/12-wires-behind-board.jpg)
+<img src="images/12-wires-behind-board.jpg" width="420" alt="Wires running behind the control board past a mounting post, not trapped under it">
 
 ## Hardware & protocol notes
 

@@ -44,9 +44,9 @@ what is particular to the Core 300S.
 | MCU Version | text_sensor | |
 | Error | text_sensor | "Ok" or "Sensor Error" |
 
-![Updated UI in Home Assistant](./images/UpdatedUiInHa.png)
+<img src="./images/UpdatedUiInHa.png" width="600" alt="Updated UI in Home Assistant">
 
-![Core 300S Fan](./images/fan.png)
+<img src="./images/fan.png" width="600" alt="Core 300S Fan">
 
 ## Routes onto the device
 
@@ -82,13 +82,13 @@ esphome run levoit-core300s.yaml
 * Slide a pry tool between the tabs to separate base and top sleeve
 * Unplug the logic board
 
-![Teardown](./images/teardown_1.jpg)
+<img src="./images/teardown_1.jpg" width="420" alt="Teardown">
 
-![Teardown](./images/teardown_2.jpg)
+<img src="./images/teardown_2.jpg" width="420" alt="Teardown">
 
-![Teardown](./images/teardown_3.jpg)
+<img src="./images/teardown_3.jpg" width="420" alt="Teardown">
 
-![Teardown](./images/teardown_4.jpg)
+<img src="./images/teardown_4.jpg" width="420" alt="Teardown">
 
 ## 3. Flash the original ESP32
 
@@ -97,7 +97,7 @@ board and connect to a USB-UART converter. On some boards these are
 through-holes and soldering may not be needed. Connect **IO0 to GND before
 powering on** to enter bootloader mode.
 
-![PCB](./images/pcb_front.jpg)
+<img src="./images/pcb_front.jpg" width="420" alt="PCB">
 
 For flashing you only need to solder to the pin header; the black and white
 wires are connected to dump the ESP-to-MCU communication.
@@ -149,7 +149,7 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 > The RX/TX pads are **not** on the pin header — use the test pads near the original ESP32 on the board.
 > Pull the `EN` pin of the original ESP32 to GND to disable it.
 
-![Custom ESP wires](./images/custom_esp_wire.jpg)
+<img src="./images/custom_esp_wire.jpg" width="420" alt="Custom ESP wires">
 
 **Power:** I connected to 5V, cause i had issues on the 3.3v with my xioa seeed
 s3. It rebooted with brownout (power issues). I think my en to gnd connection
@@ -172,7 +172,7 @@ in the install guide.
 **Placement of new ESP:** the small xiao seeeds fit into the small existing
 space, make sure to isolate and solder the connections.
 
-![Custom ESP wires](./images/custom_esp_placement.jpg)
+<img src="./images/custom_esp_placement.jpg" width="420" alt="Custom ESP wires">
 
 * Plug the logic board back in
 * Fit the top sleeve back onto the base

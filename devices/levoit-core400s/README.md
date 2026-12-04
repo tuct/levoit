@@ -47,7 +47,7 @@ the Core 400S.
 | MCU Version | text_sensor | |
 | Error | text_sensor | "Ok" or "Sensor Error" |
 
-![ha](./images/ha.png)
+<img src="./images/ha.png" width="600" alt="ha">
 
 ## Confirmed board revisions
 
@@ -127,15 +127,15 @@ Very similar to Core 300S but the PCB needs to be unclipped from the carry holes
 
 I had to use extended wires for re-assembly, did not find another way!
 
-![ha](./images/teardown_1.jpg)
+<img src="./images/teardown_1.jpg" width="420" alt="ha">
 
-![ha](./images/teardown_11.jpg)
+<img src="./images/teardown_11.jpg" width="420" alt="ha">
 
-![ha](./images/teardown_2.jpg)
+<img src="./images/teardown_2.jpg" width="420" alt="ha">
 
-![ha](./images/teardonw_3.jpg)
+<img src="./images/teardonw_3.jpg" width="420" alt="ha">
 
-![ha](./images/teardown_33.jpg)
+<img src="./images/teardown_33.jpg" width="420" alt="ha">
 
 ### Opening it without extension wires
 
@@ -247,7 +247,7 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 > One of the pins on the pinheader is EN and GND, you need a multimeter to check!
 > Not sure which oin is RX/TX but simply change if you got it wrong
 
-![ha](./images/pcp_front.jpg)
+<img src="./images/pcp_front.jpg" width="420" alt="ha">
 
 #### On the `CORE400S Ctrl V1.2`
 

@@ -50,7 +50,7 @@ to the Everest Air.
 
 The unit has a cover open sensor, to trick it if you want it running while open use a magnet opt mid like this:
 
-![Board pinout](./images/cover_sensor_hack_1.jpg)
+<img src="./images/cover_sensor_hack_1.jpg" width="420" alt="Board pinout">
 
 ## 1. Build the firmware
 
@@ -75,15 +75,15 @@ esphome run levoit-everest-air.yaml
 
 Remove 3 black skrews from top
 
-![Remove Skrews](./images/back_remove_skrews.jpg)
+<img src="./images/back_remove_skrews.jpg" width="420" alt="Remove Skrews">
 
 Carefully start to open from the back, pull up with help from some clips
 
-![Open](./images/back_open.jpg)
+<img src="./images/back_open.jpg" width="420" alt="Open">
 
 Pull up left and right and remove the top
 
-![Open](./images/opened.jpg)
+<img src="./images/opened.jpg" width="420" alt="Open">
 
 ### Debug Header Pinout
 
@@ -148,10 +148,10 @@ Make sure to connect EN (reset) to GND on the Debug Header to dissable the old E
 
 Pinout: 
 
-![Board pinout](./images/Uart_pins.jpg)
-![Board pinout](./images/power_pins.jpg)
+<img src="./images/Uart_pins.jpg" width="49%" alt="Board pinout">
+<img src="./images/power_pins.jpg" width="49%" alt="Board pinout">
 
-![Board pinout](./images/all_connected.jpg)
+<img src="./images/all_connected.jpg" width="420" alt="Board pinout">
 
 UART pads per config:
 

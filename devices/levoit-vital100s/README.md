@@ -91,23 +91,23 @@ esphome run levoit-vital100s.yaml
 
 Remove the top cover to access the PCB. Start by carefully opening the left side with a plastic pry tool or kitchen knife:
 
-![Open Vital 100s](./images/Vital100s-open_top_01_small.jpg)
+<img src="./images/Vital100s-open_top_01_small.jpg" width="420" alt="Open Vital 100s">
 
 There are hooks on each side — you need some force, but be gentle:
 
-![Open Vital 100s](./images/Vital100s-open_top_03_small.jpg)
+<img src="./images/Vital100s-open_top_03_small.jpg" width="420" alt="Open Vital 100s">
 
 Open both sides, then pull firmly upward:
 
-![Open Vital 100s](./images/Vital100s-open_top_04_small.jpg)
+<img src="./images/Vital100s-open_top_04_small.jpg" width="420" alt="Open Vital 100s">
 
 Be careful with the cables — slide them out of the holder on the right side:
 
-![Open Vital 100s](./images/Vital100s-open_top_05_cables_small.jpg)
+<img src="./images/Vital100s-open_top_05_cables_small.jpg" width="420" alt="Open Vital 100s">
 
 PCB fully accessible:
 
-![Open Vital 100s](./images/Vital100s-open_top_06_small.jpg)
+<img src="./images/Vital100s-open_top_06_small.jpg" width="420" alt="Open Vital 100s">
 
 ### Debug Header Pinout
 
@@ -120,13 +120,13 @@ PCB fully accessible:
 | 5 | RX |
 | 6 | IO0 |
 
-![Board pinout](./images/Vital100s-board_pinout_small.jpg)
+<img src="./images/Vital100s-board_pinout_small.jpg" width="420" alt="Board pinout">
 
 The labels "GPIO 17/TX" and "GPIO 16/RX" on the two test pads in this photo
 are wrong: the ESP32-C3-SOLO-1 has no GPIO16/17 there. TP57 is module pin 28
 (`IO19`, the MCU's RX) and TP64 is module pin 27 (`IO18`, the MCU's TX), as in
 section 4.
-![Board connector](./images/Vital100s-board_connector_small.jpg)
+<img src="./images/Vital100s-board_connector_small.jpg" width="420" alt="Board connector">
 
 ## 3. Flash the original ESP32
 
@@ -179,7 +179,7 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 Photo by [@gorischek](https://github.com/tuct/levoit/issues/72), used with
 permission:
 
-![Vital 100S with a XIAO ESP32 installed](./images/Vital100s-esp_installed_small.jpg)
+<img src="./images/Vital100s-esp_installed_small.jpg" width="420" alt="Vital 100S with a XIAO ESP32 installed">
 
 What the photo shows, top to bottom:
 
@@ -268,9 +268,9 @@ The config for this build is `vital100-custom.yaml`.
 
 #### Custom Schematics
 
-![Schematics](./images/custom_schematics.png)
+<img src="./images/custom_schematics.png" width="600" alt="Schematics">
 
 Using AZ-Delivery TM1637 display to drive 16 LEDs: SEG1=LED1, SEG2=LED2, ...
 
-![TM1637](./images/TM1637.jpg)
-![LEDs to TM1637](./images/leds_to_tm1637.png)
+<img src="./images/TM1637.jpg" width="49%" alt="TM1637">
+<img src="./images/leds_to_tm1637.png" width="49%" alt="LEDs to TM1637">

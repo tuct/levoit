@@ -168,7 +168,7 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 
 All the connection points are on the **top edge of the MXCHIP module**:
 
-![Annotated MXCHIP pads: +5V and GND on the header, A/B UART pair and C reset](./images/mxchip_emc6069_pins.jpg)
+<img src="./images/mxchip_emc6069_pins.jpg" width="420" alt="Annotated MXCHIP pads: +5V and GND on the header, A/B UART pair and C reset">
 
 | Marked | What it is | Goes to |
 |--------|-----------|---------|
@@ -235,7 +235,7 @@ can damage something.
                                     C  ---> GND  (parks the stock module)
 ```
 
-![Seeed XIAO ESP32-C3 with its external antenna](./images/xiao_esp32c3.jpg)
+<img src="./images/xiao_esp32c3.jpg" width="420" alt="Seeed XIAO ESP32-C3 with its external antenna">
 
 On a **Seeed XIAO ESP32-C3** — the board the configs here assume:
 
@@ -284,20 +284,20 @@ from [`wiring.json`](wiring.json); each names the board revision it was drawn on
 The AC0951 this was done on, start to finish. The MXCHIP module stays soldered in
 place — only pad **C** is tied to GND to keep it quiet.
 
-![ESP32-C3 wired to the control board](./images/install_01.jpg)
+<img src="./images/install_01.jpg" width="420" alt="ESP32-C3 wired to the control board">
 
-![Wiring, wider view](./images/install_02.jpg)
+<img src="./images/install_02.jpg" width="420" alt="Wiring, wider view">
 
 The ESP32-C3 tucks into the cavity above the fan with the antenna clear of the
 board. Route the wires so nothing is pinched when the cap goes back on.
 
-![ESP32-C3 positioned in the housing](./images/install_03.jpg)
+<img src="./images/install_03.jpg" width="420" alt="ESP32-C3 positioned in the housing">
 
-![Board and ESP seated](./images/install_04.jpg)
+<img src="./images/install_04.jpg" width="420" alt="Board and ESP seated">
 
-![Wire routing before closing up](./images/install_05.jpg)
+<img src="./images/install_05.jpg" width="420" alt="Wire routing before closing up">
 
-![Ready to close](./images/install_06.jpg)
+<img src="./images/install_06.jpg" width="420" alt="Ready to close">
 
 ### Then flash
 
@@ -324,14 +324,14 @@ The cap only goes back on one way. The slats around the inner ring are evenly
 spaced **except for one, which is noticeably wider** — line that up with the
 matching gap on the housing before twisting the cap clockwise to lock it.
 
-![The wider slat that keys the top cap](./images/top_cap_orientation.jpg)
+<img src="./images/top_cap_orientation.jpg" width="420" alt="The wider slat that keys the top cap">
 
 Get it wrong and the cap will not seat; there is no force needed either way, so
 if it resists, back off and re-check the wide slat rather than pushing.
 
 ### Running
 
-![The AC0951 reassembled and running](./images/installed_running.jpg)
+<img src="./images/installed_running.jpg" width="420" alt="The AC0951 reassembled and running">
 
 [What to check](../../docs/installing.md#5-assembly) once it is powered.
 

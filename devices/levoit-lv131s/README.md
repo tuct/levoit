@@ -46,12 +46,12 @@ the LV-PUR 131S.
   * Configurable sound feedback (buttons only, not remote control)
   * Improved PM2.5 sensor (PM5003 vs original PM1003)
 
-![Home Assistant Dashboard](./images/home_assistant.png)
-![Home Assistant Dashboard (continued)](./images/home_assistant_2.png)
+<img src="./images/home_assistant.png" width="49%" alt="Home Assistant Dashboard">
+<img src="./images/home_assistant_2.png" width="49%" alt="Home Assistant Dashboard (continued)">
 
 [Link to Video](https://www.youtube.com/watch?v=NGHwQ--Szvg)
 
-[![Link to Video](./images/video.png)](https://www.youtube.com/watch?v=NGHwQ--Szvg)
+<a href="https://www.youtube.com/watch?v=NGHwQ--Szvg"><img src="./images/video.png" width="420" alt="Link to Video"></a>
 
 ## Reliability Issues - "Sudden Death" Syndrome
 
@@ -88,7 +88,7 @@ Requires ESPHome 2026.01+
 - Open the front carfully from the bottom
 
 My power supplies are still working, if needed get a 24V DV like a Meanwell LRS 50-24 + aa 24V to 5V bucket converter.
-![new sensor](./images/power_board.jpg)
+<img src="./images/power_board.jpg" width="420" alt="new sensor">
 
 - Unplug the Switch for checking if the back is open
 - Unplug the connection to the MCU
@@ -103,18 +103,18 @@ My power supplies are still working, if needed get a 24V DV like a Meanwell LRS 
 
 Might be possible without removing the PCB! i did not try but it seems there is enough room!
 Soldering is a bit hard/wired, some protective film seems to be applied.
-![pcb siwith wiresde](./images/board_wired.jpg)
+<img src="./images/board_wired.jpg" width="420" alt="pcb siwith wiresde">
 
 - Remove the old MCU or cut power and gnd at least
 - Unplug the old sensor from the case
 - I used Power and GND from the old sensor and added 2 wires for the UART of the PM 5003, this allows to still use the reset BTN!
-  ![new sensor](./images/new_sensor_1.jpg)
-  ![new sensor](./images/new_sensor_2.jpg)
-  ![new sensor](./images/new_sensor_3.jpg)
-  ![new sensor](./images/new_sensor_4.jpg)
-  ![pm5003 pinout](./images/PMS5003-PINOUT.jpg)
+  <img src="./images/new_sensor_1.jpg" width="32%" alt="new sensor">
+  <img src="./images/new_sensor_2.jpg" width="32%" alt="new sensor">
+  <img src="./images/new_sensor_3.jpg" width="32%" alt="new sensor">
+  <img src="./images/new_sensor_4.jpg" width="32%" alt="new sensor">
+  <img src="./images/PMS5003-PINOUT.jpg" width="32%" alt="pm5003 pinout">
 - Solder the wires for the new MCU
-  ![PCB with wires attached](./images/board_wired2.jpg)
+  <img src="./images/board_wired2.jpg" width="420" alt="PCB with wires attached">
   Note: D5 resistor is not required if PM5003 sensor is used.
 
 * Flash Firmware: the config from [step 1](#1-build-the-firmware)
@@ -125,20 +125,20 @@ beeper: [hardware notes](./PROTOCOL.md#hardware).
 ## 5. Assembly
 
 * Connect the new MCU to the PCB and secure with hot glue:
-  ![MCU mounted on PCB](./images/pcb_hacked_mounted.jpg)
-  ![MCU detail view](./images/pcb_hacked_mounted_2.jpg)
+  <img src="./images/pcb_hacked_mounted.jpg" width="49%" alt="MCU mounted on PCB">
+  <img src="./images/pcb_hacked_mounted_2.jpg" width="49%" alt="MCU detail view">
 
 * Position cables correctly: bottom cable on right side, sensor cables at top
-  ![Cable routing](./images/assembly_0.jpg)
+  <img src="./images/assembly_0.jpg" width="420" alt="Cable routing">
 
 * Carefully insert the fan unit—ensure it sits fully at the top and no cables are pinched
-  ![Fan assembly step 1](./images/assembly_1.jpg)
+  <img src="./images/assembly_1.jpg" width="420" alt="Fan assembly step 1">
 
 * Connect the MCU back to power board and verify power connections
-  ![Final power connections](./images/assembly_2.jpg)
+  <img src="./images/assembly_2.jpg" width="420" alt="Final power connections">
 
 * Close the rear lid and screw in all fasteners
-  ![Lid reassembly](./images/assembly_3.jpg)
+  <img src="./images/assembly_3.jpg" width="420" alt="Lid reassembly">
 
 **Done!** Your upgraded LV-PUR 131S is ready for use.
 [What to check](../../docs/installing.md#5-assembly) once it is powered.

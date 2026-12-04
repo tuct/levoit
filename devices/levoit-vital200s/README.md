@@ -51,7 +51,7 @@ has what is particular to the Vital 200S.
 ## Home Assistant Device Dashboard
 
 ### Fan
-<img width="601" height="620" alt="image" src="https://github.com/user-attachments/assets/f5a88bef-3bc6-46f4-8645-e4db452c200d" />
+<img width="420" alt="image" src="https://github.com/user-attachments/assets/f5a88bef-3bc6-46f4-8645-e4db452c200d" />
 
 ### Sensors
 <img width="411" height="522" alt="image" src="https://github.com/user-attachments/assets/3e8132f2-d138-42f1-a4b3-b448a05de7c1" />
@@ -82,12 +82,12 @@ esphome run levoit-vital200s.yaml
 
 * Remove the front filter cover
 * Remove 4 phillips screws
-  * <img width="2304" height="1118" alt="image" src="https://github.com/user-attachments/assets/ed008acd-d4b0-4e55-b0e3-2e4bc2d6aabe" />
+  * <img width="600" alt="image" src="https://github.com/user-attachments/assets/ed008acd-d4b0-4e55-b0e3-2e4bc2d6aabe" />
 
 * Pry the white trim/slide the top black towards you
   > I broke the clips by prying the white trim pieces out then sliding the black control panel grille forward; but it worked
 * The wires are very short so try to unplug + unclip.
-  * <img width="500"  alt="image" src="https://github.com/user-attachments/assets/f3fbd137-6c23-4c41-bb4f-2928d6935798" />
+  * <img width="420"  alt="image" src="https://github.com/user-attachments/assets/f3fbd137-6c23-4c41-bb4f-2928d6935798" />
 
 ### Debug Header Pinout
 
@@ -146,7 +146,7 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 </tr>
 </table>
 
-<img width="2304" height="958" alt="image" src="https://github.com/user-attachments/assets/b7235e33-998f-4eea-ae13-3d3470a87ece" />
+<img width="600" alt="image" src="https://github.com/user-attachments/assets/b7235e33-998f-4eea-ae13-3d3470a87ece" />
 
 * Bridge EN and GND on debug header to force onboard ESP32 into reset/off state
 * Run power for new ESP32
@@ -167,7 +167,7 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
     - Solder to RX on standalone esp32
 
 
-<img width="2304" height="1042" alt="image" src="https://github.com/user-attachments/assets/9d62bf89-923d-42b1-8cf9-a8a2e2b00e47" />
+<img width="600" alt="image" src="https://github.com/user-attachments/assets/9d62bf89-923d-42b1-8cf9-a8a2e2b00e47" />
 
 The wiring on the board, for each XIAO config:
 

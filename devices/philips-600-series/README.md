@@ -10,7 +10,7 @@ Two variants are supported via the `model:` option — both speak the identical
 - **AC0651/10** — adds a **PM1003 PM2.5 sensor**, allergen/AQI index, an **Auto**
   fan preset, and "standby sensor monitoring".
 
-![Air purifier overview](./images/overview.jpg)
+<img src="./images/overview.jpg" width="420" alt="Air purifier overview">
 
 Supported. The stock module is locked, so the route is adding your own ESP32
 ([step 4](#4-add-your-own-esp32-recommended)). The steps shared by all devices
@@ -101,24 +101,24 @@ After the first flash, subsequent updates go over Wi-Fi via OTA.
 **1. Open the bottom.** Remove the 3 screws on the base, then lift off the gray
 cover and the black cable protector.
 
-![Bottom screws](./images/disasembly_01.jpg)
-![Gray cover and cable protector removed](./images/disasembly_02.jpg)
+<img src="./images/disasembly_01.jpg" width="49%" alt="Bottom screws">
+<img src="./images/disasembly_02.jpg" width="49%" alt="Gray cover and cable protector removed">
 
 **2. Free the inner assembly.** Remove the next 3 screws and carefully slide the
 internal assembly out of the housing.
 
-![Inner screws](./images/disasembly_03.jpg)
-![Inner assembly slid out](./images/disasembly_04.jpg)
+<img src="./images/disasembly_03.jpg" width="49%" alt="Inner screws">
+<img src="./images/disasembly_04.jpg" width="49%" alt="Inner assembly slid out">
 
 **3. Reach the PCB.** Remove the top cap to expose the control PCB.
 
-![Top cap removed](./images/disasembly_05.jpg)
-![Control PCB exposed](./images/disasembly_06.jpg)
+<img src="./images/disasembly_05.jpg" width="49%" alt="Top cap removed">
+<img src="./images/disasembly_06.jpg" width="49%" alt="Control PCB exposed">
 
 **4. Remove the PCB.** Take out the remaining 3 screws holding the PCB so you can
 solder the wires for the new ESP32.
 
-![PCB removed, ready to add wires](./images/add_wires.jpg)
+<img src="./images/add_wires.jpg" width="420" alt="PCB removed, ready to add wires">
 
 ## 3. Flash the original ESP32
 
@@ -178,24 +178,24 @@ The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagram
 from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
 
 #### AC0650
-![AC0650 PCB — all relevant pins](./images/ac0650_wiring.jpg)
-![AC0650 PCB - Close up](./images/ac0650_pcb_closer.jpg)
+<img src="./images/ac0650_wiring.jpg" width="49%" alt="AC0650 PCB — all relevant pins">
+<img src="./images/ac0650_pcb_closer.jpg" width="49%" alt="AC0650 PCB - Close up">
 
 #### AC0651
-![AC0651 PCB — all relevant pins](./images/ac651_pcb_all_pins.jpg)
-![UART pads (RX / TX)](./images/uart_pins.jpg)
+<img src="./images/ac651_pcb_all_pins.jpg" width="49%" alt="AC0651 PCB — all relevant pins">
+<img src="./images/uart_pins.jpg" width="49%" alt="UART pads (RX / TX)">
 
 **Park the stock module.** Pull the original ESP32's `EN` pin to `GND` so it stops
 driving the UART bus, otherwise it will collide with your new module. The
 [component notes](./PROTOCOL.md#esphome-component) hold it low via a ~10k to GND.
 
 #### AC0650
-![AC0650 Connect EN to GND](./images/ac0650_pcb_uart_en_to_gnd.jpg)
-![AC0650 PCB - Close up tagged](./images/ac0650_wiring_closer.jpg)
+<img src="./images/ac0650_pcb_uart_en_to_gnd.jpg" width="49%" alt="AC0650 Connect EN to GND">
+<img src="./images/ac0650_wiring_closer.jpg" width="49%" alt="AC0650 PCB - Close up tagged">
 
 #### AC0651
-![AC0651 Connect EN to GND](./images/pcb_uart_en_to_gnd.jpg)
-![AC0651 EN pin location](./images/en_pin.jpg)
+<img src="./images/pcb_uart_en_to_gnd.jpg" width="49%" alt="AC0651 Connect EN to GND">
+<img src="./images/en_pin.jpg" width="49%" alt="AC0651 EN pin location">
 
 [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.
@@ -204,9 +204,9 @@ in the install guide.
 
 The finished install — new ESP32-C3 wired in alongside the parked stock module:
 
-![AC0650 final wiring](./images/ac0650_full_wiring.jpg)
-![AC0650 with new ESP installed](./images/ac650_hacked_inside.jpg)
-![AC0651 with new ESP installed](./images/ac651_hacked_inside.jpg)
+<img src="./images/ac0650_full_wiring.jpg" width="32%" alt="AC0650 final wiring">
+<img src="./images/ac650_hacked_inside.jpg" width="32%" alt="AC0650 with new ESP installed">
+<img src="./images/ac651_hacked_inside.jpg" width="32%" alt="AC0651 with new ESP installed">
 
 Then reverse the disassembly:
 
