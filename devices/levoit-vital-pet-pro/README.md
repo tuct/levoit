@@ -180,6 +180,12 @@ on the left to pin 25 on the right; the traces end on the 11th and 12th pads
 from the left, pins 28 and 27. That is the pairing of the Vital 100S (TP64 is
 pin 27, the MCU's TX; TP57 pin 28, its RX), the Vital 200S and the Eleva 300X.
 
+The stock firmware agrees. Its UART settings in the app (`ota_0`) are
+115200 followed by 18 and 19. That is the order of its own log line
+`idx:%d, rx_pin:%d, tx_pin:%d, rate:%d`, which puts RX on GPIO18 and TX on
+GPIO19; the Eleva's app passes the same `rx = 18`, `tx = 19` to
+`uart_set_pin()`.
+
 ## 4. Add your own ESP32 (recommended)
 
 Not tried yet. The plan, as on the other Vital models:
