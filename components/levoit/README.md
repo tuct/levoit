@@ -364,7 +364,7 @@ dependencies:
   levoit:
     git: https://github.com/tuct/levoit.git
     path: components/levoit
-    version: "1.9.0"   # a tag of this repo
+    version: "1.10.0"   # a tag of this repo
 ```
 
 [tests/idf](../../tests/idf) is the smallest such project; CI builds it on
@@ -627,6 +627,20 @@ Auto mode options per model:
 | On/Off Button Held | binary_sensor | `power_button_held` | `on` from a few seconds into a hold of the On/Off button until it is released (CMD `01 02 D1`), for a long-press action such as a reset. Seen on a Core 300S **Core models** |
 
 ## Change Log
+
+#### ESP Version: 1.10.0 - 2026.12.04
+
+The Vital Pet Pro joins as a model, tested on one EU unit on its stock
+ESP32-C3 and on an added XIAO ESP32-C3. Its CADR follows the speed it runs at.
+
+**Levoit Vital models**
+
+* **New** · **Vital Pet Pro**: `model: VITALPETPRO`: speeds 1-3, Auto
+  quiet/balanced/performance, self clean, TVOC, mute, display, child lock, timer
+  and filter on the ESP, and the current CADR from the running level (251 m³/h
+  at speed 3), decoded from 25 captures of an EU unit (MCU 1.0.01);
+  tested on it on the stock module and on a XIAO ESP32-C3
+  ([#231](https://github.com/tuct/levoit/pull/231))
 
 #### ESP Version: 1.9.0 - 2026.12.02
 
