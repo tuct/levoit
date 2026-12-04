@@ -268,6 +268,9 @@ carefully, as below.
 
 ![The same corner from outside, the shell nearly in place along the handle](images/29-shell-seated.jpg)
 
+Then press on the left and the right side until the shell clicks back into
+place.
+
 ## Hardware & protocol notes
 
 Board points and what is known of the protocol: [PROTOCOL.md](PROTOCOL.md).
