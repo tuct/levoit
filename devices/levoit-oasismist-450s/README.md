@@ -67,8 +67,6 @@ original module.
 → *Add device* → **OasisMist 450S** → the original ESP, a Seeed XIAO ESP32-C3 or
 ESP32-S3, or your own ESP with its board and pins.
 [Step by step](../../docs/installing.md#with-home-assistant-recommended).
-**Until the next component release, pick the `main` channel:** the `stable`
-channel is still 1.8.0, which does not have `model: OASISMIST450S`.
 
 **Manually:** the files in this folder, built with the ESPHome CLI or pasted
 into the Device Builder. [Step by step](../../docs/installing.md#manually).

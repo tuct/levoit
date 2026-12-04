@@ -63,8 +63,6 @@ The XIAO ESP32-S3 and the original module have not been run.
 **With Home Assistant (recommended):** [Levoit ESPHome](https://github.com/tuct/levoit-esphome-ha)
 → *Add device* → **Classic 300S** → a Seeed XIAO ESP32-C3 or ESP32-S3.
 [Step by step](../../docs/installing.md#with-home-assistant-recommended).
-**Until the next component release, pick the `main` channel:** the `stable`
-channel is still 1.8.0, which does not have `model: CLASSIC300S`.
 
 **Manually:** the files in this folder, built with the ESPHome CLI or pasted
 into the Device Builder. [Step by step](../../docs/installing.md#manually).

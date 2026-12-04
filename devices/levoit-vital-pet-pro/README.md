@@ -51,10 +51,13 @@ moderate, bad), and starts a cleaning run (12 minutes in
 
 ## 1. Build the firmware
 
+**With Home Assistant (recommended):** [Levoit ESPHome](https://github.com/tuct/levoit-esphome-ha)
+→ *Add device* → **Vital Pet Pro** → the original ESP, a Seeed XIAO ESP32-C3 or
+ESP32-S3.
+[Step by step](../../docs/installing.md#with-home-assistant-recommended).
+
 **Manually:** the files in this folder, built with the ESPHome CLI or pasted
 into the Device Builder. [Step by step](../../docs/installing.md#manually).
-The model is not in a component release yet: until it is, build from the
-`main` channel or this checkout (`_dev` files).
 
 | File | Use |
 |------|-----|

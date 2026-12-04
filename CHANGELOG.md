@@ -12,6 +12,38 @@ Changes merged since the last release are collected in
 the next release. `python tools/changelog.py preview` shows them as they will
 appear.
 
+### 2026.12.04 (component 1.10.0)
+
+* **Component [1.10.0](./components/levoit/README.md#change-log)**: the Vital
+  Pet Pro joins as a model, on its stock ESP32-C3 or an added XIAO, with its
+  guide and wiring diagrams; the device guides show smaller photos.
+
+**Project**
+
+* **Enhancement** · **Device guides**: photos in the device READMEs show at 420
+  px, pairs side by side, as in the Vital Pet Pro guide, so a guide no longer
+  scrolls through full-width photos; wiring diagrams stay full width
+  ([#234](https://github.com/tuct/levoit/pull/234))
+* **Enhancement** · **Project README**: links thennen's XIAO ESP32-C6 mod for
+  the non-smart Core 300, which presses the original touch buttons
+  ([#230](https://github.com/tuct/levoit/pull/230))
+* **Enhancement** · **Other projects**: the README links
+  [thennen/esp32_levoit_core_300](https://github.com/thennen/esp32_levoit_core_300),
+  a XIAO ESP32-C6 added to the non-smart Core 300
+  ([#228](https://github.com/tuct/levoit/pull/228))
+
+**Levoit Vital models**
+
+* **New** · **Vital Pet Pro**: guide with disassembly photos, flashing the stock
+  ESP32-C3 over J10, and the protocol decoded from 25 UART captures of an EU
+  unit (LAP-P501S-WEU, MCU 1.0.01):
+  [`devices/levoit-vital-pet-pro`](./devices/levoit-vital-pet-pro/README.md)
+  ([#231](https://github.com/tuct/levoit/pull/231))
+* **Enhancement** · **Wiring diagrams**: add-ESP (XIAO C3 and S3) and flash
+  diagrams for the Vital Pet Pro, J10 from its labelled front; its guide says
+  ESPHome runs on the stock module and a XIAO C3, and keeps board photos and
+  notes in PROTOCOL.md ([#233](https://github.com/tuct/levoit/pull/233))
+
 ### 2026.12.02 (component 1.9.0)
 
 * **Component [1.9.0](./components/levoit/README.md#change-log)**: three
