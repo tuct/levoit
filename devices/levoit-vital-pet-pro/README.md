@@ -259,7 +259,14 @@ needed. Where to take 3.3 V and EN from (`J10` is marked `3.3V`, `GND` and
 
 ## 5. Assembly
 
-Reverse the disassembly. No notes specific to this model yet.
+Reverse the disassembly. Slide the white shell back onto the inner housing
+carefully, as below.
+
+![The unit on its back with the white shell slid partly back onto the black inner housing](images/27-shell-slide-in.jpg)
+
+![Close-up of the corner by the handle: the shell's edge going on over the housing](images/28-shell-corner.jpg)
+
+![The same corner from outside, the shell nearly in place along the handle](images/29-shell-seated.jpg)
 
 ## Hardware & protocol notes
 
