@@ -9,6 +9,7 @@ All models share the same frame format. Payload structure differs by series:
 | **Core** | Core 200S, 300S, 400S, 600S | Fixed-field (byte offsets) | cmd[0] = `0x01` |
 | **Vital** | Vital 100S, 200S (Pro) | Flat TLV (tag/len/value) | cmd[0] = `0x02` |
 | **Sprout** | Sprout | Vital TLV base + Sprout extensions | cmd[0] = `0x02` |
+| **Vital Pet Pro** | Vital Pet Pro | Vital TLV base + tags of its own ([below](#vital-pet-pro)) | cmd[0] = `0x02` |
 
 The Sprout uses the same flat-TLV protocol as Vital (`CMD=02 00 55` for status, `CMD=02 02/03/04 55` for fan control) with additional Sprout-specific CMDs for the LED ring, white noise, CO₂/VOC sensors, and MCU async events.
 
@@ -349,6 +350,53 @@ Vital commands use flat TLV payloads (same tag/len/value format as status).
 | Wi-Fi LED on | `02 18 50` | `{01 01 01  02 02 7D 00  03 02 7D 00  04 01 00}` | |
 | Wi-Fi LED off | `02 18 50` | `{01 01 00  02 02 F4 01  03 02 F4 01  04 01 00}` | |
 | Wi-Fi LED blink | `02 18 50` | `{01 01 02  02 02 F4 01  03 02 F4 01  04 01 00}` | |
+
+---
+
+## Vital Pet Pro
+
+The Vital frames and commands above, with differences and tags of its own.
+From 25 captures of an EU LAP-P501S-WEU, MCU 1.0.01, stock ESP 1.0.0
+([devices/levoit-vital-pet-pro/uart](./devices/levoit-vital-pet-pro/uart/README.md)).
+The stock ESP's ACKs carry the MCU's sequence number, as on the Vital 100S.
+
+Status `02 00 55`, where it differs from the table above:
+
+| Tag | Len | Field | Values |
+|-----|-----|-------|--------|
+| `0x00` | 1 | — | `01` |
+| `0x03` | 1 | Fan mode | `00` Manual, `01` Sleep, `08` Auto quiet, `09` Auto balanced, `0A` Auto performance. No Pet mode |
+| `0x04` | 1 | Fan level running | `01`–`03` Manual and Auto, `0F` seen in Auto balanced, `06` Sleep, `FF` off |
+| `0x05` | 1 | Manual speed | `01`–`03`, kept through Auto, Sleep and off |
+| `0x06` | 1 | Display lit | goes `00` in Sleep and on a timeout, `01` on a key press |
+| `0x07` | 1 | Display setting | `00`/`01` |
+| `0x09` | 1 | AQI | `01`–`04`, the app's very good / good / moderate / bad |
+| `0x16` | 1 | Self clean paused | `80` while a paused run can be resumed, for as long as it had left; else `00` |
+| `0x28` | 1 | Mute | `00`/`01` |
+| `0x2E` | 1 | Self clean running | `00`/`01` |
+| `0x2F` | 2 | Self clean left | LE16 seconds, down 5 per status |
+| `0x30` | 2 | Self clean length | LE16 seconds: `720` new, less on a resume |
+| `0x31` | 1 | TVOC level | `01`–`04` |
+| `0x33` | 2 | Self clean done | LE16 seconds the paused run had cleaned; `0` after a complete run |
+| `0x34` | 4 | TVOC | LE32, 1–500 as the app shows it |
+| `0x35` | 1 | Display mode | `01` always on, `02` on a schedule |
+| `0x36`, `0x37` | 4 | Display on from, until | LE32 seconds of the day (`28800` = 08:00); the stock ESP, not the MCU, switches the display |
+| `0x08`, `0x12`, `0x15` | 1 | — | `00`, `01`, `00` in every capture |
+
+Commands, ESP → MCU unless marked:
+
+| Command | CMD | Payload | Notes |
+|---------|-----|---------|-------|
+| Auto | `02 02 55` | `{01 01 08/09/0A}` | quiet / balanced / performance; the app's plain Auto sends `09` |
+| Manual speed | `02 03 55` | `{01 01 01..03}` | also leaves Auto |
+| Display setting | `02 19 55` | `{01 01 on  02 01 mode  03 04 start  04 04 end}` | sent next to every `02 04 55` |
+| Mute | `02 17 55` | `{01 04 01 00 00 00}` / `{01 04 00 00 00 00}` | as on the Eleva 300X |
+| Self clean | `02 07 55` | `{01 01 01}` start or resume, `{01 01 02}` pause | a fan command pauses it too |
+| Filter % | `02 05 55` | `{02 01 pct}` | once a minute from the stock ESP |
+| Filter reset (app) | `02 05 55` | `{03 00}` | |
+| Filter reset (panel), MCU → ESP | `02 05 55` | `{03 01 00}` | |
+| Power key held, MCU → ESP | `02 42 51` | `{01 01 02}` held, `{01 01 03}` about 2 s later | the stock ESP starts pairing on `02` |
+| Timer | `02 19 50` | `{01 04 00 00 00 00  02 01 00}` | only in the stock ESP's burst after pairing; the timer runs on the ESP, which sends power off at its end |
 
 ---
 

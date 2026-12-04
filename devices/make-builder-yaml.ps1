@@ -185,6 +185,7 @@ $Titles = @{
     "levoit-superior-6000s" = "Levoit Superior 6000S"
     "levoit-vital100s"      = "Levoit Vital 100S"
     "levoit-vital200s"      = "Levoit Vital 200S"
+    "levoit-vital-pet-pro"  = "Levoit Vital Pet Pro"
     "philips-600-series"    = "Philips 600 series"
     "philips-900-series"    = "Philips 900 series"
 }

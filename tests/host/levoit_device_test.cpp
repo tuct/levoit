@@ -28,6 +28,7 @@
 #include "../../components/levoit/superior_commands.h"
 #include "../../components/levoit/oasismist_commands.h"
 #include "../../components/levoit/classic300s_commands.h"
+#include "../../components/levoit/vital_commands.h"
 
 using namespace levoit;
 
@@ -1779,6 +1780,265 @@ static void test_classic300s_timer() {
   CHECK(early.platform.last_with(0x6A, 0xA2) != nullptr && early.platform.last_with(0x6A, 0xA2)->back() == 0x00);
 }
 
+// Vital Pet Pro, MCU 1.0.01: a frame from devices/levoit-vital-pet-pro/uart/,
+// picked by session file and time stamp ("6.776"). Empty when not found.
+static Bytes petpro_frame(const char *session, const char *time) {
+  std::ifstream input(std::string("devices/levoit-vital-pet-pro/uart/") + session + ".txt");
+  std::string line;
+  while (std::getline(input, line)) {
+    std::istringstream row(line);
+    std::string stamp, direction;
+    if (!(row >> stamp >> direction) || stamp != time)
+      continue;
+    std::string rest;
+    std::getline(row, rest);
+    return hex(rest.c_str());
+  }
+  std::fprintf(stderr, "frame %s %s not found\n", session, time);
+  failures++;
+  return {};
+}
+
+// The status as the stock ESP saw it: mode, speed, display, mute, TVOC, self
+// clean and the panel's events.
+static void test_vitalpetpro_status() {
+  Rig rig("VITALPETPRO");
+  CHECK(rig.device.speed_count() == 3);
+  CHECK(std::strcmp(rig.device.display_name(), "Vital Pet Pro") == 0);
+
+  // session1 6.776: the first status after mains power, off, Auto balanced (09),
+  // level FF, Manual speed 1; the stock ESP's ACK (6.788)
+  messageUpCounter = 0x10;
+  rig.feed(petpro_frame("session1", "6.776"), 1000);
+  CHECK(rig.host.texts[TextSensorType::MCU_VERSION] == "1.0.1");
+  CHECK(rig.host.fan_power == 0 && rig.host.fan_mode == 2 && rig.host.fan_speed == 1);
+  CHECK(rig.host.selects[SelectType::AUTO_MODE] == 1);
+  CHECK(rig.device.petpro_auto_mode() == 0x09);
+  CHECK(rig.host.switches[SwitchType::DISPLAY] == true);
+  CHECK(rig.host.switches[SwitchType::MUTE] == false);
+  CHECK(rig.host.switches[SwitchType::SELF_CLEAN] == false);
+  CHECK(rig.host.switches[SwitchType::CHILD_LOCK] == false);
+  CHECK(rig.host.sensors[SensorType::AQI] == 1);
+  CHECK(rig.host.sensors[SensorType::TVOC_LEVEL] == 2);
+  CHECK(rig.platform.last_with(0x00, 0x55) != nullptr &&
+        *rig.platform.last_with(0x00, 0x55) == petpro_frame("session1", "6.788"));
+
+  // session3 4.829: Manual 2
+  rig.feed(petpro_frame("session3", "4.829"), 2000);
+  CHECK(rig.host.fan_power == 1 && rig.host.fan_mode == 0 && rig.host.fan_speed == 2);
+  // session5 5.476: Auto quiet (08); the Manual speed 3 is kept, not the running level 1
+  rig.feed(petpro_frame("session5", "5.476"), 3000);
+  CHECK(rig.host.fan_mode == 2 && rig.host.fan_speed == 3);
+  CHECK(rig.host.selects[SelectType::AUTO_MODE] == 0);
+  CHECK(rig.device.petpro_auto_mode() == 0x08);
+  // session7 13.072: Sleep, running level 06 is not a speed
+  rig.feed(petpro_frame("session7", "13.072"), 4000);
+  CHECK(rig.host.fan_mode == 1 && rig.host.fan_speed == 3);
+
+  // session4 1.997: display off (06 and 07 both 00); 5.657: mute on
+  rig.feed(petpro_frame("session4", "1.997"), 5000);
+  CHECK(rig.host.switches[SwitchType::DISPLAY] == false);
+  rig.feed(petpro_frame("session4", "5.657"), 5100);
+  CHECK(rig.host.switches[SwitchType::DISPLAY] == true);
+  CHECK(rig.host.switches[SwitchType::MUTE] == true);
+  // session12 12.019: schedule end 20:30; 15.973: the display dark (06 = 00)
+  // with the setting still on (07 = 01): the switch stays on
+  rig.feed(petpro_frame("session12", "12.019"), 6000);
+  CHECK(rig.device.petpro_display().end == 73800);
+  CHECK(rig.device.petpro_display().start == 28800);
+  CHECK(rig.device.petpro_display().mode == 2);
+  rig.feed(petpro_frame("session12", "15.973"), 6100);
+  CHECK(rig.host.switches[SwitchType::DISPLAY] == true);
+
+  // session9 4.349: child lock on
+  rig.feed(petpro_frame("session9", "4.349"), 7000);
+  CHECK(rig.host.switches[SwitchType::CHILD_LOCK] == true);
+  // session10 52.119: TVOC 500, level 4
+  rig.feed(petpro_frame("session10", "52.119"), 8000);
+  CHECK(rig.host.sensors[SensorType::TVOC] == 500);
+  CHECK(rig.host.sensors[SensorType::TVOC_LEVEL] == 4);
+
+  // session14 9.094: self clean started, 720 s left
+  rig.feed(petpro_frame("session14", "9.094"), 9000);
+  CHECK(rig.host.switches[SwitchType::SELF_CLEAN] == true);
+  CHECK(rig.host.sensors[SensorType::SELF_CLEAN_REMAINING] == 720);
+  CHECK(rig.host.binaries[BinarySensorType::SELF_CLEAN_PAUSED] == false);
+  // session16 6.680: paused from the app, 615 s left, back to Auto balanced;
+  // 7.059: the run cleared
+  rig.feed(petpro_frame("session16", "6.680"), 10000);
+  CHECK(rig.host.binaries[BinarySensorType::SELF_CLEAN_PAUSED] == true);
+  CHECK(rig.host.fan_mode == 2 && rig.host.selects[SelectType::AUTO_MODE] == 1);
+  rig.feed(petpro_frame("session16", "7.059"), 10100);
+  CHECK(rig.host.switches[SwitchType::SELF_CLEAN] == false);
+  CHECK(rig.host.sensors[SensorType::SELF_CLEAN_REMAINING] == 0);
+
+  // session24 65.865 / 68.208: the power key held, then let go; each ACKed
+  // as the stock ESP did (65.868)
+  messageUpCounter = 0x10;
+  rig.feed(petpro_frame("session24", "65.865"), 11000);
+  CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == true);
+  CHECK(rig.platform.last_with(0x42, 0x51) != nullptr &&
+        *rig.platform.last_with(0x42, 0x51) == petpro_frame("session24", "65.868"));
+  rig.feed(petpro_frame("session24", "68.208"), 11100);
+  CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == false);
+}
+
+// Every command the builder makes, byte for byte as the stock ESP sent it
+static void test_vitalpetpro_commands() {
+  Rig rig("VITALPETPRO");
+  const struct
+  {
+    CommandType cmd;
+    const char *session;
+    const char *time;
+  } fixed[] = {
+      {CommandType::setDeviceOFF, "session7", "4.036"},
+      {CommandType::setDeviceON, "session7", "5.601"},
+      {CommandType::setDeviceFanLvl1, "session3", "6.698"},
+      {CommandType::setDeviceFanLvl2, "session3", "4.458"},
+      {CommandType::setDeviceFanLvl3, "session3", "10.010"},
+      {CommandType::setFanModeManual, "session25", "95.733"},
+      {CommandType::setFanModeSleep, "session7", "12.656"},
+      {CommandType::setFanModeAuto, "session5", "1.917"},  // balanced, the default
+      {CommandType::setDisplayOff, "session4", "1.608"},
+      {CommandType::setDisplayOn, "session4", "2.838"},
+      {CommandType::setMuteOn, "session4", "5.297"},
+      {CommandType::setMuteOff, "session4", "6.830"},
+      {CommandType::setDisplayLockOn, "session9", "3.982"},
+      {CommandType::setDisplayLockOff, "session9", "16.886"},
+      {CommandType::setSelfCleanStart, "session14", "9.052"},
+      {CommandType::setSelfCleanPause, "session16", "6.631"},
+      {CommandType::resetFilter, "session23", "8.328"},
+      {CommandType::setFilterPercent, "session1", "8.080"},  // 100 %
+      {CommandType::setWifiLedOff, "session1", "6.030"},
+      {CommandType::setWifiLedBlinking, "session24", "65.869"},
+      {CommandType::setWifiLedOn, "session24", "112.242"},
+  };
+  for (const auto &row : fixed)
+  {
+    const Bytes want = petpro_frame(row.session, row.time);
+    if (want.size() < 3)
+      continue;
+    messageUpCounter = want[2];
+    const Bytes got = build_vital_command(&rig.device, row.cmd);
+    if (got != want)
+      std::fprintf(stderr, "  %s %s %s\n", command_type_to_string(row.cmd), row.session, row.time);
+    CHECK(got == want);
+  }
+
+  // Auto quiet and performance (session5 5.118, 10.518)
+  rig.device.set_petpro_auto_mode(0x08);
+  Bytes want = petpro_frame("session5", "5.118");
+  messageUpCounter = want.size() > 2 ? want[2] : 0;
+  CHECK(build_vital_command(&rig.device, CommandType::setFanModeAuto) == want);
+  rig.device.set_petpro_auto_mode(0x0A);
+  want = petpro_frame("session5", "10.518");
+  messageUpCounter = want.size() > 2 ? want[2] : 0;
+  CHECK(build_vital_command(&rig.device, CommandType::setFanModeAuto) == want);
+
+  // The Auto Mode select: Quiet sends 08 alone (session5 5.118)
+  rig.platform.tx.clear();
+  want = petpro_frame("session5", "5.118");
+  messageUpCounter = want.size() > 2 ? want[2] : 0;
+  rig.device.on_select_command(SelectType::AUTO_MODE, 0);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == want);
+
+  // The display switch: 02 04 55, then the display setting with the mode
+  // and window as the status last had them. session4 1.608 / 1.617: off,
+  // always on (01), 08:00 to 22:00
+  rig.platform.tx.clear();
+  messageUpCounter = 0x31;
+  rig.device.on_switch_command(SwitchType::DISPLAY, false);
+  CHECK(rig.platform.tx.size() == 2);
+  if (rig.platform.tx.size() == 2) {
+    CHECK(rig.platform.tx[0] == petpro_frame("session4", "1.608"));
+    CHECK(rig.platform.tx[1] == petpro_frame("session4", "1.617"));
+  }
+  // session13 3.589: on, always on, window 08:00 to 22:15 as session12 left it
+  rig.device.petpro_display().end = 80100;
+  want = petpro_frame("session13", "3.589");
+  messageUpCounter = want.size() > 2 ? want[2] : 0;
+  rig.device.publish_switch(SwitchType::DISPLAY, true);
+  CHECK(build_vital_command(&rig.device, CommandType::setDisplaySetting) == want);
+
+  // Self clean switch off: the pause (session16 6.631)
+  rig.platform.tx.clear();
+  want = petpro_frame("session16", "6.631");
+  messageUpCounter = want.size() > 2 ? want[2] : 0;
+  rig.device.on_switch_command(SwitchType::SELF_CLEAN, false);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == want);
+
+  // A speed from Auto: Manual first, then the speed, as the stock ESP's
+  // burst after pairing (session25 95.733, 95.787)
+  rig.platform.tx.clear();
+  messageUpCounter = 0x0D;
+  rig.device.on_fan_command(-1, 1, 0);
+  CHECK(rig.platform.tx.size() == 2);
+  if (rig.platform.tx.size() == 2) {
+    CHECK(rig.platform.tx[0] == petpro_frame("session25", "95.733"));
+    CHECK(rig.platform.tx[1] == petpro_frame("session25", "95.787"));
+  }
+
+  // No timer frame: the MCU keeps none
+  CHECK(build_vital_command(&rig.device, CommandType::setTimerIndicatorOn).empty());
+}
+
+// The filter: life on the ESP, its % to the panel at boot, the panel's reset
+// (session20 9.339) and the app's (session23 8.328)
+static void test_vitalpetpro_filter() {
+  Rig rig("VITALPETPRO");
+  rig.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 12);
+  rig.device.begin();
+  Bytes want = petpro_frame("session1", "8.080");
+  messageUpCounter = want.size() > 2 ? want[2] : 0;
+  rig.platform.tx.clear();
+  CHECK(rig.platform.fire("petpro_filter_init"));
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.front() == want);
+
+  // Worn to half, then reset on the panel: the counters clear, 100 % goes
+  // back to the panel, and the MCU's frame is ACKed as the stock ESP did
+  rig.device.set_filter_percent(50);
+  CHECK(std::lround(rig.host.sensors[SensorType::FILTER_LIFE_LEFT]) == 50);
+  rig.platform.tx.clear();
+  messageUpCounter = 0x10;
+  rig.feed(petpro_frame("session20", "9.339"), 5000);
+  CHECK(std::lround(rig.host.sensors[SensorType::FILTER_LIFE_LEFT]) == 100);
+  CHECK(rig.platform.last_with(0x05, 0x55) != nullptr);
+  bool acked = false, pushed = false;
+  for (const auto &f : rig.platform.tx) {
+    if (f == petpro_frame("session20", "9.356")) acked = true;
+    if (f.size() == 13 && f[1] == 0x22 && f[7] == 0x05 && f[10] == 0x02 && f[12] == 0x64) pushed = true;
+  }
+  CHECK(acked);
+  CHECK(pushed);
+
+  // The app's reset is a reset of the MCU's own too
+  CHECK(rig.device.has_mcu_filter_reset());
+}
+
+// The timer runs on the ESP and ends with a plain power off (session11 75.493)
+static void test_vitalpetpro_timer() {
+  Rig rig("VITALPETPRO");
+  rig.device.begin();
+  rig.feed(petpro_frame("session3", "4.829"), 1000);  // on, Manual 2
+  rig.platform.now = 1000;
+  rig.platform.tx.clear();
+  rig.device.on_number_command(NumberType::TIMER, 1);
+  CHECK(rig.platform.tx.empty());  // nothing goes to the MCU
+  CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "1 min");
+  rig.platform.now = 30000;
+  rig.device.tick(30000);
+  CHECK(rig.platform.last_with(0x00, 0x50) == nullptr);
+  const Bytes want = petpro_frame("session11", "75.493");
+  messageUpCounter = want.size() > 2 ? want[2] : 0;
+  rig.platform.now = 61000;
+  rig.device.tick(61000);
+  CHECK(rig.platform.last_with(0x00, 0x50) != nullptr && *rig.platform.last_with(0x00, 0x50) == want);
+  CHECK(rig.host.numbers[NumberType::TIMER] == 0);
+  // No timer status is polled (02 1A 50)
+  CHECK(rig.platform.last_with(0x1A, 0x50) == nullptr);
+}
+
 int main() {
   test_superior_capture();
   test_superior_dry_controls_capture();
@@ -1809,6 +2069,10 @@ int main() {
   test_classic300s_status();
   test_classic300s_commands();
   test_classic300s_timer();
+  test_vitalpetpro_status();
+  test_vitalpetpro_commands();
+  test_vitalpetpro_filter();
+  test_vitalpetpro_timer();
   if (failures == 0)
     std::printf("levoit device core: all checks passed\n");
   return failures == 0 ? 0 : 1;

@@ -38,6 +38,10 @@ TYPE_MAP = {
     # Eleva 300X only below
     "aqi_index": SensorType.AQI_INDEX,
     "ambient_light": SensorType.AMBIENT_LIGHT,
+    # Vital Pet Pro only below
+    "tvoc": SensorType.TVOC,
+    "tvoc_level": SensorType.TVOC_LEVEL,
+    "self_clean_remaining": SensorType.SELF_CLEAN_REMAINING,
 }
 
 TYPE_PROPS = {
@@ -116,6 +120,20 @@ TYPE_PROPS = {
         CONF_UNIT_OF_MEASUREMENT: "RPM",
         CONF_STATE_CLASS: validate_state_class("measurement"),
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_DIAGNOSTIC,
+    },
+    # Vital Pet Pro: the app's TVOC, 1..500 without a unit, and its level 1..4
+    "tvoc": {
+        CONF_ICON: "mdi:molecule",
+        CONF_STATE_CLASS: validate_state_class("measurement"),
+    },
+    "tvoc_level": {
+        CONF_ICON: "mdi:molecule",
+        CONF_STATE_CLASS: validate_state_class("measurement"),
+    },
+    "self_clean_remaining": {
+        CONF_DEVICE_CLASS: "duration",
+        CONF_UNIT_OF_MEASUREMENT: "s",
+        CONF_ICON: "mdi:broom",
     },
 }
 

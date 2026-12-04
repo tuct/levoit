@@ -159,9 +159,25 @@ namespace levoit
           ESP_LOGV(TAG_VITAL, "FanMode=%u", (unsigned)t.value_u32);
           have_mode = true;
           mode = t.value_u32;
+          // Vital Pet Pro: Auto is 08 quiet, 09 balanced, 0A performance
+          // (devices/levoit-vital-pet-pro/uart/session5.txt); the fan shows
+          // Auto, the Auto Mode select which one
+          if (model == ModelType::VITALPETPRO && mode >= 0x08 && mode <= 0x0A)
+          {
+            if (self != nullptr)
+            {
+              self->set_petpro_auto_mode(static_cast<uint8_t>(mode));
+              self->publish_select(SelectType::AUTO_MODE, mode - 0x08);
+            }
+            mode = 2;
+          }
           break;
         case 0x04:
           ESP_LOGV(TAG_VITAL, "FanLevel=%u", (unsigned)t.value_u32);
+          // Vital Pet Pro: the level the fan runs at, also in Auto (01..03,
+          // 0F) and Sleep (06), FF while off; the speed comes from 0x05
+          if (model == ModelType::VITALPETPRO)
+            break;
           // Eleva 300X reports 0 in sleep and 255 while powered off; treat those
           // as "no level" so the fan keeps its last manual speed, like the
           // other Vital-protocol models that omit the level in those states.
@@ -177,18 +193,29 @@ namespace levoit
           break;
         case 0x05:
           ESP_LOGV(TAG_VITAL, "FanSpeed=%u", (unsigned)t.value_u32);
+          // Vital Pet Pro: the Manual speed 1..3, kept through Auto, Sleep and off
+          // (session3, session5)
+          if (model == ModelType::VITALPETPRO && t.value_u32 >= 1 && t.value_u32 <= 3)
+          {
+            have_speed = true;
+            speed = t.value_u32;
+          }
           break;
         case 0x06:
         {
           ESP_LOGV(TAG_VITAL, "DisplayIlluminated=%u", (unsigned)t.value_u32);
-          if (self != nullptr)
+          // Vital Pet Pro: whether the display is lit right now; it goes dark
+          // in Sleep and lights on a key press, so the switch follows 0x07
+          if (self != nullptr && model != ModelType::VITALPETPRO)
             self->publish_switch(SwitchType::DISPLAY, t.value_u32 == 1);
           break;
         }
         case 0x07:
         {
           ESP_LOGV(TAG_VITAL, "DisplayState=%u", (unsigned)t.value_u32);
-          // TODO!
+          // Vital Pet Pro: the display setting (session4, session12, session19)
+          if (self != nullptr && model == ModelType::VITALPETPRO)
+            self->publish_switch(SwitchType::DISPLAY, t.value_u32 == 1);
           break;
         }
         case 0x08:
@@ -305,7 +332,11 @@ namespace levoit
           break;
         case 0x16:
           ESP_LOGV(TAG_VITAL, "WifiLight=%u", (unsigned)t.value_u32);
-          // TODO!
+          // Vital Pet Pro: 0x80 while a paused self clean can still be resumed;
+          // it clears once the time the run had left has passed (session2,
+          // session16, session24)
+          if (self != nullptr && model == ModelType::VITALPETPRO)
+            self->publish_binary_sensor(BinarySensorType::SELF_CLEAN_PAUSED, (t.value_u32 & 0x80) != 0);
           break;
         case 0x17:
           ESP_LOGV(TAG_VITAL, "Dark Detected=%u", (unsigned)t.value_u32);
@@ -463,9 +494,51 @@ namespace levoit
         case 0x34:
           // Eleva 300X: raw ambient light reading (falls with the sensor covered;
           // the MCU derives dark-detected 0x17 from it)
-          ESP_LOGV(TAG_VITAL, "AmbientLight=%u", (unsigned)t.value_u32);
+          // Vital Pet Pro: TVOC, 1..500 as the app shows it (session10)
+          ESP_LOGV(TAG_VITAL, "AmbientLight/TVOC=%u", (unsigned)t.value_u32);
           if (self != nullptr && model == ModelType::ELEVA300X)
             self->publish_sensor(SensorType::AMBIENT_LIGHT, (unsigned)t.value_u32);
+          if (self != nullptr && model == ModelType::VITALPETPRO)
+            self->publish_sensor(SensorType::TVOC, (unsigned)t.value_u32);
+          break;
+
+        // Vital Pet Pro only (devices/levoit-vital-pet-pro/uart). On the Eleva
+        // 300X 0x2E..0x31 are empty sensor slots (0xFFFF), left to default.
+        case 0x28:
+          ESP_LOGV(TAG_VITAL, "Mute=%u", (unsigned)t.value_u32);
+          if (self != nullptr && model == ModelType::VITALPETPRO)
+            self->publish_switch(SwitchType::MUTE, t.value_u32 == 1);
+          break;
+        case 0x2E:
+          ESP_LOGV(TAG_VITAL, "SelfCleanRunning=%u", (unsigned)t.value_u32);
+          if (self != nullptr && model == ModelType::VITALPETPRO)
+            self->publish_switch(SwitchType::SELF_CLEAN, t.value_u32 == 1);
+          break;
+        case 0x2F:
+          // Seconds left, down by 5 every status (about 5 s apart); 0 when idle
+          ESP_LOGV(TAG_VITAL, "SelfCleanLeft=%u", (unsigned)t.value_u32);
+          if (self != nullptr && model == ModelType::VITALPETPRO)
+            self->publish_sensor(SensorType::SELF_CLEAN_REMAINING, (unsigned)t.value_u32);
+          break;
+        case 0x31:
+          ESP_LOGV(TAG_VITAL, "TvocLevel=%u", (unsigned)t.value_u32);
+          if (self != nullptr && model == ModelType::VITALPETPRO)
+            self->publish_sensor(SensorType::TVOC_LEVEL, (unsigned)t.value_u32);
+          break;
+        case 0x35:
+          ESP_LOGV(TAG_VITAL, "DisplayMode=%u", (unsigned)t.value_u32);
+          if (self != nullptr && model == ModelType::VITALPETPRO && (t.value_u32 == 1 || t.value_u32 == 2))
+            self->petpro_display().mode = static_cast<uint8_t>(t.value_u32);
+          break;
+        case 0x36:
+          ESP_LOGV(TAG_VITAL, "DisplayOnFrom=%u", (unsigned)t.value_u32);
+          if (self != nullptr && model == ModelType::VITALPETPRO && t.value_u32 < 86400)
+            self->petpro_display().start = t.value_u32;
+          break;
+        case 0x37:
+          ESP_LOGV(TAG_VITAL, "DisplayOnUntil=%u", (unsigned)t.value_u32);
+          if (self != nullptr && model == ModelType::VITALPETPRO && t.value_u32 < 86400)
+            self->petpro_display().end = t.value_u32;
           break;
         case 0x32:
           ESP_LOGV(TAG_VITAL, "AqiRingDim=%u", (unsigned)t.value_u32);

@@ -31,6 +31,8 @@ namespace esphome
             this->traits.set_options({"Default", "Eco"});  // EverestAir: only Default(0) and Eco(3)
           else if (parent_ && parent_->get_model() == ModelType::CORE600S)
             this->traits.set_options({"Default", "Quiet", "Room Size", "ECO"});
+          else if (parent_ && parent_->get_model() == ModelType::VITALPETPRO)
+            this->traits.set_options({"Quiet", "Balanced", "Performance"});  // fan modes 08, 09, 0A
           else
             this->traits.set_options({"Default", "Quiet", "Room Size"});
           break;
@@ -87,7 +89,8 @@ namespace esphome
             this->traits.set_options({"Manual", "Auto"});
           else if (parent_ && parent_->get_model() == ModelType::EVERESTAIR)
             this->traits.set_options({"Manual", "Sleep", "Auto", "Turbo"});
-          else if (parent_ && (parent_->get_model() == ModelType::ELEVA300X || parent_->get_model() == ModelType::CLASSIC300S))
+          else if (parent_ && (parent_->get_model() == ModelType::ELEVA300X || parent_->get_model() == ModelType::CLASSIC300S ||
+                               parent_->get_model() == ModelType::VITALPETPRO))
             this->traits.set_options({"Manual", "Sleep", "Auto"});
           else
             this->traits.set_options({"Manual"});

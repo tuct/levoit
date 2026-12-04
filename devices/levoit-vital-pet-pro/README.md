@@ -2,11 +2,12 @@
 
 # Levoit Vital Pet Pro
 
-> 🚧 **No support yet.** One EU unit (LAP-P501S-WEU): photos, board notes and
-> the protocol decoded from [25 UART captures](uart/README.md); the component
-> has no model for it yet. The steps shared by all devices are in the
-> [install guide](../../docs/installing.md), the way to add one in
-> [Adding a new device](../../docs/adding-a-new-device.md).
+> 🚧 **Not tested on hardware.** `model: VITALPETPRO` on the
+> [`levoit`](../../components/levoit/README.md#vital-pet-pro) component is
+> decoded from [25 UART captures](uart/README.md) of one EU unit
+> (LAP-P501S-WEU) and compiles; it has not run on a unit yet. The steps shared
+> by all devices are in the [install guide](../../docs/installing.md); this
+> page has what is particular to the Vital Pet Pro.
 
 ## Quick Facts
 
@@ -19,7 +20,7 @@
 | MCU | U5, a QFP; the marking is not legible under the coating ([Figure 14](#figure-14--main-board-back-mcu)) |
 | MCU UART | **115200 8N1**, the Vital TLV frames of [LEVOIT_UART.md](../../LEVOIT_UART.md) with tags of its own ([session1](uart/session1.txt)); 3.3 V logic on both lines ([PROTOCOL.md](PROTOCOL.md#uart-levels)), on the two pads marked in [Figure 11](#figure-11--module-traced); which is TX and which RX is not noted yet |
 | Captured MCU FW | 1.0.1 (status tag `01`) |
-| Component | None yet |
+| Component | `levoit` with `model: VITALPETPRO` |
 
 ## Features
 
@@ -42,12 +43,36 @@ moderate, bad), and starts a cleaning run (12 minutes in
 | Board photos | one EU unit, 2026-12-03 |
 | UART captures | 25 sessions, 2026-12-03 and 04: every app and panel function ([uart/](uart/README.md)) |
 | MCU link pins | the pads in [Figure 11](#figure-11--module-traced), 3.3 V; TX/RX assignment open |
-| Component model | open |
+| Component model | `VITALPETPRO`: host tests against the captured frames, compiles on ESPHome 2026.6.0 and 2026.11.0 |
 | Hardware test | open |
 
 ## 1. Build the firmware
 
-No config yet: the component does not know this model.
+**Manually:** the files in this folder, built with the ESPHome CLI or pasted
+into the Device Builder. [Step by step](../../docs/installing.md#manually).
+The model is not in a component release yet: until it is, build from the
+`main` channel or this checkout (`_dev` files).
+
+| File | Use |
+|------|-----|
+| [`levoit-vital-pet-pro-c3.yaml`](levoit-vital-pet-pro-c3.yaml), [`…-builder-c3.yaml`](levoit-vital-pet-pro-builder-c3.yaml) | An [added](#4-add-your-own-esp32-recommended) Seeed XIAO ESP32-C3: D3 (GPIO5) ← MCU TX, D2 (GPIO4) → MCU RX |
+| [`levoit-vital-pet-pro-s3.yaml`](levoit-vital-pet-pro-s3.yaml), [`…-builder-s3.yaml`](levoit-vital-pet-pro-builder-s3.yaml) | An added Seeed XIAO ESP32-S3: D4 (GPIO5) ← MCU TX, D3 (GPIO4) → MCU RX |
+| `…-c3_dev.yaml`, `…-s3_dev.yaml` | The XIAO configs, built from this checkout's component |
+| [`common.yaml`](common.yaml) | `levoit:` with `model: VITALPETPRO` and its entities |
+| `network.yaml` | Logger, API, OTA and Wi-Fi |
+| `secrets-example.yaml` | Copy to `secrets.yaml` and fill in |
+
+There is no config for the original module yet: which of its GPIOs carry the
+MCU link is not traced. The `-builder` files are self-contained for the Device
+Builder and pull the component from the `stable` channel; they are generated
+by [`make-builder-yaml.ps1`](../make-builder-yaml.ps1), edit the others.
+
+What the component offers on this unit: the fan with Manual speed 1–3 and
+Manual / Sleep / Auto, Auto's Quiet / Balanced / Performance, display, mute,
+child lock, self clean with its time left, PM2.5, AQI, TVOC, the timer and the
+filter life ([component README](../../components/levoit/README.md#vital-pet-pro)).
+Pet mode, the app's Auto plus scenes, the display schedule and the auto lock
+are kept by the stock ESP or the cloud, not the MCU, and are not offered.
 
 ## 2. Disassembly
 
@@ -124,7 +149,21 @@ its RX is not noted yet.
 
 ## 4. Add your own ESP32 (recommended)
 
-Not possible yet: the MCU link pins are not identified.
+Not tried yet. The plan, as on the other Vital models:
+
+| Connection | Notes |
+|-----------|-------|
+| XIAO D3 (GPIO5, RX) ← MCU TX | one of the two pads marked in [Figure 11](#figure-11--module-traced) |
+| XIAO D2 (GPIO4, TX) → MCU RX | the other one |
+| 3.3 V and GND | from the board |
+| Original module EN → GND | holds the stock ESP in reset |
+
+Which Figure 11 pad is the MCU's TX is not noted yet: it is the one the MCU's
+status frames (`A5 22 … 02 00 55`) come from, about every 5 s with the stock
+ESP running, so the analyzer channel that decoded them as `MCU->ESP` tells. Both
+lines are 3.3 V ([PROTOCOL.md](PROTOCOL.md#uart-levels)), so no divider is
+needed. Where to take 3.3 V and EN from (`J10` is marked `3.3V`, `GND` and
+`EN`) is not checked on the unit.
 
 ### Figure 12 — Main board, back, module side
 

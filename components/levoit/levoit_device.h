@@ -142,6 +142,18 @@ class LevoitDevice {
   void apply_eleva_auto_config(const uint8_t *payload, size_t payload_len);
   void send_eleva_local_time();
   uint32_t get_pending_local_time() const { return pending_local_time_; }
+  // Vital Pet Pro: the Auto variant (fan mode 08 quiet, 09 balanced, 0A
+  // performance) that setFanModeAuto sends, and the display setting that
+  // setDisplaySetting echoes (status TLV 35 mode, 36/37 schedule start and end
+  // in seconds of the day; the ESP, not the MCU, runs the schedule).
+  uint8_t petpro_auto_mode() const { return petpro_auto_mode_; }
+  void set_petpro_auto_mode(uint8_t mode) { if (mode >= 0x08 && mode <= 0x0A) petpro_auto_mode_ = mode; }
+  struct PetProDisplaySetting {
+    uint8_t mode{0x01};      // 01 always on, 02 on a schedule
+    uint32_t start{28800};   // 08:00, as the captured unit came
+    uint32_t end{79200};     // 22:00
+  };
+  PetProDisplaySetting &petpro_display() { return petpro_display_; }
 
   // ---- what the decoders and builders read ----
   // Each returns false when the slot is not known yet, leaving `out` untouched.
@@ -251,8 +263,12 @@ class LevoitDevice {
   // to the ESP-side CADR counters. The Core200S does (01 E4 A5, captured from
   // the stock firmware); it does not report filter life back, so the ESP
   // estimate stays authoritative for the sensor. The Eleva 300X takes
-  // 02 05 55 + 03 00, the frame its stock app sends.
-  bool has_mcu_filter_reset() const { return this->model_ == ModelType::CORE200S || this->model_ == ModelType::ELEVA300X; }
+  // 02 05 55 + 03 00, the frame its stock app sends; so does the Vital Pet Pro
+  // (devices/levoit-vital-pet-pro/uart/session23.txt).
+  bool has_mcu_filter_reset() const {
+    return this->model_ == ModelType::CORE200S || this->model_ == ModelType::ELEVA300X ||
+           this->model_ == ModelType::VITALPETPRO;
+  }
   // Per-model facts a consumer would otherwise keep its own table of. Each
   // says why it is here:
   //   speed_count     - the fan's speed range to advertise (Turbo on the
@@ -265,6 +281,7 @@ class LevoitDevice {
       case ModelType::CORE200S:
       case ModelType::CORE300S:
       case ModelType::EVERESTAIR:
+      case ModelType::VITALPETPRO:
         return 3;
       case ModelType::SUPERIOR6000S:
       case ModelType::LV600S:
@@ -297,6 +314,7 @@ class LevoitDevice {
       case ModelType::ELEVA300X: return "Eleva 300X";
       case ModelType::OASISMIST450S: return "OasisMist 450S";
       case ModelType::CLASSIC300S: return "Classic 300S";
+      case ModelType::VITALPETPRO: return "Vital Pet Pro";
       default: return "Levoit";
     }
   }
@@ -380,6 +398,9 @@ class LevoitDevice {
   // Eleva 300X
   ElevaAutoConfig eleva_auto_config_{};
   uint32_t pending_local_time_{0};   // local epoch for setElevaLocalTime
+  // Vital Pet Pro
+  uint8_t petpro_auto_mode_{0x09};   // balanced, what the app's plain Auto sends
+  PetProDisplaySetting petpro_display_{};
   bool fan_sleep_speed_{false};  // true when MCU reports FanLevel 0 (Sleep or Auto-low speed)
 
   uint16_t cadr = 235;

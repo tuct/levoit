@@ -30,6 +30,8 @@ TYPE_MAP = {
     "dynamic_sleep": SwitchType.DYNAMIC_SLEEP,
     # OasisMist 450S only below
     "auto_off": SwitchType.AUTO_OFF,
+    # Vital Pet Pro only below
+    "self_clean": SwitchType.SELF_CLEAN,
 }
 
 CONFIG_SCHEMA = switch.switch_schema(LevoitSwitch).extend(

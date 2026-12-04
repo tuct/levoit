@@ -129,10 +129,12 @@ namespace levoit
       // key 03 (captured: 03 01 00); filter life lives on the ESP, so reset
       // our counters. Ahead of the dedup gate: two panel resets in a row carry
       // the same payload.
-      if (model == ModelType::ELEVA300X && msg_type == 0x22 && ptype0 == 0x05 && ptype1 == 0x55 &&
+      // Vital Pet Pro: the same frame from its panel (devices/levoit-vital-pet-pro/uart/session20.txt).
+      if ((model == ModelType::ELEVA300X || model == ModelType::VITALPETPRO) &&
+          msg_type == 0x22 && ptype0 == 0x05 && ptype1 == 0x55 &&
           payload_len >= 2 && payload[0] == 0x03)
       {
-        ESP_LOGI(TAG_DEC, "Filter reset from the unit's panel (Eleva 300X)");
+        ESP_LOGI(TAG_DEC, "Filter reset from the unit's panel");
         self->set_used_cadr(0);
         self->set_total_runtime(0);
         self->publish_filter_stats_now();
@@ -273,7 +275,8 @@ namespace levoit
             decode_core_timer(self, model, payload, payload_len);
           }
         }
-        if (model == ModelType::VITAL100S || model == ModelType::VITAL200S || model == ModelType::SPROUT || model == ModelType::EVERESTAIR || model == ModelType::ELEVA300X)
+        if (model == ModelType::VITAL100S || model == ModelType::VITAL200S || model == ModelType::SPROUT || model == ModelType::EVERESTAIR || model == ModelType::ELEVA300X ||
+            model == ModelType::VITALPETPRO)
         {
           // Vital/Sprout/EverestAir/Eleva models: status payload is flat TLV, CMD=02 00 55.
           // The Eleva 300X sends it as REPORT (0x02) instead of SEND (0x22).
@@ -296,6 +299,18 @@ namespace levoit
           if (model == ModelType::SPROUT && msg_type == 0x22 && ptype0 == 0x08 && ptype1 == 0x55)
           {
             decode_sprout_event(self, payload, payload_len);
+          }
+          // Vital Pet Pro: power key held, 02 42 51 + 01 01 02 a few seconds
+          // in, 03 about 2 s later; the stock ESP starts Wi-Fi pairing on 02
+          // (devices/levoit-vital-pet-pro/uart/session24.txt, session25), like
+          // the Core models' 01 02 D1
+          if (model == ModelType::VITALPETPRO && msg_type == 0x22 && ptype0 == 0x42 && ptype1 == 0x51 &&
+              payload_len >= 3 && payload[0] == 0x01)
+          {
+            if (payload[2] == 0x02)
+              self->publish_binary_sensor(BinarySensorType::POWER_BUTTON_HELD, true);
+            else if (payload[2] == 0x03)
+              self->publish_binary_sensor(BinarySensorType::POWER_BUTTON_HELD, false);
           }
         }
         if (model == ModelType::SUPERIOR6000S)
