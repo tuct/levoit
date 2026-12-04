@@ -1,0 +1,156 @@
+[← Back](../../README.md)
+
+# Levoit Vital Pet Pro
+
+> 🚧 **No support yet.** One EU unit (LAP-P501S-WEU): photos, board notes and
+> the protocol decoded from [25 UART captures](uart/README.md); the component
+> has no model for it yet. The steps shared by all devices are in the
+> [install guide](../../docs/installing.md), the way to add one in
+> [Adding a new device](../../docs/adding-a-new-device.md).
+
+## Quick Facts
+
+| Item | Value |
+|------|-------|
+| Model | Vital Pet Pro, EU `LAP-P501S-WEU`: 24 V⎓2 A from the supplied power supply, 39 W ([Figure 1](#figure-1--rating-label)). US FCC ID [`2AB22-LAPP501S`](https://fccid.io/2AB22-LAPP501S) |
+| Board | `VK-6159AW-MAIN_V1.6`, `HT-PCB-500043-B2414A-C-V05`; sticker `VK-6159BW` `EU` ([Figure 7](#figure-7--main-board-front)) |
+| Firmware | The app shows 1.0.01 and 1.0.0: MCU 1.0.01 (its status reports 1.0.1), Wi-Fi module 1.0.0. The board sticker has the same, `U5:1.0.01` (MCU) and `U8:1.0.00` (module) |
+| Module | ESP32-C3-SOLO-1 (U8), soldered on the main board, with the MCU next to it ([Figure 10](#figure-10--module)) |
+| MCU | U5, a QFP; the marking is not legible under the coating ([Figure 14](#figure-14--main-board-back-mcu)) |
+| MCU UART | **115200 8N1**, the Vital TLV frames of [LEVOIT_UART.md](../../LEVOIT_UART.md) with tags of its own ([session1](uart/session1.txt)); 3.3 V logic on both lines ([PROTOCOL.md](PROTOCOL.md#uart-levels)), on the two pads marked in [Figure 11](#figure-11--module-traced); which is TX and which RX is not noted yet |
+| Captured MCU FW | 1.0.1 (status tag `01`) |
+| Component | None yet |
+
+## Features
+
+From the panel's keys and LEDs ([Figure 7](#figure-7--main-board-front)):
+keys silkscreened `POWER`, `SPEED`, `PET` and `LOCK`; the one marked `PET` is
+the Auto key, and Pet mode is only in the app (tuct); LEDs for `wifi`, `FILTER`, `LOCK` and
+three speed LEDs (D6–D8); two RGB LEDs (D11, D12) and a buzzer. The board also
+has labelled pads for a dust sensor, a fan motor with a speed signal (`M-FG`),
+four outputs `O1`–`O4` on +24 V, a cover input and an LED strip
+([PROTOCOL.md](PROTOCOL.md#board-points)). What each does is not tested.
+
+The app shows PM2.5, TVOC and an air quality in four steps (very good, good,
+moderate, bad), and starts a cleaning run (12 minutes in
+[session2](uart/session2.txt)).
+
+## Verification
+
+| Check | State |
+|-------|-------|
+| Board photos | one EU unit, 2026-12-03 |
+| UART captures | 25 sessions, 2026-12-03 and 04: every app and panel function ([uart/](uart/README.md)) |
+| MCU link pins | the pads in [Figure 11](#figure-11--module-traced), 3.3 V; TX/RX assignment open |
+| Component model | open |
+| Hardware test | open |
+
+## 1. Build the firmware
+
+No config yet: the component does not know this model.
+
+## 2. Disassembly
+
+> ⚠️ Unplug the power supply first.
+
+The unit is hard to open.
+
+1. Remove the bottom.
+2. Remove all screws.
+3. From the bottom, take off the black part: pull hard to the left, then to
+   the right.
+
+Photos of these steps are to come; the figures below show the unit already
+apart.
+
+### Figure 1 — Rating label
+
+![The rating label: Levoit Vital Pet Pro Air Purifier, model LAP-P501S-WEU, 24 V 2 A, 39 W; the batch number is pixelated](images/01-rating-label.jpg)
+
+### Figure 2 — Board in the housing
+
+![The main board in the top of the unit with the shell partly off, cables to it from below](images/02-board-in-housing.jpg)
+
+### Figure 3 — Front shell, inside
+
+![The inside of the white front shell with the key panel along one edge and the sensor window](images/03-front-shell-inside.jpg)
+
+### Figure 4 — Inner housing
+
+![The black inner housing from the side](images/04-inner-housing.jpg)
+
+### Figure 5 — Base with the geared motor
+
+![The white base, opened, with a small motor and gear on a black frame and its cable](images/05-base-motor.jpg)
+
+### Figure 6 — Sensor module
+
+![The black inner housing standing up, with a sensor module mounted on its back and the cable harness running up to the board](images/06-sensor-module.jpg)
+
+### Figure 7 — Main board, front
+
+![The front of the main board: keys POWER, SPEED, PET and LOCK, their LEDs, the J10 header, the J9 header and the pads for the dust sensor, the motor and O1 to O4](images/07-main-board-front.jpg)
+
+### Figure 8 — J10 header
+
+![The top of the main board's front: header J10 marked EN, GND, 3.3V, TXD, RXD, IO0, and pads GND, DIN, VDD](images/08-j10-header.jpg)
+
+### Figure 9 — Main board, front, lower end
+
+![The lower end of the main board's front: the version sticker, header J9 marked CLK/RX, DIO/TX, GND, +5V, the LOCK key and the dust sensor pads](images/09-main-board-front-lower.jpg)
+
+## 3. Flash the original ESP32
+
+Not tried. `J10` on the front is marked `EN`, `GND`, `3.3V`, `TXD`, `RXD`,
+`IO0` ([Figure 8](#figure-8--j10-header)), the same signals as the Vital
+200S's [debug header](../levoit-vital200s/README.md#debug-header-pinout). That
+they reach the module's pins of the same name is not checked. Back up the stock
+firmware before writing anything; the backup holds the Wi-Fi credentials and
+the unit's cloud keys, and `stock-firmware/` and `*.bin` are ignored by git
+here.
+
+### Figure 10 — Module
+
+![The ESP32-C3-SOLO-1 on the back of the main board, the row of J10 holes above it with R94 and R95 below them, and Q6 with R45 to R50 and DD3](images/10-module.jpg)
+
+### Figure 11 — Module, traced
+
+![The same view with lines drawn in by tuct from two module pins at the top edge up through vias to the resistors near Q6](images/11-module-traced.jpg)
+
+The lines in Figure 11 mark the MCU link: tuct's analyzer probes sat on
+these pads for the captures, both 3.3 V
+([PROTOCOL.md](PROTOCOL.md#uart-levels)). Which pad is the MCU's TX and which
+its RX is not noted yet.
+
+## 4. Add your own ESP32 (recommended)
+
+Not possible yet: the MCU link pins are not identified.
+
+### Figure 12 — Main board, back, module side
+
+![The back of the main board below the module: regulator U7, capacitor EC5, transistors Q7 and Q8 and a 4-pin connector](images/12-main-board-back-module-side.jpg)
+
+### Figure 13 — Main board, back, supply
+
+![The back of the main board: inductor L1 marked 330, regulator U1, capacitors EC1 to EC3 and a 5-pin connector](images/13-main-board-back-supply.jpg)
+
+### Figure 14 — Main board, back, MCU
+
+![The back of the main board: the MCU U5, a QFP under coating, U6, the filter LF1 and transistor Q2](images/14-main-board-back-mcu.jpg)
+
+### Figure 15 — Main board, back, connectors
+
+![The lower end of the main board's back: the main motor connector, J3, the 16-pin chip U2, the +24V input connector and transistor Q3](images/15-main-board-back-connectors.jpg)
+
+## 5. Assembly
+
+Reverse the disassembly. No notes specific to this model yet.
+
+## Hardware & protocol notes
+
+Board points and what is known of the protocol: [PROTOCOL.md](PROTOCOL.md).
+Captures and the ones still to take: [uart/](uart/README.md).
+
+## Credits
+
+- Photos and the unit: tuct.

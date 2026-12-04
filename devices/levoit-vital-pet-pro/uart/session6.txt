@@ -1,0 +1,30 @@
+# Vital Pet Pro EU (LAP-P501S-WEU), stock ESP firmware, MCU firmware 1.0.1
+# Logic 2 data table (session6.tsv), MCU->ESP and ESP->MCU, 115200 8N1
+# Time in seconds from capture start; all 8 frames pass the length and checksum checks
+#
+# tuct: Auto plus, walking on/off, pet meal time on/off, then away, then sleeping (app settings).
+# tuct: this means nothing is sent for Auto plus.
+#
+# Decoded (levoit): the ESP sends no command, only its ACKs to the MCU's status. The four status
+# frames are identical: Auto performance (03 = 0A), fan level 04 = 03, AQI 09 = 4, PM2.5 0B = 139.
+# These settings stay in the app or on the ESP; the MCU is not told.
+
+## auto-plus: Auto plus settings in the app, nothing sent to the MCU
+   3.690  MCU->ESP  A5 22 96 5E 00 89 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 0A 04 01 03 05 01 03 06 01 01 07 01 01 08 01 00 09 01 04 0B 02 8B 00 0E 01 00 12 01 01 15 01 00 16 01 00 31 01 01 34 04 01 00 00 00 28 01 00 2E 01 00 2F 02 00 00 30 02 00 00 33 02 99 02 35 01 01 36 04 80 70 00 00 37 04 60 35 01 00
+   3.701  ESP->MCU  A5 12 96 04 00 57 02 00 55 00
+   8.631  MCU->ESP  A5 22 97 5E 00 88 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 0A 04 01 03 05 01 03 06 01 01 07 01 01 08 01 00 09 01 04 0B 02 8B 00 0E 01 00 12 01 01 15 01 00 16 01 00 31 01 01 34 04 01 00 00 00 28 01 00 2E 01 00 2F 02 00 00 30 02 00 00 33 02 99 02 35 01 01 36 04 80 70 00 00 37 04 60 35 01 00
+   8.642  ESP->MCU  A5 12 97 04 00 56 02 00 55 00
+  13.572  MCU->ESP  A5 22 98 5E 00 87 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 0A 04 01 03 05 01 03 06 01 01 07 01 01 08 01 00 09 01 04 0B 02 8B 00 0E 01 00 12 01 01 15 01 00 16 01 00 31 01 01 34 04 01 00 00 00 28 01 00 2E 01 00 2F 02 00 00 30 02 00 00 33 02 99 02 35 01 01 36 04 80 70 00 00 37 04 60 35 01 00
+  13.582  ESP->MCU  A5 12 98 04 00 55 02 00 55 00
+  18.511  MCU->ESP  A5 22 99 5E 00 86 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 0A 04 01 03 05 01 03 06 01 01 07 01 01 08 01 00 09 01 04 0B 02 8B 00 0E 01 00 12 01 01 15 01 00 16 01 00 31 01 01 34 04 01 00 00 00 28 01 00 2E 01 00 2F 02 00 00 30 02 00 00 33 02 99 02 35 01 01 36 04 80 70 00 00 37 04 60 35 01 00
+  18.521  ESP->MCU  A5 12 99 04 00 54 02 00 55 00
+
+## auto-plus, second record (session6b.tsv)
+# tuct: another record, seems only usual things. 6 frames, all pass the checks: status, ACKs,
+# and the 60 s 02 05 55 {02 01 64}. 0B (PM2.5) 109 -> 104; nothing else changes.
+   4.577  MCU->ESP  A5 22 AC 5E 00 91 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 0A 04 01 03 05 01 03 06 01 01 07 01 01 08 01 00 09 01 04 0B 02 6D 00 0E 01 00 12 01 01 15 01 00 16 01 00 31 01 01 34 04 01 00 00 00 28 01 00 2E 01 00 2F 02 00 00 30 02 00 00 33 02 99 02 35 01 01 36 04 80 70 00 00 37 04 60 35 01 00
+   4.588  ESP->MCU  A5 12 AC 04 00 41 02 00 55 00
+   6.100  ESP->MCU  A5 22 41 07 00 2D 02 05 55 00 02 01 64
+   6.122  MCU->ESP  A5 12 41 04 00 A7 02 05 55 00
+   9.516  MCU->ESP  A5 22 AD 5E 00 95 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 0A 04 01 03 05 01 03 06 01 01 07 01 01 08 01 00 09 01 04 0B 02 68 00 0E 01 00 12 01 01 15 01 00 16 01 00 31 01 01 34 04 01 00 00 00 28 01 00 2E 01 00 2F 02 00 00 30 02 00 00 33 02 99 02 35 01 01 36 04 80 70 00 00 37 04 60 35 01 00
+   9.526  ESP->MCU  A5 12 AD 04 00 40 02 00 55 00
