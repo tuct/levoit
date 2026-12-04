@@ -146,12 +146,13 @@ it reaches the module: a 3.3 V USB-UART adapter on `TXD` / `RXD` / `GND`, with
 |------|-------|
 | Chip | ESP32-C3 (QFN32) rev v0.4, 4 MB embedded flash (XMC), 40 MHz crystal |
 | Flash | DIO at 80 MHz, 4 MB, in the bootloader's and the app's image header |
-| Flash encryption | off: the partition table and both image headers read in plain text |
-| Secure boot | not in use: the bootloader has no signature block after it |
+| Flash encryption | disabled (`esptool get-security-info`, `SPI_BOOT_CRYPT_CNT` 0); the partition table and both image headers read in plain text |
+| Secure boot | disabled (`get-security-info`; no key blocks in use), and the bootloader has no signature block |
 | Partitions | `nvs`, `otadata`, `phy_init`, `ota_0` and `ota_1` (0x180000 each), `usercfg`, `fac_data`, `storage`, `historydata`, `log` |
 | App | in `ota_0` (`ota_1` empty), built 2026-03-11, version string `1.0.00`; it names the model `LAP-P501S-AUKR` |
 
-Both images pass their checksum and SHA-256 (`esptool image-info`). Back up
+Both images pass their checksum and SHA-256 (`esptool image-info`), and
+`esptool verify-flash` matches the backup against the chip. Back up
 the stock firmware before writing anything; the backup holds the Wi-Fi
 credentials and the unit's cloud keys, and `stock-firmware/` and `*.bin` are
 ignored by git here.
