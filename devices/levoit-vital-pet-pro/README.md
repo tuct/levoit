@@ -2,10 +2,12 @@
 
 # Levoit Vital Pet Pro
 
-> 🚧 **Not tested on hardware.** `model: VITALPETPRO` on the
+> 🚧 **Partly tested on hardware.** `model: VITALPETPRO` on the
 > [`levoit`](../../components/levoit/README.md#vital-pet-pro) component is
 > decoded from [25 UART captures](uart/README.md) of one EU unit
-> (LAP-P501S-WEU) and compiles; it has not run on a unit yet. The steps shared
+> (LAP-P501S-WEU). It runs on that unit's own ESP32-C3: status, fan speed and
+> mute work, Auto Mode and the timer read back; the other features are not
+> checked yet. The steps shared
 > by all devices are in the [install guide](../../docs/installing.md); this
 > page has what is particular to the Vital Pet Pro.
 
@@ -45,7 +47,7 @@ moderate, bad), and starts a cleaning run (12 minutes in
 | MCU link pins | module pins 27 / 28 (`IO18` / `IO19`), traced in [Figure 11](#figure-11--module-traced) and matched to the analyzer's channels; 3.3 V |
 | Component model | `VITALPETPRO`: host tests against the captured frames, compiles on ESPHome 2026.6.0 and 2026.11.0 |
 | Stock backup | read over `J10`, 2026-12-04: no flash encryption, no secure boot ([step 3](#3-flash-the-original-esp32)) |
-| Hardware test | open |
+| Hardware test | partial, one unit on the stock module: status, fan speed, mute, Auto Mode and timer read-back |
 
 ## 1. Build the firmware
 
