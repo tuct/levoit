@@ -1802,6 +1802,22 @@ static Bytes petpro_frame(const char *session, const char *time) {
 // The status as the stock ESP saw it: mode, speed, display, mute, TVOC, self
 // clean and the panel's events.
 static void test_vitalpetpro_status() {
+  {
+    // Booted in Manual (session3 4.829, Manual 2): the status has no Auto
+    // level, so the select shows the one Auto would use, balanced, instead
+    // of staying unknown; Sleep (session7 13.072) keeps it
+    Rig manual("VITALPETPRO");
+    manual.feed(petpro_frame("session3", "4.829"), 1000);
+    CHECK(manual.host.fan_mode == 0);
+    CHECK(manual.host.selects.count(SelectType::AUTO_MODE) == 1);
+    CHECK(manual.host.selects[SelectType::AUTO_MODE] == 1);
+    // Auto quiet seen (session5 5.476), then Sleep: quiet stays shown
+    manual.feed(petpro_frame("session5", "5.476"), 2000);
+    manual.feed(petpro_frame("session7", "13.072"), 3000);
+    CHECK(manual.host.fan_mode == 1);
+    CHECK(manual.host.selects[SelectType::AUTO_MODE] == 0);
+  }
+
   Rig rig("VITALPETPRO");
   CHECK(rig.device.speed_count() == 3);
   CHECK(std::strcmp(rig.device.display_name(), "Vital Pet Pro") == 0);

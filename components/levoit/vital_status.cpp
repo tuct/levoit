@@ -171,6 +171,14 @@ namespace levoit
             }
             mode = 2;
           }
+          else if (model == ModelType::VITALPETPRO && self != nullptr)
+          {
+            // Manual and Sleep carry no Auto level: show the one Auto will
+            // use (last seen, else balanced) instead of leaving it unknown
+            size_t shown;
+            if (!self->try_get_select_index(SelectType::AUTO_MODE, shown))
+              self->publish_select(SelectType::AUTO_MODE, self->petpro_auto_mode() - 0x08);
+          }
           break;
         case 0x04:
           ESP_LOGV(TAG_VITAL, "FanLevel=%u", (unsigned)t.value_u32);
