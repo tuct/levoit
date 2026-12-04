@@ -226,6 +226,19 @@
       }
     },
     {
+      "id": "levoit-vital-pet-pro",
+      "models": ["VITALPETPRO"],
+      "title": "Vital Pet Pro",
+      "photo": "docs/images/devices/levoit-vital-pet-pro.jpg",
+      "guide": "devices/levoit-vital-pet-pro",
+      "status": "tested",
+      "status_note": "Tested on the stock module and a XIAO C3",
+      "summary": "Self clean, TVOC, one EU unit on MCU 1.0.01",
+      "open": "hard",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
+      "routes": ["flash", "add_esp"]
+    },
+    {
       "id": "levoit-dual200s",
       "title": "Dual 200S",
       "photo": "docs/images/devices/levoit-dual200s.jpg",

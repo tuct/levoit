@@ -125,7 +125,7 @@ levoit:
   id: air_purifier
   model: CORE300S  # Options: VITAL100S, VITAL200S, CORE200S, CORE300S, CORE400S,
                    #          CORE600S, SPROUT, EVERESTAIR, SUPERIOR6000S, ELEVA300X,
-                   #          LV600S, OASISMIST450S, CLASSIC300S
+                   #          LV600S, OASISMIST450S, CLASSIC300S, VITALPETPRO
 ```
 
 #### Step 5: Compile and Flash
@@ -216,7 +216,7 @@ uart:
 levoit:
   id: air_purifier
   model: CORE300S  # or VITAL100S, VITAL200S, CORE200S, CORE400S, CORE600S,
-                   #    SPROUT, EVERESTAIR, ELEVA300X, SUPERIOR6000S (humidifier),
+                   #    SPROUT, EVERESTAIR, ELEVA300X, VITALPETPRO, SUPERIOR6000S (humidifier),
                    #    LV600S, OASISMIST450S, CLASSIC300S (humidifiers, uart at 9600)
 
 fan:
@@ -445,6 +445,7 @@ Available speed levels and presets are based on model.
 | Sprout | 1–4 | Auto, Manual |
 | EverestAir | 1–3 | Auto, Turbo, Manual |
 | Eleva 300X | 1–4 (4 = Turbo) | Auto, Manual, Sleep |
+| Vital Pet Pro | 1–3 | Auto, Manual, Sleep |
 | OasisMist 450S | 1–9 (mist level) | Auto, Manual |
 | Classic 300S | 1–9 (mist level) | Auto, Manual, Sleep |
 
@@ -523,6 +524,29 @@ The MCU pushes its status on a change and about once a minute, so the component 
 | Power Button Held | binary_sensor | `power_button_held` | On about 5 s into a hold, off on release or at 15 s. The component does not reset anything at 15 s |
 
 
+#### Vital Pet Pro
+
+`model: VITALPETPRO`, UART at 115200 like the other Vital models. Decoded from 25 captures of an EU LAP-P501S-WEU with MCU 1.0.01 and the stock ESP 1.0.0 ([uart/](../../devices/levoit-vital-pet-pro/uart/README.md)); the entities are in [common.yaml](../../devices/levoit-vital-pet-pro/common.yaml). Tested on that unit, on its own ESP32-C3 module and on a XIAO ESP32-C3.
+
+| Feature | Type | Config Key | Description |
+|---------|----|------------|-------------|
+| Fan | fan | — | Power, speed 1–3, Manual / Sleep / Auto as the preset. The speed is the Manual speed (status tag `0x05`); tag `0x04` also carries the level Auto and Sleep run at |
+| Auto Mode | select | `auto_mode` | Quiet / Balanced / Performance: fan modes `08` / `09` / `0A`, each sent as the mode (CMD `02 02 55`); picking one switches to Auto. The fan's Auto preset sends the last one, Balanced at first, as the app does |
+| Display | switch | `display` | The display setting (status `0x07`). Sends `02 04 55` and, as the stock ESP, the display setting `02 19 55` with the stored schedule. The schedule itself (on from/until, status `0x35`–`0x37`) runs on the stock ESP and is not offered |
+| Mute | switch | `mute` | Panel beeps off (CMD `02 17 55`, status `0x28`) |
+| Child Lock | switch | `child_lock` | As on the Vital (CMD `02 40 51`, status `0x0E`); the LOCK key reports here too |
+| Self Clean | switch | `self_clean` | Pre-filter self clean, 720 s (status `0x2E`): on starts it (CMD `02 07 55` + `01`), off pauses it (`02`). A start within the time a paused run had left resumes it; later it starts over. A fan change pauses a running clean. The MCU runs the fan at Manual 1 while it cleans |
+| Self Clean Remaining | sensor | `self_clean_remaining` | Seconds left (status `0x2F`) |
+| Self Clean Paused | binary_sensor | `self_clean_paused` | A paused run can still be resumed (status `0x16` = `0x80`) |
+| TVOC, TVOC Level | sensor | `tvoc`, `tvoc_level` | TVOC as the app shows it, 1–500, no unit (status `0x34`), and its level 1–4 (`0x31`) |
+| PM2.5, AQI | sensor | `pm25`, `aqi` | As on the Vital; AQI 1–4 is the app's four steps, and looked like the worse of PM2.5 and TVOC in one capture (session10) |
+| Timer | number | `timer` | Minutes. Runs on the ESP, as on the stock firmware, and ends with a power off |
+| Filter | sensor, button | `filter_life_left`, `reset_filter_stats` | Filter life on the ESP, its % pushed to the panel (`02 05 55` + `02 01 <pct>`). The button also sends the app's reset (`03 00`); a reset on the panel (`03 01 00` from the MCU) resets the ESP counters. Current CADR and the filter wear follow the level the fan runs at (tag `0x04`), spec 251 m³/h at level 3; Sleep (`06`) and the `0F` seen in Auto count as the lowest level, derated as Sleep |
+| Power Button Held | binary_sensor | `power_button_held` | On a few seconds into a hold of the power key, off about 2 s later (CMD `02 42 51` from the MCU, `02` / `03`); the stock ESP starts Wi-Fi pairing on it |
+
+Pet mode and the app's Auto plus scenes are not on the MCU; nothing reaches it when they change. The protocol notes are in [the Vital Pet Pro folder](../../devices/levoit-vital-pet-pro/PROTOCOL.md).
+
+
 #### Display / Light
 
 | Feature | Type | Config Key | Description |
@@ -548,7 +572,7 @@ The MCU pushes its status on a change and about once a minute, so the component 
 | Filter Life Left | sensor | `filter_life_left` | Remaining filter life as %, computed by the component from accumulated CADR |
 | Filter Low | binary_sensor | `filter_low` | `on` when Filter Life % drops below 5% ⁽¹⁾ |
 | Current CADR | sensor | `current_cadr` | Calculated Clean Air Delivery Rate at current fan speed in m³/h ⁽¹⁾ |
-| Reset Filter Stats | button | `reset_filter_stats` | Reset cumulative CADR and runtime counters — restores Filter Life % to 100%. On Core200S it additionally sends the MCU its own filter reset |
+| Reset Filter Stats | button | `reset_filter_stats` | Reset cumulative CADR and runtime counters — restores Filter Life % to 100%. On Core200S, Eleva 300X and Vital Pet Pro it additionally sends the MCU its own filter reset |
 
 > On every model the filter percentage is computed by the component from
 > accumulated CADR — no Levoit MCU reports it. The Core200S MCU keeps a
@@ -581,6 +605,7 @@ Auto mode options per model:
 | V200S | Default / Quiet / Efficient | 9–87 m² (97–936 ft²) |
 | Sprout| Default / Quiet / Efficient | 9–57 m² (97–936 ft²) |
 | EverestAir| Default / Eco | — (no room-size setting) |
+| Vital Pet Pro | Quiet / Balanced / Performance | — (no room-size setting) |
 
 #### Air Quality Sensors
 

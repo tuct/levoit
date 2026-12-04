@@ -1,0 +1,35 @@
+# Levoit Vital Pet Pro on its stock ESP32-C3-SOLO-1 module (U8). Untested on
+# hardware.
+#
+# The ESP <-> MCU link (115200 8N1) is on module pins 27 (IO18, ESP RX) and
+# 28 (IO19, ESP TX), traced in README Figure 11 and the analyzer's channels
+# 0 and 1 in the captures: the same module and pins as the Vital 100S / 200S
+# and the Eleva 300X. GPIO18/19 are the C3's USB pins, so ESPHome warns that
+# USB-Serial-JTAG uses them; that is expected here (the logger has no serial
+# output, network.yaml).
+#
+# Back up the stock firmware first (README, step 3): over J10, no flash
+# encryption and no secure boot on the unit read so far.
+substitutions:
+  device_name: levoit-vital-pet-pro
+  wifi_ap_ssid: "Levoit-VitalPetPro"
+  rx_pin: GPIO18 # ESP RX <- MCU TX (module pin 27)
+  tx_pin: GPIO19 # ESP TX -> MCU RX (module pin 28)
+
+esphome:
+  name: ${device_name}
+  min_version: 2026.6.0
+
+esp32:
+  board: esp32-c3-devkitm-1
+  flash_size: 4MB
+  # DIO at the default 80 MHz, as the stock bootloader's and app's image
+  # headers set it (needs ESPHome 2026.6.0+ for flash_mode).
+  flash_mode: dio
+  framework:
+    type: esp-idf
+
+packages:
+  network: !include network.yaml
+  device: !include common.yaml
+  source: !include ../packages/source_git.yaml

@@ -1,0 +1,22 @@
+# Vital Pet Pro EU (LAP-P501S-WEU), stock ESP firmware, MCU firmware 1.0.1
+# Logic 2 data table (session13.tsv), MCU->ESP and ESP->MCU, 115200 8N1
+# Time in seconds from capture start; all 8 frames pass the length and checksum checks
+#
+# tuct: display setting changed to "indefinitely" (app).
+#
+# Decoded (levoit):
+#   3.549  ESP 02 04 55 {01 01 64}: display on
+#   3.589  ESP 02 19 55 {01 01 01  02 01 01  03 04 80 70 00 00  04 04 E4 38 01 00}
+#   4.018  35: 02 -> 01
+#   So 35 (and tag 02 of 02 19 55) is the display mode: 01 indefinitely (always on),
+#   02 on a schedule from 36 to 37 (session12). The times stay stored (08:00, 22:15).
+
+## display-indefinitely: display setting "indefinitely" (app)
+   2.041  MCU->ESP  A5 22 AD 5E 00 20 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 00 04 01 03 05 01 03 06 01 01 07 01 01 08 01 00 09 01 04 0B 02 32 00 0E 01 00 12 01 01 15 01 00 16 01 00 31 01 04 34 04 2A 01 00 00 28 01 00 2E 01 00 2F 02 00 00 30 02 00 00 33 02 99 02 35 01 02 36 04 80 70 00 00 37 04 E4 38 01 00
+   2.052  ESP->MCU  A5 12 AD 04 00 40 02 00 55 00
+   3.549  ESP->MCU  A5 22 D3 07 00 9D 02 04 55 00 01 01 64
+   3.586  MCU->ESP  A5 12 D3 04 00 16 02 04 55 00
+   3.589  ESP->MCU  A5 22 D4 16 00 BB 02 19 55 00 01 01 01 02 01 01 03 04 80 70 00 00 04 04 E4 38 01 00
+   3.637  MCU->ESP  A5 12 D4 04 00 00 02 19 55 00
+   4.018  MCU->ESP  A5 22 AE 5E 00 23 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 00 04 01 03 05 01 03 06 01 01 07 01 01 08 01 00 09 01 04 0B 02 31 00 0E 01 00 12 01 01 15 01 00 16 01 00 31 01 04 34 04 28 01 00 00 28 01 00 2E 01 00 2F 02 00 00 30 02 00 00 33 02 99 02 35 01 01 36 04 80 70 00 00 37 04 E4 38 01 00
+   4.029  ESP->MCU  A5 12 AE 04 00 3F 02 00 55 00

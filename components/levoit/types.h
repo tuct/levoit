@@ -19,6 +19,7 @@ namespace levoit
             LV600S = 10,       // Fixed-layout humidifier status at 9600 baud
             OASISMIST450S = 11, // Humidifier, 28-byte status 01 11 41 at 9600 baud (devices/levoit-oasismist-450s/uart)
             CLASSIC300S = 12,   // Humidifier, 16-byte status 01 85 40 at 9600 baud (devices/levoit-classic-300s/uart)
+            VITALPETPRO = 13,   // Vital protocol with tags of its own: Auto 08/09/0A, self clean, TVOC (devices/levoit-vital-pet-pro/uart)
         };
 
         enum class SwitchType : uint8_t
@@ -39,7 +40,8 @@ namespace levoit
             ADAPTIVE_START = 13,      // Eleva 300X: adaptive start flag (CMD 02 21 55 key 02)
             DYNAMIC_MANUAL = 14,      // Eleva 300X: manual speed jumps to turbo on pollution (CMD 02 21 55 key 03)
             DYNAMIC_SLEEP = 15,       // Eleva 300X: dynamic sleep (CMD 02 21 55 key 04)
-            AUTO_OFF = 16             // OasisMist 450S, Classic 300S: auto-off (CMD 01 E5 A5); the MCU does not report it
+            AUTO_OFF = 16,            // OasisMist 450S, Classic 300S: auto-off (CMD 01 E5 A5); the MCU does not report it
+            SELF_CLEAN = 17           // Vital Pet Pro: pre-filter self clean running (CMD 02 07 55: 01 start, 02 pause; status TLV 0x2E)
         };
         // SwitchType aliases (flat namespace)
         static constexpr SwitchType DISPLAY = SwitchType::DISPLAY;
@@ -58,6 +60,7 @@ namespace levoit
         static constexpr SwitchType DYNAMIC_MANUAL = SwitchType::DYNAMIC_MANUAL;
         static constexpr SwitchType DYNAMIC_SLEEP = SwitchType::DYNAMIC_SLEEP;
         static constexpr SwitchType AUTO_OFF = SwitchType::AUTO_OFF;
+        static constexpr SwitchType SELF_CLEAN = SwitchType::SELF_CLEAN;
 
         enum class NumberType : uint8_t
         {
@@ -126,6 +129,9 @@ namespace levoit
             AQI_INDEX = 12,     // Eleva 300X: numeric AQI 0–500 (status TLV 0x2C); AQI above is the 1–4 level
             MIST_LEVEL = 14,    // LV600S: confirmed level for history
             AMBIENT_LIGHT = 13, // Eleva 300X: raw light sensor reading (status TLV 0x34, ~4400 bright, ~700 covered)
+            TVOC = 15,          // Vital Pet Pro: TVOC as the app shows it, 1–500 (status TLV 0x34)
+            TVOC_LEVEL = 16,    // Vital Pet Pro: TVOC level 1–4 (status TLV 0x31)
+            SELF_CLEAN_REMAINING = 17, // Vital Pet Pro: seconds left of the running self clean (status TLV 0x2F)
         };
         // SensorType aliases (flat namespace)
         static constexpr SensorType AQI = SensorType::AQI;
@@ -143,6 +149,9 @@ namespace levoit
         static constexpr SensorType AQI_INDEX = SensorType::AQI_INDEX;
         static constexpr SensorType AMBIENT_LIGHT = SensorType::AMBIENT_LIGHT;
         static constexpr SensorType MIST_LEVEL = SensorType::MIST_LEVEL;
+        static constexpr SensorType TVOC = SensorType::TVOC;
+        static constexpr SensorType TVOC_LEVEL = SensorType::TVOC_LEVEL;
+        static constexpr SensorType SELF_CLEAN_REMAINING = SensorType::SELF_CLEAN_REMAINING;
 
         enum class BinarySensorType : uint8_t {
             FILTER_LOW = 0,
@@ -158,6 +167,7 @@ namespace levoit
             HEATING_ENABLED = 10, // LV600S: derived from power, safety and warm mist level
             MCU_CONNECTION = 11, // LV600S: fresh validated MCU status
             TARGET_REACHED = 12, // OasisMist 450S, Classic 300S: auto-off stopped misting at the target
+            SELF_CLEAN_PAUSED = 13, // Vital Pet Pro: a self clean was paused and can still be resumed (status TLV 0x16 = 0x80)
         };
         static constexpr BinarySensorType FILTER_LOW = BinarySensorType::FILTER_LOW;
         static constexpr BinarySensorType COVER_OPEN = BinarySensorType::COVER_OPEN;
@@ -172,6 +182,7 @@ namespace levoit
         static constexpr BinarySensorType HEATING_ENABLED = BinarySensorType::HEATING_ENABLED;
         static constexpr BinarySensorType MCU_CONNECTION = BinarySensorType::MCU_CONNECTION;
         static constexpr BinarySensorType TARGET_REACHED = BinarySensorType::TARGET_REACHED;
+        static constexpr BinarySensorType SELF_CLEAN_PAUSED = BinarySensorType::SELF_CLEAN_PAUSED;
 
         enum class ButtonType : uint8_t {
             RESET_FILTER_STATS = 0,
@@ -335,6 +346,10 @@ namespace levoit
             // Classic 300S (humidifier): the ESP keeps the timer, the MCU only shows its icon
             setTimerIndicatorOn,      // CMD=01 6A A2 PAY=01
             setTimerIndicatorOff,     // CMD=01 6A A2 PAY=00
+            // Vital Pet Pro
+            setSelfCleanStart,        // CMD=02 07 55 PAY=01 01 01 (resumes a paused run)
+            setSelfCleanPause,        // CMD=02 07 55 PAY=01 01 02
+            setDisplaySetting,        // CMD=02 19 55 PAY=01 01 <on> 02 01 <mode> 03 04 <start> 04 04 <end>
             COMMAND_TYPE_MAX
 
             // dedicated command for setSleepModeCustom
@@ -424,6 +439,9 @@ namespace levoit
                 "setAutoOffOff",
                 "setTimerIndicatorOn",
                 "setTimerIndicatorOff",
+                "setSelfCleanStart",
+                "setSelfCleanPause",
+                "setDisplaySetting",
             };
             static_assert(
                 sizeof(names) / sizeof(names[0]) == COMMAND_TYPE_MAX,

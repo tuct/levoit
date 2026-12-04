@@ -239,12 +239,14 @@ namespace levoit
             this->sendCommand(wanted ? CommandType::setFilterLedOn : CommandType::setFilterLedOff);
         }
 
-        // EverestAir: mirror the ESP-computed filter % onto the MCU's panel
-        // indicator via CMD=02 05 55. Only sends when the rounded integer %
-        // changes, so the periodic recompute doesn't spam the MCU.
+        // EverestAir, Vital Pet Pro: mirror the ESP-computed filter % onto the
+        // MCU's panel indicator via CMD=02 05 55. Only sends when the rounded
+        // integer % changes, so the periodic recompute doesn't spam the MCU.
+        // (The Pet Pro's stock ESP repeats it once a minute; the MCU keeps no
+        // filter count of its own, devices/levoit-vital-pet-pro/uart/session20.txt.)
         void LevoitDevice::push_filter_pct_if_changed(float filter_left)
         {
-            if (this->model_ != ModelType::EVERESTAIR)
+            if (this->model_ != ModelType::EVERESTAIR && this->model_ != ModelType::VITALPETPRO)
                 return;
             int pct = static_cast<int>(filter_left + 0.5f);
             if (pct < 0) pct = 0;
@@ -292,6 +294,14 @@ namespace levoit
             {
             case SwitchType::DISPLAY:
                 this->sendCommand(state ? setDisplayOn : setDisplayOff);
+                // Vital Pet Pro: the display setting follows, as from the stock
+                // ESP (devices/levoit-vital-pet-pro/uart/session4.txt)
+                if (this->model_ == ModelType::VITALPETPRO)
+                    this->sendCommand(setDisplaySetting);
+                break;
+
+            case SwitchType::SELF_CLEAN:
+                this->sendCommand(state ? setSelfCleanStart : setSelfCleanPause);
                 break;
 
             case SwitchType::CHILD_LOCK:
@@ -410,10 +420,12 @@ namespace levoit
                         this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT,
                                                   format_duration_minutes(0));
                     }
-                } else if (this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S) {
-                    // OasisMist 450S, Classic 300S: the MCU keeps no timer. Like
-                    // the stock ESP (devices/levoit-oasismist-450s/uart/session6.txt,
-                    // devices/levoit-classic-300s/uart/session12.txt), count down
+                } else if (this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S ||
+                           this->model_ == ModelType::VITALPETPRO) {
+                    // OasisMist 450S, Classic 300S, Vital Pet Pro: the MCU keeps
+                    // no timer. Like the stock ESP (devices/levoit-oasismist-450s/uart/session6.txt,
+                    // devices/levoit-classic-300s/uart/session12.txt,
+                    // devices/levoit-vital-pet-pro/uart/session11.txt), count down
                     // here and send a plain power off at the end. Minutes. The
                     // Classic 300S MCU only shows the timer icon (session9).
                     const uint32_t secs = static_cast<uint32_t>(value) * 60;
@@ -579,7 +591,18 @@ namespace levoit
             case SelectType::AUTO_MODE:
             {
                 bool sent_auto_profile = false;
-                if (this->model_ == ModelType::EVERESTAIR)
+                if (this->model_ == ModelType::VITALPETPRO)
+                {
+                    // Options {"Quiet"(08), "Balanced"(09), "Performance"(0A)}:
+                    // each is a fan mode of its own, sent by setFanModeAuto
+                    // below (devices/levoit-vital-pet-pro/uart/session5.txt)
+                    if (value <= 2)
+                    {
+                        this->set_petpro_auto_mode(static_cast<uint8_t>(0x08 + value));
+                        sent_auto_profile = true;
+                    }
+                }
+                else if (this->model_ == ModelType::EVERESTAIR)
                 {
                     // EverestAir options are {"Default"(idx0→mode0), "Eco"(idx1→mode3)}
                     this->sendCommand(value == 1 ? setAutoModeEco : setAutoModeDefault);
@@ -748,8 +771,11 @@ namespace levoit
             // first, then speed). Superior MCU 1.0.9 also restores its remembered
             // speed on entering Manual, so the explicit level must follow it.
             // Other models keep level-then-mode.
+            // Vital Pet Pro: the stock ESP sends Manual, then the speed
+            // (devices/levoit-vital-pet-pro/uart/session25.txt 95.733).
             const bool mode_before_speed = this->model_ == ModelType::EVERESTAIR ||
-                                           this->model_ == ModelType::SUPERIOR6000S;
+                                           this->model_ == ModelType::SUPERIOR6000S ||
+                                           this->model_ == ModelType::VITALPETPRO;
 
             if (power != -1)
             {
@@ -830,6 +856,8 @@ namespace levoit
                 model_ = ModelType::OASISMIST450S;
             else if (model == "CLASSIC300S")
                 model_ = ModelType::CLASSIC300S;
+            else if (model == "VITALPETPRO")
+                model_ = ModelType::VITALPETPRO;
 
             if (model_ == ModelType::LV600S)
             {
@@ -898,6 +926,24 @@ namespace levoit
             if (this->model_ == ModelType::EVERESTAIR) {
                 platform_->set_timeout("everest_filter_init", 3000, [this]() {
                     this->push_filter_pct_if_changed(this->calculate_filter_life_left_percent());
+                });
+            }
+
+            // Vital Pet Pro: the MCU keeps no timer (the stock ESP counts down
+            // and sends power off, devices/levoit-vital-pet-pro/uart/session11.txt),
+            // so no timer is polled. The filter % goes to the panel as on the
+            // EverestAir, as the stock ESP does at boot (session1 8.080).
+            // The timer entities start idle (0) rather than unknown: a boot
+            // ends any ESP countdown, so none is running unless set since.
+            if (this->model_ == ModelType::VITALPETPRO) {
+                this->stop_timer();
+                platform_->set_timeout("petpro_filter_init", 3000, [this]() {
+                    this->push_filter_pct_if_changed(this->calculate_filter_life_left_percent());
+                    if (!this->esp_timer_active_) {
+                        this->publish_number(NumberType::TIMER, 0.0f);
+                        this->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(0));
+                        this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(0));
+                    }
                 });
             }
 
@@ -1032,6 +1078,21 @@ namespace levoit
                     return cadr;  // full CADR
                 if (speed >= 1 && speed <= 3)
                     return (cadr * (uint32_t)speed) / 4u;  // 1/4, 1/2, 3/4
+                return 0;
+            }
+
+            // Vital Pet Pro: the fan's speed is the Manual pick, kept through
+            // Auto and Sleep, so the CADR follows the running level (TLV 04)
+            // instead: 01..03; 06 in Sleep (session7) and 0F in Auto balanced
+            // at AQI 2 (session8, meaning open) counted as the lowest level,
+            // derated as Sleep is below.
+            if (this->model_ == ModelType::VITALPETPRO)
+            {
+                const uint8_t level = this->petpro_running_level_;
+                if (level >= 1 && level <= 3)
+                    return (cadr * (uint32_t)level) / 3u;
+                if (level == 0x06 || level == 0x0F)
+                    return (uint32_t)(((uint32_t)cadr / 3u) * 0.63f);
                 return 0;
             }
 
@@ -1239,9 +1300,10 @@ namespace levoit
                     }
                 }
             }
-            else if (this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S)
+            else if (this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S ||
+                     this->model_ == ModelType::VITALPETPRO)
             {
-                // OasisMist 450S, Classic 300S: the ESP-side timer
+                // OasisMist 450S, Classic 300S, Vital Pet Pro: the ESP-side timer
                 // (on_number_command). It ends when the unit is switched off
                 // before it runs out.
                 if (this->esp_timer_active_)
@@ -1525,7 +1587,8 @@ namespace levoit
             {
                 message = build_core_command(this, commandType);
             }
-            else if (this->model_ == ModelType::VITAL100S || this->model_ == ModelType::VITAL200S || this->model_ == ModelType::EVERESTAIR || this->model_ == ModelType::ELEVA300X)
+            else if (this->model_ == ModelType::VITAL100S || this->model_ == ModelType::VITAL200S || this->model_ == ModelType::EVERESTAIR || this->model_ == ModelType::ELEVA300X ||
+                     this->model_ == ModelType::VITALPETPRO)
             {
                 message = build_vital_command(this, commandType);
             }
@@ -1743,7 +1806,8 @@ namespace levoit
 
             // Superior MCU 1.0.9 rejects pv=01; see uart/status_acks.txt.
             uint8_t pv = 0x01;
-            if (this->model_ == ModelType::VITAL100S || this->model_ == ModelType::VITAL200S || this->model_ == ModelType::SPROUT || this->model_ == ModelType::EVERESTAIR || this->model_ == ModelType::ELEVA300X || this->model_ == ModelType::SUPERIOR6000S)
+            if (this->model_ == ModelType::VITAL100S || this->model_ == ModelType::VITAL200S || this->model_ == ModelType::SPROUT || this->model_ == ModelType::EVERESTAIR || this->model_ == ModelType::ELEVA300X || this->model_ == ModelType::SUPERIOR6000S ||
+                this->model_ == ModelType::VITALPETPRO)
             {
                 pv = 0x02;
                 ESP_LOGI("TAG", ">>> Sending VITAL ack for: 0x%02X 0x%02X", ptype0, ptype1);
@@ -1762,8 +1826,11 @@ namespace levoit
                 return;
             }
 
+            // Vital Pet Pro: the stock ESP's ACK carries the MCU's sequence
+            // (devices/levoit-vital-pet-pro/uart/session1.txt 6.776 / 6.788)
             const bool echo_sequence = this->model_ == ModelType::CORE600S ||
-                                       this->model_ == ModelType::VITAL100S;
+                                       this->model_ == ModelType::VITAL100S ||
+                                       this->model_ == ModelType::VITALPETPRO;
             const uint8_t length_high = echo_sequence ? 0x00 : 0xFF;
             std::vector<uint8_t> message = {0xA5, 0x12, 0xFF, 0x04, length_high, 0x00, pv, ptype0, ptype1, 0x00};
 

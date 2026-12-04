@@ -28,6 +28,8 @@ TYPE_MAP = {
     "quiet_active": BinarySensorType.QUIET_ACTIVE,
     # Core models
     "power_button_held": BinarySensorType.POWER_BUTTON_HELD,
+    # Vital Pet Pro only below
+    "self_clean_paused": BinarySensorType.SELF_CLEAN_PAUSED,
 }
 
 TYPE_PROPS = {
@@ -50,6 +52,9 @@ TYPE_PROPS = {
     },
     "power_button_held": {
         CONF_ICON: "mdi:power",
+    },
+    "self_clean_paused": {
+        CONF_ICON: "mdi:broom",
     },
 }
 

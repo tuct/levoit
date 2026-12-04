@@ -9,6 +9,7 @@ on:
       - 'components/levoit/**'
       - 'tests/host/**'
       - 'devices/levoit-lv600s/uart/*.csv'
+      - 'devices/levoit-vital-pet-pro/uart/*.txt'
       - '.github/workflows/host-tests.yml'
   push:
     branches: [main]
@@ -16,6 +17,7 @@ on:
       - 'components/levoit/**'
       - 'tests/host/**'
       - 'devices/levoit-lv600s/uart/*.csv'
+      - 'devices/levoit-vital-pet-pro/uart/*.txt'
       - '.github/workflows/host-tests.yml'
   workflow_dispatch:
 

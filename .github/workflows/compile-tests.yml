@@ -58,6 +58,8 @@ jobs:
           - { component: levoit, config: test-oasismist450s.yaml, esphome: '2026.6.0' }
           - { component: levoit, config: test-classic300s.yaml, esphome: latest }
           - { component: levoit, config: test-classic300s.yaml, esphome: '2026.6.0' }
+          - { component: levoit, config: test-vitalpetpro.yaml, esphome: latest }
+          - { component: levoit, config: test-vitalpetpro.yaml, esphome: '2026.6.0' }
           - { component: lv600s_humidifier, config: test-all-entities.yaml, esphome: latest }
           - { component: lv600s_humidifier, config: test-all-entities.yaml, esphome: '2026.6.0' }
     steps:

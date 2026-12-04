@@ -1,0 +1,28 @@
+# Vital Pet Pro EU (LAP-P501S-WEU), stock ESP firmware, MCU firmware 1.0.1
+# Logic 2 data table (session16.tsv), MCU->ESP and ESP->MCU, 115200 8N1
+# Time in seconds from capture start; all 10 frames pass the length and checksum checks
+#
+# tuct: the self clean started on the unit (session15) stopped from the app. Afterwards the app shows
+#   self clean paused, the previous run took 12 min, and about 10 min are left.
+#
+# Decoded (levoit):
+#   4.380  cleaning running: 2E = 01, 2F = 615 s left of 30 = 720; Manual 1 (03 = 00, 04 = 01).
+#   6.631  ESP 02 07 55 {01 01 02}: new value 02 for the cleaning command (01 starts it): stop/pause.
+#   6.680  03: 00 -> 09, 04 -> 02: back to Auto balanced, the mode before the cleaning;
+#          16: 00 -> 80; 33: 0 -> 105 (720 - 615: the seconds cleaned so far).
+#   7.059  2E -> 00, 2F -> 0, 30 -> 0.
+#   So 16 = 80 marks a paused run and 33 holds the seconds it got through; 720 - 105 = 615 s is the
+#   app's "about 10 min left". session2's stop at 665 s left the same marks (16 = 80, 33 = 665), but
+#   the ESP sent no 02 07 55 there; what paused it is open. A complete run (session14) clears 33.
+
+## clean-pause: cleaning paused from the app
+   4.380  MCU->ESP  A5 22 82 5E 00 69 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 00 04 01 01 05 01 01 06 01 00 07 01 00 08 01 00 09 01 04 0B 02 81 00 0E 01 00 12 01 01 15 01 00 16 01 00 31 01 01 34 04 27 00 00 00 28 01 00 2E 01 01 2F 02 67 02 30 02 D0 02 33 02 00 00 35 01 01 36 04 80 70 00 00 37 04 E4 38 01 00
+   4.391  ESP->MCU  A5 12 82 04 00 6B 02 00 55 00
+   6.631  ESP->MCU  A5 22 84 07 00 4B 02 07 55 00 01 01 02
+   6.680  MCU->ESP  A5 22 83 5E 00 77 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 09 04 01 02 05 01 01 06 01 00 07 01 00 08 01 00 09 01 04 0B 02 7F 00 0E 01 00 12 01 01 15 01 00 16 01 80 31 01 01 34 04 27 00 00 00 28 01 00 2E 01 01 2F 02 67 02 30 02 D0 02 33 02 69 00 35 01 01 36 04 80 70 00 00 37 04 E4 38 01 00
+   6.688  MCU->ESP  A5 12 84 04 00 62 02 07 55 00
+   6.695  ESP->MCU  A5 12 83 04 00 6A 02 00 55 00
+   7.059  MCU->ESP  A5 22 85 5E 00 B0 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 09 04 01 02 05 01 01 06 01 01 07 01 00 08 01 00 09 01 04 0B 02 7F 00 0E 01 00 12 01 01 15 01 00 16 01 80 31 01 01 34 04 27 00 00 00 28 01 00 2E 01 00 2F 02 00 00 30 02 00 00 33 02 69 00 35 01 01 36 04 80 70 00 00 37 04 E4 38 01 00
+   7.074  ESP->MCU  A5 12 85 04 00 68 02 00 55 00
+   9.037  MCU->ESP  A5 22 86 5E 00 B1 02 00 55 00 00 01 01 01 03 01 00 01 02 01 01 03 01 09 04 01 02 05 01 01 06 01 01 07 01 00 08 01 00 09 01 04 0B 02 7D 00 0E 01 00 12 01 01 15 01 00 16 01 80 31 01 01 34 04 27 00 00 00 28 01 00 2E 01 00 2F 02 00 00 30 02 00 00 33 02 69 00 35 01 01 36 04 80 70 00 00 37 04 E4 38 01 00
+   9.047  ESP->MCU  A5 12 86 04 00 67 02 00 55 00

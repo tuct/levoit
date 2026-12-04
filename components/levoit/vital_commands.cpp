@@ -46,7 +46,13 @@ namespace levoit
 
       case CommandType::setFanModeAuto:
         msg_type = {0x02, 0x02, 0x55};
-        payload = {0x01, 0x01, 0x02};
+        // Vital Pet Pro: Auto is three modes, 08 quiet, 09 balanced, 0A
+        // performance; the app's plain Auto sends 09
+        // (devices/levoit-vital-pet-pro/uart/session5.txt)
+        if (self->get_model() == ModelType::VITALPETPRO)
+          payload = {0x01, 0x01, self->petpro_auto_mode()};
+        else
+          payload = {0x01, 0x01, 0x02};
         break;
 
       case CommandType::setFanModeSleep:
@@ -408,8 +414,9 @@ namespace levoit
         // key 03 with an empty value, followed by setElevaFilterNotGenuine
         // (04 01 00) - the app only resets non-genuine filters, so that pair is
         // the only reset sequence captured. The panel reset arrives the other
-        // way as 02 05 55 + 03 01 00 (see decoder).
-        if (self->get_model() != ModelType::ELEVA300X)
+        // way as 02 05 55 + 03 01 00 (see decoder). The Vital Pet Pro app
+        // sends the same 03 00, alone (devices/levoit-vital-pet-pro/uart/session23.txt).
+        if (self->get_model() != ModelType::ELEVA300X && self->get_model() != ModelType::VITALPETPRO)
         {
           ESP_LOGW(TAG_VITAL_CMD, "resetFilter: no MCU filter reset known for this model");
           return {};
@@ -424,6 +431,39 @@ namespace levoit
         msg_type = {0x02, 0x05, 0x55};
         payload = {0x04, 0x01, 0x00};
         break;
+
+      // Vital Pet Pro: pre-filter self clean. 01 starts a run, or resumes one
+      // paused less than its remaining time ago; 02 pauses it
+      // (devices/levoit-vital-pet-pro/uart/session14.txt, session16, session22).
+      case CommandType::setSelfCleanStart:
+        msg_type = {0x02, 0x07, 0x55};
+        payload = {0x01, 0x01, 0x01};
+        break;
+
+      case CommandType::setSelfCleanPause:
+        msg_type = {0x02, 0x07, 0x55};
+        payload = {0x01, 0x01, 0x02};
+        break;
+
+      // Vital Pet Pro: the display setting, sent by the stock ESP next to every
+      // display command: 01 the setting, 02 the mode (01 always on, 02 on a
+      // schedule), 03/04 the schedule start and end in seconds of the day. The
+      // mode and window are echoed from the status (TLV 35..37)
+      // (devices/levoit-vital-pet-pro/uart/session4.txt, session8, session12).
+      case CommandType::setDisplaySetting:
+      {
+        bool on = true;
+        self->try_get_switch_state(SwitchType::DISPLAY, on);
+        const auto &d = self->petpro_display();
+        msg_type = {0x02, 0x19, 0x55};
+        payload = {0x01, 0x01, static_cast<uint8_t>(on ? 1 : 0),
+                   0x02, 0x01, d.mode,
+                   0x03, 0x04, (uint8_t)(d.start & 0xFF), (uint8_t)((d.start >> 8) & 0xFF),
+                               (uint8_t)((d.start >> 16) & 0xFF), (uint8_t)((d.start >> 24) & 0xFF),
+                   0x04, 0x04, (uint8_t)(d.end & 0xFF), (uint8_t)((d.end >> 8) & 0xFF),
+                               (uint8_t)((d.end >> 16) & 0xFF), (uint8_t)((d.end >> 24) & 0xFF)};
+        break;
+      }
 
       case CommandType::requestElevaAutoConfig:
         msg_type = {0x02, 0x21, 0x55};
