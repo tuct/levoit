@@ -933,10 +933,17 @@ namespace levoit
             // and sends power off, devices/levoit-vital-pet-pro/uart/session11.txt),
             // so no timer is polled. The filter % goes to the panel as on the
             // EverestAir, as the stock ESP does at boot (session1 8.080).
+            // The timer entities start idle (0) rather than unknown: a boot
+            // ends any ESP countdown, so none is running unless set since.
             if (this->model_ == ModelType::VITALPETPRO) {
                 this->stop_timer();
                 platform_->set_timeout("petpro_filter_init", 3000, [this]() {
                     this->push_filter_pct_if_changed(this->calculate_filter_life_left_percent());
+                    if (!this->esp_timer_active_) {
+                        this->publish_number(NumberType::TIMER, 0.0f);
+                        this->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(0));
+                        this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(0));
+                    }
                 });
             }
 

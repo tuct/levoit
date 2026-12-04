@@ -2034,6 +2034,25 @@ static void test_vitalpetpro_filter() {
 
 // The timer runs on the ESP and ends with a plain power off (session11 75.493)
 static void test_vitalpetpro_timer() {
+  {
+    // After a boot the timer reads idle, not unknown
+    Rig idle("VITALPETPRO");
+    idle.device.begin();
+    CHECK(idle.host.numbers.count(NumberType::TIMER) == 0);
+    CHECK(idle.platform.fire("petpro_filter_init"));
+    CHECK(idle.host.numbers.count(NumberType::TIMER) == 1 && idle.host.numbers[NumberType::TIMER] == 0);
+    CHECK(idle.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "Off");
+    CHECK(idle.host.texts[TextSensorType::TIMER_DURATION_INITIAL] == "Off");
+  }
+  {
+    // A timer set within the first 3 s is not reset by the boot step
+    Rig early("VITALPETPRO");
+    early.device.begin();
+    early.device.on_number_command(NumberType::TIMER, 5);
+    CHECK(early.platform.fire("petpro_filter_init"));
+    CHECK(early.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "5 min");
+  }
+
   Rig rig("VITALPETPRO");
   rig.device.begin();
   rig.feed(petpro_frame("session3", "4.829"), 1000);  // on, Manual 2
