@@ -167,7 +167,8 @@ The figures below show the parts once apart.
 
 ## 3. Flash the original ESP32
 
-Flashing ESPHome is not tried yet; the stock backup is done. The config is
+ESPHome runs on the stock module (tuct, 2026-12-04), written over `J10` after
+the backup below. The config is
 [`levoit-vital-pet-pro.yaml`](levoit-vital-pet-pro.yaml): the MCU link on
 module pins 27 (`IO18`, ESP RX) and 28 (`IO19`, ESP TX), the same module and
 pins as the [Vital 100S](../levoit-vital100s/README.md) and
@@ -196,6 +197,17 @@ Both images pass their checksum and SHA-256 (`esptool image-info`), and
 the stock firmware before writing anything; the backup holds the Wi-Fi
 credentials and the unit's cloud keys, and `stock-firmware/` and `*.bin` are
 ignored by git here.
+
+To write ESPHome, erase the whole flash with it: ESPHome puts `otadata` at
+0x9000, where the stock firmware keeps its NVS.
+
+```
+esptool --chip esp32c3 write-flash --erase-all 0x0 levoit-vital-pet-pro.factory.bin
+```
+
+Updates after that go over the air.
+
+![Wiring diagram for backing up or flashing the original module over J10, seen from the front where its pins are labelled: a 3.3 V USB-UART adapter with GND on J10 GND, 3V3 on J10 3.3V, its RX on J10 TXD and its TX on J10 RXD; IO0 held and EN tapped against J10 GND by hand](images/wiring-flash.jpg)
 
 ### Figure 10 — Module
 
@@ -229,19 +241,25 @@ GPIO19; the Eleva's app passes the same `rx = 18`, `tx = 19` to
 
 ## 4. Add your own ESP32 (recommended)
 
-Not tried yet. The plan, as on the other Vital models:
+Runs on a Seeed XIAO ESP32-C3 (tuct, 2026-12-04). The connections, as on the
+other Vital models:
 
 | Connection | Notes |
 |-----------|-------|
 | XIAO D3 (GPIO5, RX) ← MCU TX | the pad above C38, module pin 27 ([Figure 11](#figure-11--module-traced)) |
 | XIAO D2 (GPIO4, TX) → MCU RX | the pad by the C of `C38`, module pin 28 |
-| 3.3 V and GND | from the board |
-| Original module EN → GND | holds the stock ESP in reset |
+| 3.3 V and GND | `J10` `3.3V` and `GND` |
+| Original module EN → GND | `J10` `EN` to `GND`: holds the stock ESP in reset |
 
 On a XIAO ESP32-S3 the same lines go to D4 (GPIO5, RX) and D3 (GPIO4, TX).
 Both lines are 3.3 V ([PROTOCOL.md](PROTOCOL.md#uart-levels)), so no divider is
-needed. Where to take 3.3 V and EN from (`J10` is marked `3.3V`, `GND` and
-`EN`) is not checked on the unit.
+needed. The diagrams take 3.3 V, GND and EN from `J10` as its silkscreen on
+the front names them ([Figure 8](#figure-8--j10-header)); the holes are the
+row above the module on the back.
+
+![Wiring diagram for a Seeed XIAO ESP32-C3: J10 3.3V to 3V3, J10 GND to GND, the pad above C38 (MCU TX) to D3 (RX), D2 (TX) to the pad by the C of C38 (MCU RX), and J10 EN to J10 GND](images/wiring-xiao-c3.jpg)
+
+![Wiring diagram for a Seeed XIAO ESP32-S3: J10 3.3V to 3V3, J10 GND to GND, the pad above C38 (MCU TX) to D4 (RX), D3 (TX) to the pad by the C of C38 (MCU RX), and J10 EN to J10 GND](images/wiring-xiao-s3.jpg)
 
 ### Figure 12 — Main board, back, module side
 

@@ -233,10 +233,16 @@
       "guide": "devices/levoit-vital-pet-pro",
       "status": "tested",
       "status_note": "Tested on the stock module and a XIAO C3",
+      "spec": "251 m³/h",
       "summary": "Self clean, TVOC, one EU unit on MCU 1.0.01",
       "open": "hard",
       "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32-recommended", "assembly": "5-assembly"},
-      "routes": ["flash", "add_esp"]
+      "routes": ["flash", "add_esp"],
+      "wiring": {
+        "original": "devices/levoit-vital-pet-pro/images/wiring-flash.jpg",
+        "xiao_c3": "devices/levoit-vital-pet-pro/images/wiring-xiao-c3.jpg",
+        "s3": "devices/levoit-vital-pet-pro/images/wiring-xiao-s3.jpg"
+      }
     },
     {
       "id": "levoit-dual200s",
