@@ -2,12 +2,11 @@
 
 # Levoit Vital Pet Pro
 
-> 🚧 **Partly tested on hardware.** `model: VITALPETPRO` on the
-> [`levoit`](../../components/levoit/README.md#vital-pet-pro) component is
+> ✅ **Tested on hardware** (2026-12-04): `model: VITALPETPRO` on the
+> [`levoit`](../../components/levoit/README.md#vital-pet-pro) component,
 > decoded from [25 UART captures](uart/README.md) of one EU unit
-> (LAP-P501S-WEU). It runs on that unit's own ESP32-C3: status, fan speed and
-> mute work, Auto Mode and the timer read back; the other features are not
-> checked yet. The steps shared
+> (LAP-P501S-WEU), runs on that unit both on its own ESP32-C3 module and on an
+> added Seeed XIAO ESP32-C3. The steps shared
 > by all devices are in the [install guide](../../docs/installing.md); this
 > page has what is particular to the Vital Pet Pro.
 
@@ -22,6 +21,7 @@
 | MCU | U5, a QFP; the marking is not legible under the coating ([Figure 14](#figure-14--main-board-back-mcu)) |
 | MCU UART | **115200 8N1**, the Vital TLV frames of [LEVOIT_UART.md](../../LEVOIT_UART.md) with tags of its own ([session1](uart/session1.txt)); 3.3 V logic on both lines ([PROTOCOL.md](PROTOCOL.md#uart-levels)), on module pins 27 (`IO18`, ESP RX ← MCU TX) and 28 (`IO19`, ESP TX → MCU RX), as on the Vital 100S / 200S ([Figure 11](#figure-11--module-traced)) |
 | Captured MCU FW | 1.0.1 (status tag `01`) |
+| CADR (spec) | 148 CFM (~251 m³/h); Levoit lists 229 sq ft at 4.8 air changes an hour |
 | Component | `levoit` with `model: VITALPETPRO` |
 
 ## Features
@@ -47,7 +47,7 @@ moderate, bad), and starts a cleaning run (12 minutes in
 | MCU link pins | module pins 27 / 28 (`IO18` / `IO19`), traced in [Figure 11](#figure-11--module-traced) and matched to the analyzer's channels; 3.3 V |
 | Component model | `VITALPETPRO`: host tests against the captured frames, compiles on ESPHome 2026.6.0 and 2026.11.0 |
 | Stock backup | read over `J10`, 2026-12-04: no flash encryption, no secure boot ([step 3](#3-flash-the-original-esp32)) |
-| Hardware test | partial, one unit on the stock module: status, fan speed, mute, Auto Mode and timer read-back |
+| Hardware test | one EU unit, 2026-12-04: on the stock module and on an added XIAO ESP32-C3 |
 
 ## 1. Build the firmware
 

@@ -146,7 +146,7 @@ All on the <a href="./components/levoit/README.md"><code>levoit</code></a> compo
 <td align="center" valign="top" width="33%">
 <a href="./devices/levoit-vital-pet-pro"><img src="./docs/images/devices/levoit-vital-pet-pro.jpg" width="150" alt="Vital Pet Pro"></a><br>
 <b><a href="./devices/levoit-vital-pet-pro">Vital Pet Pro</a></b><br>
-<sub>🚧 Untested on hardware</sub><br>
+<sub>✅ Tested, stock module and XIAO C3 · 251 m³/h</sub><br>
 <sub>Self clean, TVOC, one EU unit on MCU 1.0.01</sub><br>
 <sub>🟥⬜⬜ Hard to open</sub><br>
 <sub>🟢 Flash · 🔵 Add ESP</sub><br>
@@ -229,7 +229,7 @@ component. Where each one stands: [docs/humidifiers.md](./docs/humidifiers.md).
 | [Everest Air](./devices/levoit-everest-air) | 🟢 / 🔵 | 612 m³/h | 24–56 dB | Easy | Vent louver, PM1.0/2.5/10, Turbo |
 | [Sprout](./devices/levoit-sprout) | 🟢 / 🔵 | 145 m³/h | 22–47 dB | Easy | White-noise audio (I2S MP3) via [`levoit_audio`](./components/levoit_audio/README.md) |
 | [Eleva 300X](./devices/levoit-eleva-300x) | 🟢 / 🔵 | 273 m³/h | 20–50 dB | Medium | Runs on a XIAO ESP32-C3 replacement (fan speed, PM/AQI confirmed); stock-module config untested |
-| [Vital Pet Pro](./devices/levoit-vital-pet-pro) | 🟢 / 🔵 | — | — | Hard | Self clean, TVOC; decoded from 25 captures, untested on hardware |
+| [Vital Pet Pro](./devices/levoit-vital-pet-pro) | 🟢 / 🔵 | 251 m³/h | — | Hard | Self clean, TVOC; tested on the stock module and on a XIAO ESP32-C3 |
 | [LV-PUR 131S](./devices/levoit-lv131s/) | 🔴 | — | — | Medium | ESP12F → ESP32-C3, PM1003 → PM5003 |
 | [LV-PUR 131](./devices/levoit-lv131/) | 🔴 | — | — | Medium | As above + temperature sensor |
 | [Levoit Mini](./devices/levoit-mini) | 🔴 | 78 m³/h | 41.8–53.6 dBA | Easy | Custom PCB + 3D parts; original PCB bypassed, reversible |
