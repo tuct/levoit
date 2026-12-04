@@ -144,7 +144,7 @@ All on the <a href="./components/levoit/README.md"><code>levoit</code></a> compo
 </tr>
 <tr>
 <td align="center" valign="top" width="33%">
-<a href="./devices/levoit-vital-pet-pro"><img src="./docs/images/devices/levoit-vital-pet-pro.jpg" width="150" alt="Vital Pet Pro (rating label, photo to come)"></a><br>
+<a href="./devices/levoit-vital-pet-pro"><img src="./docs/images/devices/levoit-vital-pet-pro.jpg" width="150" alt="Vital Pet Pro"></a><br>
 <b><a href="./devices/levoit-vital-pet-pro">Vital Pet Pro</a></b><br>
 <sub>🚧 Untested on hardware</sub><br>
 <sub>Self clean, TVOC, one EU unit on MCU 1.0.01</sub><br>
