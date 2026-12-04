@@ -10,7 +10,8 @@
 # USB-Serial-JTAG uses them; that is expected here (the logger has no serial
 # output, network.yaml).
 #
-# Back up the stock firmware first (README, step 3).
+# Back up the stock firmware first (README, step 3): over J10, no flash
+# encryption and no secure boot on the unit read so far.
 substitutions:
   device_name: levoit-vital-pet-pro
   wifi_ap_ssid: "Levoit-VitalPetPro"
@@ -24,8 +25,8 @@ esphome:
 esp32:
   board: esp32-c3-devkitm-1
   flash_size: 4MB
-  # DIO at the default 80 MHz, as on the Vital 100S / 200S stock module
-  # (needs ESPHome 2026.6.0+ for flash_mode).
+  # DIO at the default 80 MHz, as the stock bootloader's and app's image
+  # headers set it (needs ESPHome 2026.6.0+ for flash_mode).
   flash_mode: dio
   framework:
     type: esp-idf

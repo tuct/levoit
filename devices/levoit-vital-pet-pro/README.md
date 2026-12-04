@@ -44,6 +44,7 @@ moderate, bad), and starts a cleaning run (12 minutes in
 | UART captures | 25 sessions, 2026-12-03 and 04: every app and panel function ([uart/](uart/README.md)) |
 | MCU link pins | module pins 27 / 28 (`IO18` / `IO19`), traced in [Figure 11](#figure-11--module-traced) and matched to the analyzer's channels; 3.3 V |
 | Component model | `VITALPETPRO`: host tests against the captured frames, compiles on ESPHome 2026.6.0 and 2026.11.0 |
+| Stock backup | read over `J10`, 2026-12-04: no flash encryption, no secure boot ([step 3](#3-flash-the-original-esp32)) |
 | Hardware test | open |
 
 ## 1. Build the firmware
@@ -126,7 +127,7 @@ apart.
 
 ## 3. Flash the original ESP32
 
-Not tried. The config is
+Flashing ESPHome is not tried yet; the stock backup is done. The config is
 [`levoit-vital-pet-pro.yaml`](levoit-vital-pet-pro.yaml): the MCU link on
 module pins 27 (`IO18`, ESP RX) and 28 (`IO19`, ESP TX), the same module and
 pins as the [Vital 100S](../levoit-vital100s/README.md) and
@@ -135,11 +136,25 @@ pins, so ESPHome warns that USB-Serial-JTAG uses them; that is expected.
 
 `J10` on the front is marked `EN`, `GND`, `3.3V`, `TXD`, `RXD`,
 `IO0` ([Figure 8](#figure-8--j10-header)), the same signals as the Vital
-200S's [debug header](../levoit-vital200s/README.md#debug-header-pinout). That
-they reach the module's pins of the same name is not checked. Back up the stock
-firmware before writing anything; the backup holds the Wi-Fi credentials and
-the unit's cloud keys, and `stock-firmware/` and `*.bin` are ignored by git
-here.
+200S's [debug header](../levoit-vital200s/README.md#debug-header-pinout), and
+it reaches the module: a 3.3 V USB-UART adapter on `TXD` / `RXD` / `GND`, with
+`IO0` held to GND while `EN` is tapped, brings up the ROM loader, and
+`esptool read-flash 0 ALL` reads the 4 MB in about two minutes at 460800 baud
+(tuct, 2026-12-04). What the backup shows:
+
+| Item | Value |
+|------|-------|
+| Chip | ESP32-C3 (QFN32) rev v0.4, 4 MB embedded flash (XMC), 40 MHz crystal |
+| Flash | DIO at 80 MHz, 4 MB, in the bootloader's and the app's image header |
+| Flash encryption | off: the partition table and both image headers read in plain text |
+| Secure boot | not in use: the bootloader has no signature block after it |
+| Partitions | `nvs`, `otadata`, `phy_init`, `ota_0` and `ota_1` (0x180000 each), `usercfg`, `fac_data`, `storage`, `historydata`, `log` |
+| App | in `ota_0` (`ota_1` empty), built 2026-03-11, version string `1.0.00`; it names the model `LAP-P501S-AUKR` |
+
+Both images pass their checksum and SHA-256 (`esptool image-info`). Back up
+the stock firmware before writing anything; the backup holds the Wi-Fi
+credentials and the unit's cloud keys, and `stock-firmware/` and `*.bin` are
+ignored by git here.
 
 ### Figure 10 — Module
 
