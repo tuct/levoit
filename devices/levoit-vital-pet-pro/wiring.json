@@ -1,0 +1,228 @@
+{
+  "title": "Vital Pet Pro",
+  "photo": "images/10-module.jpg",
+  "crop": [
+    300,
+    60,
+    1250,
+    760
+  ],
+  "source": "MCU link pads from Figure 11 (traced, and where the analyzer probes sat); J10's 3.3V, GND and EN from its silkscreen on the front (Figure 8). Tested by tuct on a XIAO ESP32-C3, 2026-12-04.",
+  "layout": {
+    "board_width": 700,
+    "xiao_x": 1290,
+    "route": "sides"
+  },
+  "points": {
+    "MCU_TX": {
+      "at": [
+        1007,
+        503
+      ],
+      "label": "pad above C38 (MCU TX)",
+      "tag": [
+        16,
+        -14,
+        "lm"
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        892,
+        542
+      ],
+      "label": "pad by the C of C38 (MCU RX)",
+      "tag": [
+        0,
+        26,
+        "mt"
+      ]
+    },
+    "EN": {
+      "label": "J10 EN",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "GND": {
+      "label": "J10 GND",
+      "name": "J10 GND",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    },
+    "V33": {
+      "label": "J10 3.3V",
+      "name": "J10 3.3V",
+      "tag": [
+        16,
+        0,
+        "lm"
+      ]
+    }
+  },
+  "panels": [
+    {
+      "photo": "images/08-j10-header.jpg",
+      "crop": [
+        290,
+        250,
+        450,
+        510
+      ],
+      "width": 240,
+      "caption": "J10 on the front, where its pins are labelled; the same holes as the row above the module",
+      "points": {
+        "EN": [
+          391,
+          330
+        ],
+        "GND": [
+          391,
+          354.4
+        ],
+        "V33": [
+          391,
+          379
+        ]
+      },
+      "rotate": 90
+    }
+  ],
+  "power": [
+    {
+      "point": "V33",
+      "name": "J10 3.3V",
+      "volts": "3.3 V"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "J10 GND"
+  },
+  "en_gnd": "GND",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D2"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D3"
+    }
+  },
+  "board": {
+    "version": "VK-6159AW-MAIN_V1.6",
+    "read_on": "tuct's EU unit (LAP-P501S-WEU)"
+  },
+  "chip": "esp32c3",
+  "flash": {
+    "photo": "images/08-j10-header.jpg",
+    "crop": [
+      990,
+      290,
+      1240,
+      450
+    ],
+    "layout": {
+      "board_width": 360,
+      "adapter_x": 1100,
+      "route": "sides",
+      "short_touch_tags": true
+    },
+    "points": {
+      "EN": {
+        "at": [
+          1170,
+          391
+        ],
+        "label": "J10 EN",
+        "tag": [
+          22,
+          0,
+          "lm"
+        ]
+      },
+      "GND": {
+        "at": [
+          1145.6,
+          391
+        ],
+        "label": "J10 GND",
+        "name": "J10 GND",
+        "short": "GND",
+        "tag": [
+          22,
+          0,
+          "lm"
+        ]
+      },
+      "V33": {
+        "at": [
+          1121,
+          391
+        ],
+        "label": "J10 3.3V",
+        "name": "J10 3.3V",
+        "tag": [
+          22,
+          0,
+          "lm"
+        ]
+      },
+      "TXD": {
+        "at": [
+          1096.6,
+          391
+        ],
+        "label": "J10 TXD",
+        "tag": [
+          22,
+          0,
+          "lm"
+        ]
+      },
+      "RXD": {
+        "at": [
+          1072,
+          391
+        ],
+        "label": "J10 RXD",
+        "tag": [
+          22,
+          0,
+          "lm"
+        ]
+      },
+      "IO0": {
+        "at": [
+          1047.6,
+          391
+        ],
+        "label": "J10 IO0",
+        "tag": [
+          22,
+          0,
+          "lm"
+        ],
+        "jog": [
+          [
+            -28,
+            0
+          ]
+        ]
+      }
+    },
+    "power": "V33",
+    "gnd": "GND",
+    "txd0": "TXD",
+    "rxd0": "RXD",
+    "io0": "IO0",
+    "touch": "GND",
+    "rotate": 90
+  }
+}
