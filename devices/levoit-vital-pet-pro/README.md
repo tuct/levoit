@@ -81,13 +81,51 @@ are kept by the stock ESP or the cloud, not the MCU, and are not offered.
 
 The unit is hard to open.
 
-1. Remove the bottom.
-2. Remove all screws.
-3. From the bottom, take off the black part: pull hard to the left, then to
-   the right.
+1. Turn the unit over and remove the 5 screws of the bottom: 4 large ones
+   and 1 smaller one.
 
-Photos of these steps are to come; the figures below show the unit already
-apart.
+   ![The underside of the unit with the five bottom screws circled: four large ones near the corners and a smaller one at the front edge](images/17-bottom-screws.jpg)
+
+2. Lift the bottom off carefully: the motor cable and the power plug are
+   still connected to it. Unplug both.
+
+   ![The bottom lifted off, with the geared motor inside and the two plugs circled where the cables meet the housing](images/18-base-cables.jpg)
+
+3. From the back, remove the 5 screws circled below.
+
+   ![The back of the unit with the filter out: two screws in the top corners and three near the fan circled](images/19-back-screws.jpg)
+
+   Leave the 3 screws in the upper rail in for now; they come out later.
+
+   ![The upper rail of the back with three screws crossed out](images/20-back-screws-keep.jpg)
+
+4. Now the hard part. Start at the bottom left: with quite some force, pull
+   the white shell away from the black inner housing.
+
+   ![The unit lying on its back, bottom left corner: arrows show the black inner housing pushed in and the white shell pulled out](images/21-open-bottom-left.jpg)
+
+5. Do the same on the right side and pull the shell off. On top, help the
+   clips circled below.
+
+   ![The white shell off the black inner housing, with the top still on the housing: a clip on the top and its catch inside the shell circled](images/22-shell-off.jpg)
+
+   ![The clips seen through the top grille](images/23-top-clips.jpg)
+
+6. Remove the 3 screws in the upper rail that you left in at step 3.
+
+   ![The upper rail of the inner housing with its three screws circled](images/24-rail-screws.jpg)
+
+7. Lift the top carefully: the main board sits in it and its cables still
+   run down into the housing. Unplug them.
+
+   ![The top lifted off the inner housing, the main board underneath with several cables still plugged in](images/25-top-cables.jpg)
+
+8. The main board is now open to reach, in the top: the module, J10 and the
+   UART pads of [section 3](#3-flash-the-original-esp32).
+
+   ![The top held open, the main board inside it with its cable harness, the black inner housing below](images/26-board-in-top.jpg)
+
+The figures below show the parts once apart.
 
 ### Figure 1 — Rating label
 
