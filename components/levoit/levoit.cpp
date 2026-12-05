@@ -24,6 +24,9 @@
 #ifdef USE_LEVOIT_SENSOR
 #include "sensor/levoit_sensor.h"
 #endif
+#ifdef USE_LEVOIT_DATETIME
+#include "datetime/levoit_datetime.h"
+#endif
 #ifdef USE_LEVOIT_SELECT
 #include "select/levoit_select.h"
 #endif
@@ -171,6 +174,13 @@ namespace esphome
 
         void Levoit::number_changed(NumberType type, float value)
         {
+#ifdef USE_LEVOIT_DATETIME
+            if (auto *tm = times_[nt_idx_(type)])
+            {
+                tm->publish_minutes(value);
+                return;
+            }
+#endif
 #ifdef USE_LEVOIT_NUMBER
             auto *nm = numbers_[nt_idx_(type)];
             if (!nm)
@@ -322,6 +332,18 @@ namespace esphome
             {
                 pref_total_runtime_ = global_preferences->make_preference<uint32_t>(fnv1_hash(key));
                 return &pref_total_runtime_;
+            }
+            const uint32_t hash = fnv1_hash(key);
+            for (auto &extra : extra_prefs_)
+            {
+                if (extra.hash == hash)
+                    return &extra.pref;
+                if (extra.hash == 0)
+                {
+                    extra.hash = hash;
+                    extra.pref = global_preferences->make_preference<uint32_t>(hash);
+                    return &extra.pref;
+                }
             }
             ESP_LOGW(TAG, "No preference slot for key '%s'", key);
             return nullptr;

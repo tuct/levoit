@@ -32,6 +32,8 @@ TYPE_MAP = {
     "dry_level": SelectType.DRY_LEVEL,
     # Eleva 300X only below
     "quiet_trigger": SelectType.QUIET_TRIGGER,
+    # Vital Pet Pro only below
+    "auto_clean_mode": SelectType.AUTO_CLEAN_MODE,
 }
 
 CONFIG_SCHEMA = select.select_schema(LevoitSelect).extend(

@@ -36,7 +36,11 @@ four outputs `O1`–`O4` on +24 V, a cover input and an LED strip
 
 The app shows PM2.5, TVOC and an air quality in four steps (very good, good,
 moderate, bad), and starts a cleaning run (12 minutes in
-[session2](uart/session2.txt)).
+[session2](uart/session2.txt)). Its auto clean runs on the ESP, and so it does
+here: off, every day at a set time, or at that time once a set % of the filter
+is used since the last clean ([auto-clean.yaml](auto-clean.yaml), with the
+time from Home Assistant; [PROTOCOL.md](PROTOCOL.md#auto-clean)). Until the
+next component release only the `_dev` configs include it.
 
 ## Verification
 

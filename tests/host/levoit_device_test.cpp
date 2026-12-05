@@ -2051,6 +2051,136 @@ static void test_vitalpetpro_filter() {
 }
 
 // The timer runs on the ESP and ends with a plain power off (session11 75.493)
+// Vital Pet Pro auto clean, run by the ESP: no capture shows the setting
+// reaching the MCU, whose only cleaning command is start / pause (02 07 55).
+// The schedule fires once a day in its window, Auto waits for the filter
+// wear, any clean that starts restarts the count, a filter reset does too,
+// and the settings come back after a reboot.
+static void test_vitalpetpro_auto_clean() {
+  const uint32_t day = 20000;  // days since the epoch
+  auto at = [](uint32_t d, uint32_t h, uint32_t m) { return (d * 1440 + h * 60 + m) * 60; };
+  // ESP -> MCU 02 07 55 {01 01 01}: self clean start (session14 9.052)
+  auto starts = [](const Rig &r) {
+    size_t n = 0;
+    for (const auto &f : r.platform.tx)
+      if (f.size() >= 13 && f[7] == 0x07 && f[8] == 0x55 && f[12] == 0x01)
+        n++;
+    return n;
+  };
+  Rig rig("VITALPETPRO");
+  rig.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 6.0f);
+  rig.device.begin();
+  CHECK(rig.platform.fire("petpro_filter_init"));
+  CHECK(rig.host.selects[SelectType::AUTO_CLEAN_MODE] == 0);
+  CHECK(rig.host.numbers[NumberType::AUTO_CLEAN_TIME] == 600);
+  CHECK(rig.host.numbers[NumberType::AUTO_CLEAN_AFTER] == 5);
+
+  uint32_t now = 1000;
+  auto tick_at = [&](uint32_t epoch) {
+    rig.platform.local = epoch;
+    now += 10000;
+    rig.platform.now = now;
+    rig.device.tick(now);
+  };
+  // Off; and Schedule without a clock does nothing
+  tick_at(at(day, 10, 0));
+  CHECK(starts(rig) == 0);
+  rig.device.on_select_command(SelectType::AUTO_CLEAN_MODE, 1);
+  rig.device.on_number_command(NumberType::AUTO_CLEAN_TIME, 21 * 60 + 30);
+  CHECK(rig.platform.prefs["levoit_ac_mode"] == 1 && rig.platform.prefs["levoit_ac_time"] == 1290);
+  CHECK(rig.host.selects[SelectType::AUTO_CLEAN_MODE] == 1);
+  CHECK(rig.host.numbers[NumberType::AUTO_CLEAN_TIME] == 1290);
+  tick_at(at(day, 21, 30));
+  CHECK(starts(rig) == 0);
+  rig.platform.clock = true;
+
+  // Schedule 21:30: once a day, up to 14 min late, not after
+  tick_at(at(day, 21, 29));
+  CHECK(starts(rig) == 0);
+  tick_at(at(day, 21, 30));
+  CHECK(starts(rig) == 1);
+  tick_at(at(day, 21, 35));
+  CHECK(starts(rig) == 1);
+  tick_at(at(day + 1, 21, 44));
+  CHECK(starts(rig) == 2);
+  tick_at(at(day + 2, 21, 45));
+  CHECK(starts(rig) == 2);
+  // Not while a clean runs
+  rig.device.petpro_self_clean_running(true);
+  tick_at(at(day + 3, 21, 30));
+  CHECK(starts(rig) == 2);
+  rig.device.petpro_self_clean_running(false);
+  // A window over midnight counts once
+  rig.device.on_number_command(NumberType::AUTO_CLEAN_TIME, 23 * 60 + 55);
+  tick_at(at(day + 4, 23, 55));
+  CHECK(starts(rig) == 3);
+  tick_at(at(day + 5, 0, 5));
+  CHECK(starts(rig) == 3);
+
+  // Auto, after 10 % of a 6-month filter (1555200 s at full CADR) since the
+  // last clean, which started at 100000 s of wear
+  rig.device.on_select_command(SelectType::AUTO_CLEAN_MODE, 2);
+  rig.device.on_number_command(NumberType::AUTO_CLEAN_TIME, 600);
+  rig.device.on_number_command(NumberType::AUTO_CLEAN_AFTER, 10);
+  CHECK(rig.platform.prefs["levoit_ac_after"] == 10);
+  rig.device.set_filter_seconds(100000);
+  rig.device.petpro_self_clean_running(true);
+  CHECK(rig.platform.prefs["levoit_ac_base"] == 100000);
+  CHECK(rig.host.sensors[SensorType::AUTO_CLEAN_FILTER_USED] == 0.0f);
+  rig.device.petpro_self_clean_running(false);
+  rig.device.set_filter_seconds(100000 + 1555200 - 3600);
+  tick_at(at(day + 10, 10, 0));
+  CHECK(starts(rig) == 3);
+  rig.device.set_filter_seconds(100000 + 1555200);
+  tick_at(at(day + 10, 10, 5));  // looked at once today already
+  CHECK(starts(rig) == 3);
+  rig.device.publish_filter_stats_now();
+  CHECK(std::fabs(rig.host.sensors[SensorType::AUTO_CLEAN_FILTER_USED] - 10.0f) < 0.05f);
+  tick_at(at(day + 11, 10, 0));
+  CHECK(starts(rig) == 4);
+  // The start the MCU reports restarts the count
+  rig.device.petpro_self_clean_running(true);
+  CHECK(rig.platform.prefs["levoit_ac_base"] == 100000 + 1555200);
+  CHECK(rig.device.petpro_filter_used_since_clean() == 0.0f);
+  rig.device.petpro_self_clean_running(false);
+  // A new filter starts it again too
+  rig.device.set_filter_seconds(0);
+  CHECK(rig.platform.prefs["levoit_ac_base"] == 0);
+  rig.device.set_filter_seconds(155520);
+  CHECK(std::fabs(rig.device.petpro_filter_used_since_clean() - 1.0f) < 0.01f);
+  // Out-of-range values are refused and the entity goes back
+  rig.device.on_number_command(NumberType::AUTO_CLEAN_TIME, 1440);
+  CHECK(rig.host.numbers[NumberType::AUTO_CLEAN_TIME] == 600);
+  rig.device.on_select_command(SelectType::AUTO_CLEAN_MODE, 3);
+  CHECK(rig.host.selects[SelectType::AUTO_CLEAN_MODE] == 2);
+
+  // After a reboot: the settings, and today's run is not repeated
+  Rig again("VITALPETPRO");
+  again.platform.prefs = rig.platform.prefs;
+  again.platform.clock = true;
+  again.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 6.0f);
+  again.device.begin();
+  CHECK(again.platform.fire("petpro_filter_init"));
+  CHECK(again.host.selects[SelectType::AUTO_CLEAN_MODE] == 2);
+  CHECK(again.host.numbers[NumberType::AUTO_CLEAN_TIME] == 600);
+  CHECK(again.host.numbers[NumberType::AUTO_CLEAN_AFTER] == 10);
+  again.device.set_filter_seconds(0);
+  again.device.set_filter_seconds(1555200);
+  again.platform.local = at(day + 11, 10, 3);
+  again.platform.now = 20000;
+  again.device.tick(20000);
+  CHECK(starts(again) == 0);
+  again.platform.local = at(day + 12, 10, 0);
+  again.platform.now = 40000;
+  again.device.tick(40000);
+  CHECK(starts(again) == 1);
+
+  // Other models: the select is not theirs
+  Rig other("VITAL200S");
+  other.device.on_select_command(SelectType::AUTO_CLEAN_MODE, 1);
+  CHECK(other.platform.prefs.count("levoit_ac_mode") == 0);
+}
+
 static void test_vitalpetpro_timer() {
   {
     // After a boot the timer reads idle, not unknown
@@ -2126,6 +2256,7 @@ int main() {
   test_vitalpetpro_commands();
   test_vitalpetpro_filter();
   test_vitalpetpro_timer();
+  test_vitalpetpro_auto_clean();
   if (failures == 0)
     std::printf("levoit device core: all checks passed\n");
   return failures == 0 ? 0 : 1;

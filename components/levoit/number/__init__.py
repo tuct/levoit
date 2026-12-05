@@ -49,6 +49,7 @@ TYPE_MAP = {
     # Eleva 300X only below: quiet window, hours after midnight (21.5 = 21:30)
     "quiet_start": NumberType.QUIET_START,
     "quiet_end": NumberType.QUIET_END,
+    "auto_clean_after": NumberType.AUTO_CLEAN_AFTER,
 }
 
 # (min_value, max_value, step, extra_props)
@@ -129,6 +130,12 @@ TYPE_RANGE = {
     "quiet_end": (0.0, 23.75, 0.25, {
         CONF_ICON: "mdi:weather-sunny",
         CONF_UNIT_OF_MEASUREMENT: "h",
+        CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
+    }),
+    # Vital Pet Pro: Auto clean runs once this % of the filter is used
+    "auto_clean_after": (5.0, 50.0, 5.0, {
+        CONF_ICON: "mdi:broom",
+        CONF_UNIT_OF_MEASUREMENT: "%",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
 }
