@@ -42,6 +42,7 @@ TYPE_MAP = {
     "tvoc": SensorType.TVOC,
     "tvoc_level": SensorType.TVOC_LEVEL,
     "self_clean_remaining": SensorType.SELF_CLEAN_REMAINING,
+    "auto_clean_filter_used": SensorType.AUTO_CLEAN_FILTER_USED,
 }
 
 TYPE_PROPS = {
@@ -134,6 +135,12 @@ TYPE_PROPS = {
         CONF_DEVICE_CLASS: "duration",
         CONF_UNIT_OF_MEASUREMENT: "s",
         CONF_ICON: "mdi:broom",
+    },
+    # Vital Pet Pro: filter used since the last self clean, which Auto clean waits on
+    "auto_clean_filter_used": {
+        CONF_UNIT_OF_MEASUREMENT: "%",
+        CONF_ACCURACY_DECIMALS: 1,
+        CONF_ICON: "mdi:air-filter",
     },
 }
 

@@ -524,7 +524,10 @@ namespace levoit
         case 0x2E:
           ESP_LOGV(TAG_VITAL, "SelfCleanRunning=%u", (unsigned)t.value_u32);
           if (self != nullptr && model == ModelType::VITALPETPRO)
+          {
             self->publish_switch(SwitchType::SELF_CLEAN, t.value_u32 == 1);
+            self->petpro_self_clean_running(t.value_u32 == 1);  // auto clean counts from each start
+          }
           break;
         case 0x2F:
           // Seconds left, down by 5 every status (about 5 s apart); 0 when idle

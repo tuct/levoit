@@ -78,6 +78,11 @@ namespace esphome
           // Eleva 300X CMD 02 21 55 key 06: index = byte (0 = light sensor, 1 = time window)
           this->traits.set_options({"Light", "Timer"});
           break;
+        case SelectType::AUTO_CLEAN_MODE:
+          // Vital Pet Pro, run by the ESP: index 0 off, 1 every day at the set
+          // time, 2 at the set time once the filter wore by the set %
+          this->traits.set_options({"Off", "Schedule", "Auto"});
+          break;
         case SelectType::FAN_OPERATING_MODE_SELECT:
           if (parent_ && parent_->get_model() == ModelType::CORE200S)
             this->traits.set_options({"Manual", "Sleep"});

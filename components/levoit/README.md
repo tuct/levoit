@@ -543,8 +543,12 @@ The MCU pushes its status on a change and about once a minute, so the component 
 | Timer | number | `timer` | Minutes. Runs on the ESP, as on the stock firmware, and ends with a power off |
 | Filter | sensor, button | `filter_life_left`, `reset_filter_stats` | Filter life on the ESP, its % pushed to the panel (`02 05 55` + `02 01 <pct>`). The button also sends the app's reset (`03 00`); a reset on the panel (`03 01 00` from the MCU) resets the ESP counters. Current CADR and the filter wear follow the level the fan runs at (tag `0x04`), spec 251 m³/h at level 3; Sleep (`06`) and the `0F` seen in Auto count as the lowest level, derated as Sleep |
 | Power Button Held | binary_sensor | `power_button_held` | On a few seconds into a hold of the power key, off about 2 s later (CMD `02 42 51` from the MCU, `02` / `03`); the stock ESP starts Wi-Fi pairing on it |
+| Auto Clean Mode | select | `auto_clean_mode` | Off / Schedule / Auto, run by the ESP as by the stock ESP: no capture shows the setting reaching the MCU. Schedule starts a self clean every day at Auto Clean Time; Auto does at that time only once Auto Clean After % of the filter is used since the last clean. Starts within 15 min of the set time, once a day, not while a clean runs. Needs `time_id` on the `levoit` block |
+| Auto Clean Time | datetime | `setting: auto_clean_time` | The time of day, 10:00 at first (`datetime` platform, type time) |
+| Auto Clean After | number | `auto_clean_after` | 5–50 % of the filter's life, 5 at first |
+| Filter Used Since Clean | sensor | `auto_clean_filter_used` | % of the filter's life used since the last self clean started, from the app, the panel or the schedule; a filter reset starts it again |
 
-Pet mode and the app's Auto plus scenes are not on the MCU; nothing reaches it when they change. The protocol notes are in [the Vital Pet Pro folder](../../devices/levoit-vital-pet-pro/PROTOCOL.md).
+Pet mode and the app's Auto plus scenes are not on the MCU; nothing reaches it when they change. The protocol notes are in [the Vital Pet Pro folder](../../devices/levoit-vital-pet-pro/PROTOCOL.md). The auto clean entities and the Home Assistant time they need are in [auto-clean.yaml](../../devices/levoit-vital-pet-pro/auto-clean.yaml); the auto clean settings are saved on the ESP.
 
 
 #### Display / Light

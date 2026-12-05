@@ -223,6 +223,103 @@ namespace levoit
             this->publish_binary_sensor(BinarySensorType::FILTER_LOW, filter_left < 5.0f);
             this->push_filter_pct_if_changed(filter_left);
             this->sync_filter_led_(filter_left);
+            if (this->model_ == ModelType::VITALPETPRO)
+                this->publish_sensor(SensorType::AUTO_CLEAN_FILTER_USED,
+                                     std::round(this->petpro_filter_used_since_clean() * 10.0f) / 10.0f);
+        }
+
+        // ---- Vital Pet Pro auto clean ----
+        float LevoitDevice::petpro_filter_used_since_clean() const
+        {
+            float months;
+            if (!this->state_.get_number(NumberType::FILTER_LIFETIME_MONTHS, months) || months <= 0.0f)
+                return 0.0f;
+            const float capacity_seconds = months * 30.0f * 24.0f * 3600.0f;
+            const uint32_t used = filter_seconds_ >= autoclean_base_ ? filter_seconds_ - autoclean_base_ : filter_seconds_;
+            return (float)used / capacity_seconds * 100.0f;
+        }
+
+        void LevoitDevice::petpro_self_clean_running(bool running)
+        {
+            if (running && !petpro_clean_running_)
+            {
+                // A clean started, from anywhere: count the wear from here
+                autoclean_base_ = filter_seconds_;
+                platform_->save_u32(PREF_AUTO_CLEAN_BASE, autoclean_base_);
+                this->publish_sensor(SensorType::AUTO_CLEAN_FILTER_USED, 0.0f);
+            }
+            petpro_clean_running_ = running;
+        }
+
+        void LevoitDevice::petpro_auto_clean_restore_()
+        {
+            uint32_t v = 0;
+            if (platform_->load_u32(PREF_AUTO_CLEAN_MODE, v) && v <= 2)
+                autoclean_mode_ = static_cast<uint8_t>(v);
+            if (platform_->load_u32(PREF_AUTO_CLEAN_TIME, v) && v < 1440)
+                autoclean_minute_ = static_cast<uint16_t>(v);
+            if (platform_->load_u32(PREF_AUTO_CLEAN_AFTER, v) && v >= 1 && v <= 100)
+                autoclean_after_ = static_cast<uint8_t>(v);
+            if (platform_->load_u32(PREF_AUTO_CLEAN_BASE, v))
+                autoclean_base_ = v <= filter_seconds_ ? v : filter_seconds_;
+            if (platform_->load_u32(PREF_AUTO_CLEAN_LAST, v))
+                autoclean_last_run_ = v;
+            ESP_LOGI(TAG, "Auto clean: mode %u, %02u:%02u, after %u %% of the filter",
+                     (unsigned)autoclean_mode_, (unsigned)(autoclean_minute_ / 60),
+                     (unsigned)(autoclean_minute_ % 60), (unsigned)autoclean_after_);
+        }
+
+        void LevoitDevice::petpro_auto_clean_publish_()
+        {
+            // Through the host directly: the state slots would skip a value
+            // that did not change, and a refused one must go back to the entity.
+            this->state_.set_select(SelectType::AUTO_CLEAN_MODE, autoclean_mode_);
+            host_->select_changed(SelectType::AUTO_CLEAN_MODE, autoclean_mode_);
+            this->state_.set_number(NumberType::AUTO_CLEAN_TIME, autoclean_minute_);
+            host_->number_changed(NumberType::AUTO_CLEAN_TIME, autoclean_minute_);
+            this->state_.set_number(NumberType::AUTO_CLEAN_AFTER, autoclean_after_);
+            host_->number_changed(NumberType::AUTO_CLEAN_AFTER, autoclean_after_);
+        }
+
+        // Every 10 s. Fires once per day, in the AUTO_CLEAN_WINDOW_MIN minutes
+        // from the set time, so a clock that syncs late or a reboot at that
+        // minute still runs it, and a run the window spans midnight for
+        // counts once.
+        void LevoitDevice::petpro_auto_clean_tick_()
+        {
+            if (autoclean_mode_ == 0)
+                return;
+            uint32_t epoch_local = 0;
+            if (!platform_->local_time(epoch_local))
+                return;
+            const uint32_t minutes = epoch_local / 60;
+            if (minutes < autoclean_minute_)
+                return;
+            const uint32_t since_set = minutes - autoclean_minute_;
+            if (since_set % 1440 >= AUTO_CLEAN_WINDOW_MIN)
+                return;
+            const uint32_t run = since_set / 1440;  // days since the epoch, at the set time
+            if (run == autoclean_last_run_)
+                return;
+            autoclean_last_run_ = run;
+            platform_->save_u32(PREF_AUTO_CLEAN_LAST, autoclean_last_run_);
+            if (petpro_clean_running_)
+            {
+                ESP_LOGI(TAG, "Auto clean: a clean is already running");
+                return;
+            }
+            if (autoclean_mode_ == 2)
+            {
+                const float used = this->petpro_filter_used_since_clean();
+                if (used < (float)autoclean_after_)
+                {
+                    ESP_LOGI(TAG, "Auto clean: %.1f %% of the filter used since the last clean, waits for %u %%",
+                             used, (unsigned)autoclean_after_);
+                    return;
+                }
+            }
+            ESP_LOGI(TAG, "Auto clean: starting the self clean");
+            this->sendCommand(CommandType::setSelfCleanStart);
         }
 
         // Core models: the filter LED shows FILTER_LOW, as the panel's
@@ -392,6 +489,23 @@ namespace levoit
                     host_->number_changed(type, last);
                 return;
             }
+            // Vital Pet Pro auto clean: ESP settings, saved, nothing to send
+            if (this->model_ == ModelType::VITALPETPRO &&
+                (type == NumberType::AUTO_CLEAN_TIME || type == NumberType::AUTO_CLEAN_AFTER))
+            {
+                if (type == NumberType::AUTO_CLEAN_TIME && value >= 0.0f && value < 1440.0f)
+                {
+                    autoclean_minute_ = static_cast<uint16_t>(std::lround(value) % 1440);
+                    platform_->save_u32(PREF_AUTO_CLEAN_TIME, autoclean_minute_);
+                }
+                else if (type == NumberType::AUTO_CLEAN_AFTER && value >= 1.0f && value <= 100.0f)
+                {
+                    autoclean_after_ = static_cast<uint8_t>(std::lround(value));
+                    platform_->save_u32(PREF_AUTO_CLEAN_AFTER, autoclean_after_);
+                }
+                this->petpro_auto_clean_publish_();
+                return;
+            }
             // Requested value first: the builders below read it back.
             this->state_.set_number(type, value);
             this->note_command();
@@ -552,6 +666,18 @@ namespace levoit
             {
                 if (type == SelectType::FAN_OPERATING_MODE_SELECT)
                     lv600s_->fan_command(-1, -1, value);
+                return;
+            }
+            // Vital Pet Pro auto clean: an ESP setting, saved, nothing to send
+            if (type == SelectType::AUTO_CLEAN_MODE)
+            {
+                if (this->model_ == ModelType::VITALPETPRO && value <= 2)
+                {
+                    autoclean_mode_ = static_cast<uint8_t>(value);
+                    platform_->save_u32(PREF_AUTO_CLEAN_MODE, autoclean_mode_);
+                    ESP_LOGI(TAG, "Auto clean: %s", value == 0 ? "off" : (value == 1 ? "every day" : "by filter use"));
+                }
+                this->petpro_auto_clean_publish_();
                 return;
             }
             // Requested value first: the builders below read it back.
@@ -937,8 +1063,10 @@ namespace levoit
             // ends any ESP countdown, so none is running unless set since.
             if (this->model_ == ModelType::VITALPETPRO) {
                 this->stop_timer();
+                this->petpro_auto_clean_restore_();
                 platform_->set_timeout("petpro_filter_init", 3000, [this]() {
                     this->push_filter_pct_if_changed(this->calculate_filter_life_left_percent());
+                    this->petpro_auto_clean_publish_();
                     if (!this->esp_timer_active_) {
                         this->publish_number(NumberType::TIMER, 0.0f);
                         this->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(0));
@@ -1254,6 +1382,12 @@ namespace levoit
             {
                 last_filter_check_ = now;
                 this->publish_filter_stats_now();
+            }
+
+            if (this->model_ == ModelType::VITALPETPRO && now - last_autoclean_check_ >= 10000)
+            {
+                last_autoclean_check_ = now;
+                this->petpro_auto_clean_tick_();
             }
 
             if (this->model_ == ModelType::SUPERIOR6000S)

@@ -42,6 +42,7 @@ class LevoitBinarySensor;
 class LevoitButton;
 class LevoitSproutLight;
 class LevoitNightlight;
+class LevoitTime;
 
 class Levoit : public Component, public uart::UARTDevice, public LevoitHost, public LevoitPlatform {
  public:
@@ -58,6 +59,8 @@ class Levoit : public Component, public uart::UARTDevice, public LevoitHost, pub
   void register_text_sensor(TextSensorType type, LevoitTextSensor *tsl);
   void register_binary_sensor(BinarySensorType type, class LevoitBinarySensor *bs);
   void register_button(ButtonType type, class LevoitButton *btn);
+  // A time entity for a NumberType the core keeps as minutes after midnight
+  void register_time(NumberType type, LevoitTime *tm) { times_[nt_idx_(type)] = tm; }
   void register_light(LevoitSproutLight *light) { sprout_light_ = light; }
   LevoitSproutLight *get_sprout_light() const { return sprout_light_; }
   void register_nightlight(LevoitNightlight *light) { nightlight_ = light; }
@@ -138,6 +141,7 @@ class Levoit : public Component, public uart::UARTDevice, public LevoitHost, pub
   LevoitTextSensor *text_sensor_[TEXT_SLOTS] {nullptr};
   class LevoitBinarySensor *binary_sensors_[BINARY_SLOTS] {nullptr};
   class LevoitButton *buttons_[4] {nullptr};
+  LevoitTime *times_[NUMBER_SLOTS] {nullptr};
   LevoitFan *fan_{nullptr};
   LevoitSproutLight *sprout_light_{nullptr};
   LevoitNightlight *nightlight_{nullptr};
@@ -148,6 +152,12 @@ class Levoit : public Component, public uart::UARTDevice, public LevoitHost, pub
   ESPPreferenceObject pref_filter_seconds_;
   ESPPreferenceObject pref_used_cadr_;
   ESPPreferenceObject pref_total_runtime_;
+  // Any other key the core saves (Vital Pet Pro auto clean settings)
+  struct ExtraPref {
+    uint32_t hash{0};
+    ESPPreferenceObject pref;
+  };
+  ExtraPref extra_prefs_[8];
   ESPPreferenceObject *pref_for_(const char *key);
   // helper to convert enum to index
   static constexpr uint8_t st_idx_(SwitchType t) { return (uint8_t)t; }

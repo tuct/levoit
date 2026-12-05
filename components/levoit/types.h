@@ -87,6 +87,8 @@ namespace levoit
             QUIET_START = 20,           // Eleva 300X: quiet window start, hours (CMD 02 21 55 key 07, seconds after midnight)
             QUIET_END = 21,             // Eleva 300X: quiet window end, hours (CMD 02 21 55 key 08, seconds after midnight)
             WARM_LEVEL = 22,            // LV600S: retained warm mist level (0–3)
+            AUTO_CLEAN_TIME = 23,       // Vital Pet Pro: auto clean time of day, minutes after midnight (ESP side; a time entity in ESPHome)
+            AUTO_CLEAN_AFTER = 24,      // Vital Pet Pro: Auto: clean once this % of the filter is used since the last clean (ESP side)
         };
         // Note: indices 0-11 must stay stable (serialized to preferences)
         // NumberType aliases (flat namespace)
@@ -109,6 +111,8 @@ namespace levoit
         static constexpr NumberType AUTO_PROFILE_ROOM_SIZE_INPUT = NumberType::AUTO_PROFILE_ROOM_SIZE_INPUT;
         static constexpr NumberType HUMIDITY_TARGET = NumberType::HUMIDITY_TARGET;
         static constexpr NumberType WARM_LEVEL = NumberType::WARM_LEVEL;
+        static constexpr NumberType AUTO_CLEAN_TIME = NumberType::AUTO_CLEAN_TIME;
+        static constexpr NumberType AUTO_CLEAN_AFTER = NumberType::AUTO_CLEAN_AFTER;
         static constexpr NumberType QUIET_START = NumberType::QUIET_START;
         static constexpr NumberType QUIET_END = NumberType::QUIET_END;
 
@@ -132,6 +136,7 @@ namespace levoit
             TVOC = 15,          // Vital Pet Pro: TVOC as the app shows it, 1–500 (status TLV 0x34)
             TVOC_LEVEL = 16,    // Vital Pet Pro: TVOC level 1–4 (status TLV 0x31)
             SELF_CLEAN_REMAINING = 17, // Vital Pet Pro: seconds left of the running self clean (status TLV 0x2F)
+            AUTO_CLEAN_FILTER_USED = 18, // Vital Pet Pro: % of the filter used since the last self clean (ESP side)
         };
         // SensorType aliases (flat namespace)
         static constexpr SensorType AQI = SensorType::AQI;
@@ -152,6 +157,7 @@ namespace levoit
         static constexpr SensorType TVOC = SensorType::TVOC;
         static constexpr SensorType TVOC_LEVEL = SensorType::TVOC_LEVEL;
         static constexpr SensorType SELF_CLEAN_REMAINING = SensorType::SELF_CLEAN_REMAINING;
+        static constexpr SensorType AUTO_CLEAN_FILTER_USED = SensorType::AUTO_CLEAN_FILTER_USED;
 
         enum class BinarySensorType : uint8_t {
             FILTER_LOW = 0,
@@ -234,6 +240,7 @@ namespace levoit
             HUMIDITY_SUBTYPE = 12,  // Superior 6000S: Smart / Fan humidity sub-mode
             DRY_LEVEL = 13,         // Superior 6000S: dry cycle level (Low / High)
             QUIET_TRIGGER = 14,     // Eleva 300X: quiet period trigger, Light (0) / Timer (1) (CMD 02 21 55 key 06)
+            AUTO_CLEAN_MODE = 15,   // Vital Pet Pro: auto clean Off (0) / Schedule (1) / Auto (2), run by the ESP
         };
         static constexpr SelectType AUTO_MODE = SelectType::AUTO_MODE;
         static constexpr SelectType SLEEP_MODE = SelectType::SLEEP_MODE;
@@ -251,6 +258,7 @@ namespace levoit
         static constexpr SelectType HUMIDITY_SUBTYPE = SelectType::HUMIDITY_SUBTYPE;
         static constexpr SelectType DRY_LEVEL = SelectType::DRY_LEVEL;
         static constexpr SelectType QUIET_TRIGGER = SelectType::QUIET_TRIGGER;
+        static constexpr SelectType AUTO_CLEAN_MODE = SelectType::AUTO_CLEAN_MODE;
 
 
 

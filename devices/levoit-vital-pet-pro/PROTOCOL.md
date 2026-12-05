@@ -100,6 +100,19 @@ The status carries tags the Vital table does not list (`15`, `28`, `2E`–`37`),
 mode `03` reads `09` ([session1](uart/session1.txt), decode at the top). The
 decode grows with the captures in [uart/](uart/README.md).
 
+### Auto clean
+
+The app's auto clean (off, a daily time, or at that time once the filter has
+worn by a set %) is the stock ESP's: across all 25 sessions the ESP sends the
+MCU only start and pause for cleaning (`02 07 55` + `01 01 01` / `01 01 02`),
+and no command carries a time of day or a %. The stock ESP also keeps the
+timer ([session11](uart/session11.txt)), the display schedule
+([session12](uart/session12.txt)) and the filter life
+([session20](uart/session20.txt)). So the component runs auto clean on the
+ESP: at the set time it sends the same start the app does
+([session14](uart/session14.txt), 9.052). Not captured yet: the app changing
+the auto clean setting, which would show whether anything reaches the MCU.
+
 ## Other work
 
 - FCC filing [`2AB22-LAPP501S`](https://fccid.io/2AB22-LAPP501S), *Vital Pet

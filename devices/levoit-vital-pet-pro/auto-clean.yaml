@@ -1,0 +1,38 @@
+# Vital Pet Pro auto clean, run by this ESP as the stock ESP runs it: the
+# setting never reaches the MCU (PROTOCOL.md, Auto clean). Needs the local
+# time, from Home Assistant here. Only the _dev configs include this file
+# until the component release that has it; then it moves into common.yaml.
+time:
+  - platform: homeassistant
+    id: ha_time
+
+levoit:
+  id: purifier
+  time_id: ha_time
+
+select:
+  # Off; Schedule: a clean every day at Auto Clean Time; Auto: at that time,
+  # only once Auto Clean After % of the filter is used since the last clean
+  - platform: levoit
+    levoit: purifier
+    name: Auto Clean Mode
+    type: auto_clean_mode
+
+datetime:
+  - platform: levoit
+    levoit: purifier
+    name: Auto Clean Time
+    setting: auto_clean_time
+
+number:
+  - platform: levoit
+    levoit: purifier
+    name: Auto Clean After
+    type: auto_clean_after
+
+sensor:
+  # Counts from the start of the last clean, whoever started it
+  - platform: levoit
+    levoit: purifier
+    name: Filter Used Since Clean
+    type: auto_clean_filter_used

@@ -157,6 +157,18 @@ class LevoitDevice {
     uint32_t end{79200};     // 22:00
   };
   PetProDisplaySetting &petpro_display() { return petpro_display_; }
+  // Vital Pet Pro auto clean. The stock ESP keeps this setting: no capture
+  // shows it reaching the MCU, whose only cleaning command is start / pause
+  // (02 07 55). So the ESP runs it, with the local time from the platform:
+  // Off; Schedule, a clean every day at the set time; or Auto, at the set
+  // time a clean only once the filter has worn by the set % since the last
+  // one. Any clean that starts (app, panel, schedule) restarts that count.
+  // The decoder reports the running state (status TLV 0x2E).
+  void petpro_self_clean_running(bool running);
+  // % of the filter's life used since the last self clean, 0 without a
+  // filter lifetime.
+  float petpro_filter_used_since_clean() const;
+  static constexpr uint32_t AUTO_CLEAN_WINDOW_MIN = 15;  // a late clock or a reboot still runs it
 
   // ---- what the decoders and builders read ----
   // Each returns false when the slot is not known yet, leaving `out` untouched.
@@ -188,6 +200,11 @@ class LevoitDevice {
     filter_seconds_ = seconds;
     filter_carry_ = 0;
     this->save_counters_(true);
+    // A new filter starts the auto clean count again (Vital Pet Pro).
+    if (autoclean_base_ > seconds) {
+      autoclean_base_ = seconds;
+      platform_->save_u32(PREF_AUTO_CLEAN_BASE, autoclean_base_);
+    }
   }
   void set_total_runtime(uint32_t value) {
     total_runtime_ = value;
@@ -348,6 +365,13 @@ class LevoitDevice {
   static constexpr const char *PREF_TOTAL_RUNTIME = "levoit_runtime";
   // The counter before #162, cubic metres; read once to seed the seconds.
   static constexpr const char *PREF_USED_CADR = "levoit_used_cadr";
+  // Vital Pet Pro auto clean: mode, minute of the day, % of filter, the filter
+  // wear at the last clean, and the run the schedule last fired for.
+  static constexpr const char *PREF_AUTO_CLEAN_MODE = "levoit_ac_mode";
+  static constexpr const char *PREF_AUTO_CLEAN_TIME = "levoit_ac_time";
+  static constexpr const char *PREF_AUTO_CLEAN_AFTER = "levoit_ac_after";
+  static constexpr const char *PREF_AUTO_CLEAN_BASE = "levoit_ac_base";
+  static constexpr const char *PREF_AUTO_CLEAN_LAST = "levoit_ac_last";
 
  protected:
   // Per-model rated CADR (m³/h); begin() seeds the counter from it and
@@ -376,6 +400,10 @@ class LevoitDevice {
   // current CADR; save when an hour of wear or of runtime completes
   void accrue_filter_(uint32_t now);
   void save_counters_(bool force = false);
+  // Vital Pet Pro auto clean: restore the settings, publish them, run them
+  void petpro_auto_clean_restore_();
+  void petpro_auto_clean_publish_();
+  void petpro_auto_clean_tick_();
 
   LevoitHost *host_;
   LevoitPlatform *platform_;
@@ -406,6 +434,13 @@ class LevoitDevice {
   uint8_t petpro_auto_mode_{0x09};   // balanced, what the app's plain Auto sends
   uint8_t petpro_running_level_{0xFF};  // FF: off, as the MCU reports it
   PetProDisplaySetting petpro_display_{};
+  uint8_t autoclean_mode_{0};        // 0 Off, 1 Schedule, 2 Auto
+  uint16_t autoclean_minute_{600};   // 10:00
+  uint8_t autoclean_after_{5};       // % of the filter
+  uint32_t autoclean_base_{0};       // filter_seconds_ when the last clean started
+  uint32_t autoclean_last_run_{0};   // the scheduled run that last fired, in days since the epoch at the set time
+  bool petpro_clean_running_{false};
+  uint32_t last_autoclean_check_{0};
   bool fan_sleep_speed_{false};  // true when MCU reports FanLevel 0 (Sleep or Auto-low speed)
 
   uint16_t cadr = 235;
