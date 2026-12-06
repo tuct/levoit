@@ -1887,9 +1887,14 @@ namespace levoit
                     // Sent alone by the MCU when the quiet period starts (7) or
                     // ends (8), whether triggered by darkness or the time window.
                     if (v == 7 || v == 8)
+                    {
                         this->publish_binary_sensor(BinarySensorType::QUIET_ACTIVE, v == 7);
+                    }
                     else
+                    {
+                        // Empty when the logger level is above DEBUG, hence the braces.
                         ESP_LOGD(TAG, "Eleva auto config: event 09 = %u", (unsigned)v);
+                    }
                     break;
                 default:
                     ESP_LOGV(TAG, "Eleva auto config: key 0x%02X = %u", key, (unsigned)v);
