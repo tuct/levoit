@@ -13,6 +13,7 @@
 No cloud, native Home Assistant, and the features of the stock app.
 
 [![Release](https://img.shields.io/github/v/release/tuct/levoit?label=release&color=0E8F8A)](https://github.com/tuct/levoit/releases/latest)
+[![Docs](https://img.shields.io/badge/docs-tuct.github.io%2Flevoit-0E8F8A)](https://tuct.github.io/levoit/)
 [![ESPHome](https://img.shields.io/badge/ESPHome-%E2%89%A5%202026.6.0-16232C)](./components/levoit/README.md)
 [![Home Assistant integration](https://img.shields.io/badge/Home%20Assistant-integration-18BCF2?logo=homeassistant&logoColor=white)](https://github.com/tuct/levoit-esphome-ha)
 [![License](https://img.shields.io/github/license/tuct/levoit?color=6B7A83)](./LICENSE)

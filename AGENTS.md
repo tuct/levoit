@@ -20,6 +20,7 @@ captured frame from a real unit.
 | `docs/` | Capturing UART, adding a device, firmware updates |
 | `tools/`, `.github/scripts/` | Maintainer and CI scripts |
 | `projects/` | Earlier per-device projects, superseded by `devices/` |
+| `site/` | The documentation site, [tuct.github.io/levoit](https://tuct.github.io/levoit/), built from the markdown above; a new page goes in its menu in `site/prepare.py` |
 
 ## Before changing code
 

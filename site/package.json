@@ -1,0 +1,15 @@
+{
+  "name": "levoit-docs-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-content": "python prepare.py",
+    "build": "astro build",
+    "dev": "astro dev"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.36.3",
+    "astro": "^5.18.2",
+    "sharp": "^0.34.5"
+  }
+}
