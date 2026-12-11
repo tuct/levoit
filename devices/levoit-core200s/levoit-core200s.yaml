@@ -2,8 +2,8 @@
 substitutions:
   device_name: levoit-core200s
   wifi_ap_ssid: "Levoit-Core200S"
-  rx_pin: GPIO17  # Core 200S. On a Core 200S-P (Hardware version 2.0) swap the two: rx GPIO16, tx GPIO17 — see README
-  tx_pin: GPIO16
+  rx_pin: GPIO16  # MCU TX → ESP RX, on every Core 200S / 200S-P reported so far. Log shows only ">>> TX:"? Swap the two, see README
+  tx_pin: GPIO17  # ESP TX → MCU RX
 
 esphome:
   name: levoit-core200s
