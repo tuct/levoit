@@ -60,9 +60,9 @@ pads** on the logic board. Pick one before you solder anything.
 > The `RX` test pad is also the MCU-to-ESP32 line. If it lifts when that wire
 > comes off, ESPHome later sends commands but never receives a frame: only
 > `>>> TX:` in the log and `MCU Version` unknown, which looks exactly like the
-> [pin swap](#board-revisions-the-mcu-uart-pins-differ). Before blaming the
+> [pin swap](#the-mcu-uart-pins). Before blaming the
 > YAML, check continuity from the `RX` test pad to the module pin your `rx_pin`
-> uses (GPIO16 on the 200S-P). Remove
+> uses (GPIO16 by default). Remove
 > flashing wires with heat, never by pulling.
 
 ## 1. Build the firmware
@@ -84,9 +84,9 @@ into the Device Builder. [Step by step](../../docs/installing.md#manually).
 esphome run levoit-core200s.yaml
 ```
 
-The original-ESP32 files default to the Core 200S; on a Core 200S-P swap the
-two UART pins first, see
-[Board revisions](#board-revisions-the-mcu-uart-pins-differ).
+The original-ESP32 files talk to the MCU on rx `GPIO16` / tx `GPIO17`, which
+every Core 200S and 200S-P flashed on its own module has needed so far; see
+[The MCU UART pins](#the-mcu-uart-pins).
 
 ## 2. Disassembly
 
@@ -139,24 +139,23 @@ device `0x4016`): the stock image is a two-slot OTA layout (`ota_0` at
 `0x10000`, `ota_1` at `0x190000`, plus `nvs`, `usercfg`, `storage` and `log`
 partitions), so erase the whole flash before writing the ESPHome factory image.
 
-### Board revisions: the MCU UART pins differ
+### The MCU UART pins
 
-The Core 200S and the Core 200S-P use the same ESP32-SOLO-1C and the same
-protocol, but the two UART lines between the module and the MCU are wired the
-other way round. The YAML files in this folder default to the Core 200S; on a
-200S-P swap the two pins in `substitutions:` (that is the Core 300S/400S
-mapping, see [#60](https://github.com/tuct/levoit/issues/60)).
+On the original ESP32-SOLO-1C the MCU sits on `GPIO16` (ESP RX, MCU TX) and
+`GPIO17` (ESP TX, MCU RX), as on the Core 300S and 400S. The original-ESP32 files
+in this folder use that. Every unit flashed on its own module so far needed it:
 
-| Board | Stock boot banner | `rx_pin` | `tx_pin` |
-|-------|-------------------|----------|----------|
-| Core 200S, MCU 2.0.11 | — | `GPIO17` | `GPIO16` |
-| Core 200S-P, "Core200s_MCU", Hardware version 2.0, Wi-Fi FW 1.1.15 | `Device model: Core200s_MCU` / `Hardware version: 2.0` | `GPIO16` | `GPIO17` |
+| Unit | Board | MCU FW | `rx_pin` | `tx_pin` | Report |
+|------|-------|--------|----------|----------|--------|
+| Core 200S-P | stock banner `Device model: Core200s_MCU` / `Hardware version: 2.0`, Wi-Fi FW 1.1.15 | — | `GPIO16` | `GPIO17` | [#60](https://github.com/tuct/levoit/issues/60) |
+| Core 200S (EU) | `EH-BY-41916-C-V1.0`, label `U1:V2.0.11` `U2:V1.0.04` | 2.0.11 | `GPIO16` | `GPIO17` | [#240](https://github.com/tuct/levoit/issues/240) |
 
-How to tell before flashing: with the stock firmware still on the module, the
-boot banner on the debug pads (TXD0/RXD0, 115200 8N1) prints `Device model`,
-`Hardware version` and `Firmware version`.
+Until December 2026 these files had the two the other way round (rx `GPIO17` /
+tx `GPIO16`). That pairing came from a unit run on a Seeed XIAO wired to the
+test pads, never from the original module. A unit flashed with the old defaults
+needs the two pins swapped.
 
-How to tell after flashing: the ESPHome log shows `>>> TX:` frames every few
+If they are the wrong way round, the ESPHome log shows `>>> TX:` frames every few
 seconds but never a received frame, `MCU Version` stays unknown and the fan
 entity does not follow the buttons on the unit. Wi-Fi and the Home Assistant
 connection work fine, so it looks like an ESPHome problem; it is only the two
