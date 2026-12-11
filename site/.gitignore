@@ -1,0 +1,8 @@
+# written by prepare.py and the build
+node_modules/
+dist/
+.astro/
+public/
+sidebar.json
+src/content/docs/
+src/assets/

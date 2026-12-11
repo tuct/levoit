@@ -1,0 +1,82 @@
+/* the project's teal (the logo's), light and dark */
+:root {
+  --sl-color-accent-low: #0b3b39;
+  --sl-color-accent: #14a39d;
+  --sl-color-accent-high: #a8ece6;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #c9efec;
+  --sl-color-accent: #0e8f8a;
+  --sl-color-accent-high: #0a4f4c;
+}
+.sl-markdown-content table { font-size: var(--sl-text-sm); }
+.hero img { border-radius: 16px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.18); }
+
+/* the home page's devices: a card each, its photo, name and notes */
+.dev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+  margin: 1rem 0 2rem !important;
+}
+.dev-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 12px;
+  text-decoration: none !important;
+  color: inherit !important;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.dev-card:hover { border-color: var(--sl-color-accent); transform: translateY(-2px); }
+.dev-card > * { margin: 0 !important; }
+.dev-card img { width: 100%; aspect-ratio: 1; object-fit: contain; margin-bottom: 8px !important; border-radius: 8px; background: #fff; }
+.dev-card b { font-size: 1rem; }
+.dev-card span { font-size: 0.8rem; opacity: 0.75; line-height: 1.35; }
+
+/* the home page: what it does, each with its icon */
+.feat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.feat { padding: 20px; border: 1px solid var(--sl-color-gray-5); border-radius: 14px; }
+.feat > * { margin: 0 !important; }
+.feat-ico {
+  display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center;
+  border-radius: 10px; margin-bottom: 12px !important;
+  background: var(--sl-color-accent-low); color: var(--sl-color-accent-high);
+}
+.feat-ico svg, .proj-logo svg {
+  width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.feat b { display: block; font-size: var(--sl-text-lg); color: var(--sl-color-white); margin-bottom: 6px !important; }
+.feat p { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+
+/* the Home Assistant projects */
+.proj-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.proj {
+  display: flex; gap: 14px; align-items: flex-start; padding: 16px;
+  border: 1px solid var(--sl-color-gray-5); border-radius: 14px;
+  text-decoration: none !important; color: inherit !important;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.proj:hover { border-color: var(--sl-color-accent); transform: translateY(-2px); }
+.proj > * { margin: 0 !important; }
+.proj-logo {
+  flex: none; display: inline-flex; width: 48px; height: 48px; align-items: center; justify-content: center;
+  border-radius: 12px; overflow: hidden; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high);
+}
+.proj-logo img { width: 100%; height: 100%; object-fit: cover; }
+.proj b { display: block; color: var(--sl-color-white); }
+.proj span span { display: block; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); line-height: 1.4; }
+.kofi img { height: 36px; }
+/* Starlight spaces out sibling blocks; not the cards in a grid */
+.feat-grid > *, .proj-grid > *, .dev-grid > * { margin: 0 !important; }

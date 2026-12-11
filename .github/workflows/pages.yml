@@ -1,0 +1,83 @@
+name: Docs site
+
+# The documentation site, https://tuct.github.io/levoit/: Starlight, from the
+# repo's markdown (site/prepare.py copies it in). Built for every pull request
+# that touches the docs, so a broken page or link shows before the merge;
+# published from main. See site/README.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.md'
+      - 'header.jpg'
+      - 'docs/**'
+      - 'devices/**/images/**'
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - '**.md'
+      - 'header.jpg'
+      - 'docs/**'
+      - 'devices/**/images/**'
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Copy the pages in
+        run: python site/prepare.py
+
+      - name: Build
+        working-directory: site
+        run: |
+          npm ci
+          npx astro build
+
+      - name: Redirects from the old URLs, and the link check
+        run: |
+          python site/prepare.py redirects
+          python site/prepare.py check
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: site/dist
+
+  deploy:
+    name: publish
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
