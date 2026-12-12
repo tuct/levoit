@@ -18,6 +18,8 @@ No cloud, native Home Assistant, and the features of the stock app.
 [![Home Assistant integration](https://img.shields.io/badge/Home%20Assistant-integration-18BCF2?logo=homeassistant&logoColor=white)](https://github.com/tuct/levoit-esphome-ha)
 [![License](https://img.shields.io/github/license/tuct/levoit?color=6B7A83)](./LICENSE)
 
+👍 **Like it?** [Vote for Levoit ESPHome on awesome-home-assistant](https://github.com/frenck/awesome-home-assistant/pull/831): it's added to the list once the PR has enough 👍.
+
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/P4P721ETB5)
 
 [Devices](#devices) · [Get started](#get-started) · [Home Assistant](#home-assistant) · [Matter](#matter-and-apple-home) · [Components](#components) · [Contributing](#contributing)
