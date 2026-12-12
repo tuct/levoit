@@ -135,7 +135,8 @@ def convert(rel, all_pages, images):
     if m:
         text = text[: m.start()] + text[m.end():]
     title = title.replace("\\", "\\\\").replace('"', '\\"')
-    return f'---\ntitle: "{title}"\n---\n{text}'
+    # the "Edit page" link: the page's own file, not its copy in the site
+    return f'---\ntitle: "{title}"\neditUrl: {GITHUB.replace("/tree/", "/edit/")}{rel}\n---\n{text}'
 
 
 def device_pages(key):
@@ -229,6 +230,10 @@ def home(found, images, page_set):
         for name, text, logo, link in PROJECTS)
     return f"""---
 title: Levoit ESPHome
+head:
+  - tag: title
+    content: "Levoit ESPHome: local firmware for Levoit air purifiers and humidifiers"
+editUrl: false
 template: splash
 hero:
   tagline: Local firmware for Levoit air purifiers and humidifiers. No cloud, native Home Assistant, and the features of the stock app.
@@ -274,6 +279,7 @@ def build():
     (DOCS / "index.mdx").write_text(home(devices((ROOT / "README.md").read_text(encoding="utf-8")), images, page_set),
                                     encoding="utf-8")
     images.add("docs/images/logo/levoit-esphome.svg")  # the favicon
+    images.add("docs/images/social-preview.png")  # the picture shared links show
     for img in sorted(images):
         dest = PUBLIC / img
         dest.parent.mkdir(parents=True, exist_ok=True)

@@ -15,6 +15,11 @@ export default defineConfig({
       description: 'Local firmware for Levoit air purifiers and humidifiers. No cloud, native Home Assistant.',
       logo: { light: './src/assets/logo.svg', dark: './src/assets/logo-dark.svg' },
       favicon: '/docs/images/logo/levoit-esphome.svg',
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://tuct.github.io/levoit/docs/images/social-preview.png' } },
+        { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://tuct.github.io/levoit/docs/images/social-preview.png' } },
+      ],
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/tuct/levoit' },
         { icon: 'heart', label: 'Support me on Ko-fi', href: 'https://ko-fi.com/P4P721ETB5' },
