@@ -220,7 +220,8 @@ namespace levoit
         {
             float filter_left = this->calculate_filter_life_left_percent();
             this->publish_sensor(SensorType::FILTER_LIFE_LEFT, filter_left);
-            this->publish_binary_sensor(BinarySensorType::FILTER_LOW, filter_left < 5.0f);
+            if (this->model_ != ModelType::SUPERIOR6000S)
+                this->publish_binary_sensor(BinarySensorType::FILTER_LOW, filter_left < 5.0f);
             this->push_filter_pct_if_changed(filter_left);
             this->sync_filter_led_(filter_left);
             if (this->model_ == ModelType::VITALPETPRO)

@@ -192,8 +192,12 @@ namespace levoit
           break;
 
         case 0x17:
-          ESP_LOGV(TAG_SUP, "FilterLife=%u%%", (unsigned)t.value_u32);
-          self->publish_sensor(SensorType::FILTER_LIFE_MCU, t.value_u32);
+          if (t.value_len == 1 && t.value_u32 <= 100)
+          {
+            ESP_LOGV(TAG_SUP, "FilterLife=%u%%", (unsigned)t.value_u32);
+            self->publish_sensor(SensorType::FILTER_LIFE_MCU, t.value_u32);
+            self->publish_binary_sensor(BinarySensorType::FILTER_LOW, t.value_u32 < 5);
+          }
           break;
 
         case 0x18:
