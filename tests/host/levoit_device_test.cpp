@@ -1108,6 +1108,85 @@ static void test_superior_humidity_selects_timer() {
   sent({2, 0x19, 0x50, 0, 1, 4, 0x20, 0x1C, 0, 0});
 }
 
+// Superior 6000S timer expiry: minute updates while remaining > 0, then 5
+// zero-timer updates at 1-second intervals followed by setDeviceOFF (~5 s
+// after expiry, not 5 minutes late).
+static void test_superior_timer_expiry() {
+  Rig rig("SUPERIOR6000S");
+  // Settle initial Wi-Fi LED state before recording timer TX frames.
+  rig.platform.now = 1000;
+  rig.device.tick(rig.platform.now);
+  rig.platform.tx.clear();
+
+  rig.device.on_number_command(NumberType::TIMER, 1.0f); // 3600 s
+  CHECK(rig.platform.tx.size() == 1);
+  rig.platform.tx.clear();
+
+  // Before 60 s: no timer update sent.
+  rig.platform.now = 59000;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.empty());
+
+  // At 60 s: minute update pushes 3540 s (0x00000DD4).
+  rig.platform.now = 61000;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.size() == 1);
+  if (rig.platform.tx.size() == 1)
+    CHECK(Bytes(rig.platform.tx[0].begin() + 6, rig.platform.tx[0].end()) ==
+          Bytes({2, 0x19, 0x50, 0, 1, 4, 0xD4, 0x0D, 0, 0}));
+  rig.platform.tx.clear();
+
+  // At 59 min: pushes 60 s (0x0000003C).
+  rig.platform.now = 1000 + 59u * 60000u;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.size() == 1);
+  if (rig.platform.tx.size() == 1)
+    CHECK(Bytes(rig.platform.tx[0].begin() + 6, rig.platform.tx[0].end()) ==
+          Bytes({2, 0x19, 0x50, 0, 1, 4, 0x3C, 0, 0, 0}));
+  rig.platform.tx.clear();
+
+  // At 60 min (expiry): sends 5 zero-timer updates at 1-second intervals.
+  const Bytes zero_cmd = {2, 0x19, 0x50, 0, 1, 4, 0, 0, 0, 0};
+  const uint32_t expiry = 1000 + 3600u * 1000u;
+  for (uint32_t i = 0; i < 5; i++)
+  {
+    if (i > 0)
+    {
+      // Sub-second tick must not send early.
+      rig.platform.now = expiry + i * 1000u - 100u;
+      rig.device.tick(rig.platform.now);
+      CHECK(rig.platform.tx.empty());
+    }
+    rig.platform.now = expiry + i * 1000u;
+    rig.device.tick(rig.platform.now);
+    CHECK(rig.platform.tx.size() == 1);
+    if (rig.platform.tx.size() == 1)
+      CHECK(Bytes(rig.platform.tx[0].begin() + 6, rig.platform.tx[0].end()) == zero_cmd);
+    rig.platform.tx.clear();
+  }
+
+  // 1 s after the 5th zero: timer clears and sends setDeviceOFF.
+  rig.platform.now = expiry + 4500u;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.empty());
+
+  rig.platform.now = expiry + 5000u;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.size() == 1);
+  if (rig.platform.tx.size() == 1)
+    CHECK(Bytes(rig.platform.tx[0].begin() + 6, rig.platform.tx[0].end()) ==
+          Bytes({2, 0x00, 0x50, 0, 1, 1, 0}));
+  CHECK(rig.host.numbers[NumberType::TIMER] == 0.0f);
+  CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 0.0f);
+  CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "Off");
+  rig.platform.tx.clear();
+
+  // Subsequent ticks do nothing once stopped.
+  rig.platform.now = expiry + 70000u;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.empty());
+}
+
 // Status and panel-timer reports from
 // devices/levoit-superior-6000s/uart/protocol_sheet_1.0.5.txt (MCU 1.0.5,
 // Jyers' unit, issue #10). Comments name the file's sections.
@@ -2227,6 +2306,7 @@ int main() {
   test_superior_dry_controls_capture();
   test_superior_power_and_commands();
   test_superior_humidity_selects_timer();
+  test_superior_timer_expiry();
   test_superior_sheet_status();
   test_superior_sheet_commands();
   test_core300s_capture();
