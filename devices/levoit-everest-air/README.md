@@ -2,11 +2,12 @@
 
 # Levoit Everest Air - Custom Firmware (ESPHome)
 
-ESPHome on the Everest Air, through the `levoit` component: the features
-below in Home Assistant, no cloud. Adding your own ESP32 is the recommended
-route; flashing the original works too. The steps shared by all devices are in
-the [install guide](../../docs/installing.md); this page has what is particular
-to the Everest Air.
+This page is the guide for ESPHome on the Everest Air, with the `levoit`
+component. Home Assistant then has the features below, with no cloud. Adding
+your own ESP32 is the recommended route. Flashing the original module also
+works. The [install guide](../../docs/installing.md) has the steps that are the
+same for all devices. This page has the steps that are particular to the
+Everest Air.
 
 ## Quick Facts
 
@@ -44,11 +45,12 @@ to the Everest Air.
 | Timer | number | Run timer in minutes |
 | MCU Version | text_sensor | |
 | Vent Angle | number | EverestAir-specific motorized louver, 45–90° |
-| Cover Open | binary_sensor | Back/filter door open — unit powers off while open |
+| Cover Open | binary_sensor | Back/filter door open. The unit powers off when the door is open |
 
 ## Cover Open Sensor
 
-The unit has a cover open sensor, to trick it if you want it running while open use a magnet opt mid like this:
+The unit has a cover open sensor. To make the unit run when the cover is open,
+trick the sensor. Use a magnet opt mid, as the photo shows:
 
 <img src="./images/cover_sensor_hack_1.jpg" width="420" alt="Board pinout">
 
@@ -73,22 +75,23 @@ esphome run levoit-everest-air.yaml
 
 ## 2. Disassembly
 
-Remove 3 black skrews from top
+Remove the 3 black screws from the top:
 
 <img src="./images/back_remove_skrews.jpg" width="420" alt="Remove Skrews">
 
-Carefully start to open from the back, pull up with help from some clips
+Carefully start to open the top from the back. Pull up with help from some
+clips:
 
 <img src="./images/back_open.jpg" width="420" alt="Open">
 
-Pull up left and right and remove the top
+Pull up the left side and the right side. Then remove the top:
 
 <img src="./images/opened.jpg" width="420" alt="Open">
 
 ### Debug Header Pinout
 
-Six pads beside the module, in the order of their silkscreen, from the end
-nearest the module ([photo](./images/uart_connected.jpg)):
+Six pads are adjacent to the module. The table gives them in the order of their
+silkscreen, from the end nearest the module ([photo](./images/uart_connected.jpg)):
 
 | Pad | Signal |
 |-----|--------|
@@ -101,7 +104,8 @@ nearest the module ([photo](./images/uart_connected.jpg)):
 
 ## 3. Flash the original ESP32
 
-Connect to the [debug header](#debug-header-pinout) with a USB-UART adapter (3.3V TTL), crossing TX/RX:
+Connect a USB-UART adapter (3.3V TTL) to the [debug header](#debug-header-pinout).
+Cross TX and RX:
 - Adapter TX → `RXD0`
 - Adapter RX → `TXD0`
 
@@ -114,12 +118,13 @@ esptool read_flash 0 ALL levoit-everest-air-backup.bin
 esphome run levoit-everest-air.yaml
 ```
 
-> Note: backup may fail if watchdog-protected. Try while powered externally.
+> Note: The backup can fail if a watchdog protects it. In that case, supply
+> external power and try again.
 
-Check the [component README](../../components/levoit/README.md) for the UART
-pin mapping per board.
+Refer to the [component README](../../components/levoit/README.md) for the UART
+pin mapping of each board.
 
-The wiring at a glance, on the board photo:
+The board photo below shows the wiring:
 
 ![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on header GND, 3V3 on header 3V3, its RX on TXD0 and its TX on RXD0; IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
 
@@ -129,8 +134,9 @@ The wiring at a glance, on the board photo:
 - [Seeed XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 - [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 
-Each board from the top, and under it the pins this model's configs use, seen
-from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
+The table shows each board from the top. Under each board, it shows the pins
+that the configs for this model use, seen from below. RX (from the MCU's TX)
+is green. TX (to the MCU's RX) is purple.
 
 <table>
 <tr><th><a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-S3</a></th><th><a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-C3</a></th></tr>
@@ -144,43 +150,45 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 </tr>
 </table>
 
-Make sure to connect EN (reset) to GND on the Debug Header to dissable the old ESP32
+Connect EN (reset) to GND on the debug header. This disables the original ESP32.
 
-Pinout: 
+Pinout:
 
 <img src="./images/Uart_pins.jpg" width="49%" alt="Board pinout">
 <img src="./images/power_pins.jpg" width="49%" alt="Board pinout">
 
 <img src="./images/all_connected.jpg" width="420" alt="Board pinout">
 
-UART pads per config:
+The UART pads for each config:
 
 | Board | Config | UART pads |
 |-------|--------|-----------|
 | Seeed XIAO ESP32-C3 | `levoit-everest-air-c3.yaml` | D4 to TP82, D3 to TP33, as on a tested unit |
 | Seeed XIAO ESP32-S3 | `levoit-everest-air-s3.yaml` | the same GPIO5 / GPIO6, on the S3 pads D4 (to TP33) and D5 (to TP82); untested |
 
-The wiring on the board, for each XIAO config:
+The diagrams below show the wiring on the board for each XIAO config:
 
 ![Wiring diagram for a Seeed XIAO ESP32-C3: 5 V from +5 V to 5V, GND next to +5 V to GND, TP33 (MCU TX) to D3 (RX), D4 (TX) to TP82 (MCU RX), and EN to header GND](images/wiring-xiao-c3.jpg)
 
 ![Wiring diagram for a Seeed XIAO ESP32-S3: 5 V from +5 V to 5V, GND next to +5 V to GND, TP33 (MCU TX) to D4 (RX), D5 (TX) to TP82 (MCU RX), and EN to header GND](images/wiring-xiao-s3.jpg)
 
-The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
-from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
+[`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py) makes the diagrams
+from [`wiring.json`](wiring.json). Each diagram names the board revision that it
+shows.
 
-[Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
-in the install guide.
+The install guide has more on [wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32).
 
 ## 5. Assembly
 
-Reverse the disassembly: put the top back on over its clips and refit the 3
-black screws on top.
+Reverse the disassembly:
 
-Reassemble and enjoy! [What to check](../../docs/installing.md#5-assembly)
-once it is powered.
+1. Put the top back on over its clips.
+2. Install the 3 black screws on top again.
+
+Reassemble and enjoy! After you apply power, refer to
+[What to check](../../docs/installing.md#5-assembly).
 
 ## Hardware & protocol notes
 
-The serial protocol, the vent louver commands and the status TLV map are in
-[PROTOCOL.md](./PROTOCOL.md).
+[PROTOCOL.md](./PROTOCOL.md) gives the serial protocol, the vent louver
+commands and the status TLV map.
