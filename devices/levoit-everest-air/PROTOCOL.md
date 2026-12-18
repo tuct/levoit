@@ -4,12 +4,12 @@
 
 ## Protocol Notes
 
-The Everest Air speaks the same **Vital flat-TLV serial protocol** (`CMD=02 00 55`
-status, 2-byte ACK). The status frame decodes cleanly against the existing Vital
-TLV map (tags `0x00`–`0x17`), so the component reuses `decode_vital_status`. The
-device is registered as model `EVERESTAIR`.
+The Everest Air uses the same **Vital flat-TLV serial protocol** (`CMD=02 00 55`
+status, 2-byte ACK). The status frame decodes cleanly with the existing Vital
+TLV map (tags `0x00`–`0x17`). Thus the component reuses `decode_vital_status`.
+The component registers the device as model `EVERESTAIR`.
 
-The one device-specific feature is the **motorized vent louver**:
+The only device-specific feature is the **motorized vent louver**:
 
 | CMD | Direction | Function |
 |-----|-----------|----------|
@@ -20,17 +20,19 @@ The one device-specific feature is the **motorized vent louver**:
 | `02 05 55` | ESP→MCU | Set filter %: PAY=`02 01 <pct>` (0–100). The ESP computes filter life and pushes it to the MCU's panel indicator |
 
 **Fan speeds:** the unit has 3 manual fan levels (`02 03 55`). The top "Turbo"
-step is *not* fan level 4 — it's a distinct fan mode (`02 02 55 = 04`), so it's
-exposed as a fan **preset** rather than a 4th speed. When Turbo is active the MCU
-reports FanMode=4 and FanLevel=4 in the status frame.
+step is *not* fan level 4. It is a distinct fan mode (`02 02 55 = 04`). Thus the
+component exposes it as a fan **preset**, not as a 4th speed. When Turbo is
+active, the MCU reports FanMode=4 and FanLevel=4 in the status frame.
 
-The set angle is echoed back in **status TLV tag `0x14`** on the next `02 00 55`
-push. Tag `0x14` reads `0` while the unit is off and defaults to `0x4B` (75°) on
-power-up, so the firmware only publishes the angle while it is non-zero.
+The MCU echoes the set angle back in **status TLV tag `0x14`** on the next
+`02 00 55` push. Tag `0x14` reads `0` when the unit is off. On power-up, it
+defaults to `0x4B` (75°). Thus the firmware publishes the angle only when it is
+not zero.
 
 **Status TLV tag `0x15` = back/cover door sensor:** `0x00` = closed, `0x01` =
-open. Opening the back also makes the MCU power the unit off (tag `0x02` Power →
-`0`, `0x04` FanLevel → `0xFF`). Exposed as the `cover_open` binary sensor.
+open. If you open the back, the MCU also powers the unit off (tag `0x02` Power →
+`0`, `0x04` FanLevel → `0xFF`). The component exposes this tag as the
+`cover_open` binary sensor.
 
 ### Status TLV reference (Everest Air)
 

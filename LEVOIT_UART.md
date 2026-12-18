@@ -1,6 +1,6 @@
 # Levoit UART Protocol
 
-UART protocol between the Levoit MCU and the ESP32, as implemented by the ESPHome component.
+This document describes the UART protocol between the Levoit MCU and the ESP32, as the ESPHome component implements it.
 
 All models share the same frame format. Payload structure differs by series:
 
@@ -11,9 +11,15 @@ All models share the same frame format. Payload structure differs by series:
 | **Sprout** | Sprout | Vital TLV base + Sprout extensions | cmd[0] = `0x02` |
 | **Vital Pet Pro** | Vital Pet Pro | Vital TLV base + tags of its own ([below](#vital-pet-pro)) | cmd[0] = `0x02` |
 
-The Sprout uses the same flat-TLV protocol as Vital (`CMD=02 00 55` for status, `CMD=02 02/03/04 55` for fan control) with additional Sprout-specific CMDs for the LED ring, white noise, CO₂/VOC sensors, and MCU async events.
+The Sprout uses the same flat-TLV protocol as Vital (`CMD=02 00 55` for status, `CMD=02 02/03/04 55` for fan control).
+It also has Sprout-specific CMDs for these functions:
 
-Data aggregated from the community and aligned with current component implementation.
+- The LED ring
+- White noise
+- The CO₂/VOC sensors
+- MCU async events
+
+The data comes from the community. It agrees with the current component implementation.
 
 Thanks to [mulcmu](https://github.com/mulcmu/), [acvigue](https://github.com/acvigue/), [targor](https://github.com/targor/).
 
@@ -46,7 +52,7 @@ Main reference: [protocol sheet](https://docs.google.com/spreadsheets/d/1vSKuPWY
 
 **Checksum** (from `levoit_checksum()`): sum all bytes except byte[5], take `0xFF - (sum & 0xFF)`.
 
-**Counter** starts at `0x10` (16). ESP increments per outgoing packet; MCU echoes the same counter value in its ACK.
+**Counter** starts at `0x10` (16). The ESP increments it for each outgoing packet. The MCU echoes the same counter value in its ACK.
 
 ---
 
@@ -64,7 +70,7 @@ The first byte of the three CMD bytes (frame bytes [6][7][8]) identifies the pro
 
 **Core series — cmd[0] = `0x01`**
 
-The second byte identifies the subsystem, the third byte identifies the direction/category:
+The second byte identifies the subsystem. The third byte identifies the direction/category:
 
 | cmd[1] | cmd[2] | Description |
 |--------|--------|-------------|
@@ -83,7 +89,7 @@ The second byte identifies the subsystem, the third byte identifies the directio
 
 **Vital / Sprout series — cmd[0] = `0x02`**
 
-The second byte identifies the function, the third byte is always `0x50` (control/timer) or `0x55` (status/feature):
+The second byte identifies the function. The third byte is always `0x50` (control/timer) or `0x55` (status/feature):
 
 | cmd[1] | cmd[2] | Description |
 |--------|--------|-------------|
@@ -113,7 +119,7 @@ The second byte identifies the function, the third byte is always `0x50` (contro
 | Core 200S | `01 60 40` | `0x22` | MCU pushes status |
 | Core 300S | `01 30 40` | `0x22` | MCU pushes status |
 | Core 300S (FW ≥ 3.x) | `01 B0 40` | `0x22` | Newer MCU firmware |
-| Core 300S (MCU 1.0.0, LAP-C302S-WGC) | `01 32 40` | `0x22` | 19-byte payload, see below |
+| Core 300S (MCU 1.0.0, LAP-C302S-WGC) | `01 32 40` | `0x22` | 19-byte payload, refer to the section below |
 | Core 400S | `01 30 40` / `01 B0 40` | `0x22` | Same as 300S |
 | Core 600S | `01 40 41` | `0x22` | MCU pushes status |
 | Vital 100/200S, Sprout | `02 00 55` | `0x22` | Flat-TLV payload |
@@ -137,7 +143,7 @@ Sprout async events (MCU→ESP):
 
 ## Core Status Payload (Fixed Fields)
 
-Payload starts at frame byte **[10]** (offset 0 in payload arrays below).
+The payload starts at frame byte **[10]** (offset 0 in the payload arrays below).
 
 ### Common header (all Core models)
 
@@ -168,20 +174,20 @@ Payload starts at frame byte **[10]** (offset 0 in payload arrays below).
 | 11–12 | B.21–B.22 | PM2.5 | LE16 µg/m³ |
 | 13 | B.23 | Child lock | `0x00`=off, `0x01`=on |
 | 14 | B.24 | Auto mode | `0x00`=Default, `0x01`=Quiet, `0x02`=Room Size |
-| 15–16 | B.25–B.26 | Efficiency area | LE16 raw (see [Room Size Encoding](#room-size-encoding)) |
+| 15–16 | B.25–B.26 | Efficiency area | LE16 raw (refer to [Room Size Encoding](#room-size-encoding)) |
 | 17 | B.27 | Error | `0x00`=ok, non-zero=sensor error |
 
 ### Core 300S — CMD `01 32 40` (19 bytes)
 
-Seen on a LAP-C302S-WGC whose MCU reports 1.0.0. It sends this and never
-`01 30 40` or `01 B0 40`. The 18-byte layout with one byte inserted at offset 6.
+This status is seen on a LAP-C302S-WGC whose MCU reports 1.0.0. It sends this and never
+`01 30 40` or `01 B0 40`. It is the 18-byte layout with one byte inserted at offset 6.
 Payloads: [`devices/levoit-core300s/uart/status_32_40.txt`](./devices/levoit-core300s/uart/status_32_40.txt).
 
 | Offset | Frame byte | Field | Values |
 |--------|------------|-------|--------|
 | 5 | B.15 | Selected manual speed | `0x01`–`0x03`, kept while off and in auto |
 | 6 | B.16 | Plasma | `0x00`=off, `0x01`=on. Follows the panel's plasma button |
-| 7 | B.17 | Display backlight right now | `0x00` / `0x64`. Lights for ~3 s on a button press even with the display set to off |
+| 7 | B.17 | Display backlight right now | `0x00` / `0x64`. Lights for approximately 3 s on a button press even with the display set to off |
 | 8 | B.18 | Display setting | `0x00`=off, `0x01`=on |
 | 9 | B.19 | Running speed | the speed in manual, `0x00` in sleep and in auto with clean air, `0xFF` when off. The component reports this as the fan speed in auto |
 | 10 | B.20 | Filter LED | `0x00`=off, `0x01`=on |
@@ -192,25 +198,28 @@ Payloads: [`devices/levoit-core300s/uart/status_32_40.txt`](./devices/levoit-cor
 | 16–17 | B.26–B.27 | Efficiency area | LE16 raw, as sent in `01 E6 A5`. Kept after the mode returns to Default |
 | 18 | B.28 | Unknown | `0x00` / `0x01`. Not an error flag: `0x01` appears in normal running |
 
-This MCU acks the status request `01 31 40` with an empty payload and answers
-`01 33 40` with an ack carrying the 19-byte status. Pushed frames arrive only
-on a change and once a minute, so three seconds after boot the component sends
-`01 33 40` once if no status has been decoded yet. MCUs on `01 30 40` /
-`01 B0 40` push several times a second and are never sent it.
+This MCU acks the status request `01 31 40` with an empty payload. It answers
+`01 33 40` with an ack that carries the 19-byte status. Pushed frames arrive
+only on a change and one time each minute. Thus, three seconds after boot, the
+component sends `01 33 40` one time if it has not decoded a status yet. MCUs on
+`01 30 40` / `01 B0 40` push several times a second. The component never sends
+`01 33 40` to them.
 
 ### On/Off button hold — CMD `01 02 D1`
 
-Sent by the MCU when the On/Off button is held: payload `0x02` once the hold
-registers, a few seconds in, and `0x03` on release. The stock ESP32 firmware
-logs "netcfg is start" on it. The [Core 300S manual](https://files.vesync.com/desc/LEVOIT_Core300S_USER_MANUAL.pdf)
-says to hold On/Off to set up Wi-Fi (page 5), and for 15 seconds to disconnect
-Wi-Fi and restore defaults (page 7). The panel has no Wi-Fi button; the Wi-Fi
-symbol above On/Off is an indicator. Seen on a Core 300S. The component
-publishes it as the `power_button_held` binary sensor.
+The MCU sends this frame when the On/Off button is held. The payload is `0x02`
+when the hold registers, a few seconds into the hold. The payload is `0x03` on
+release. The stock ESP32 firmware logs "netcfg is start" on this frame.
+The [Core 300S manual](https://files.vesync.com/desc/LEVOIT_Core300S_USER_MANUAL.pdf)
+says to hold On/Off to set up Wi-Fi (page 5). It says to hold On/Off for 15
+seconds to disconnect Wi-Fi and restore defaults (page 7). The panel has no
+Wi-Fi button. The Wi-Fi symbol above On/Off is an indicator. This frame is seen
+on a Core 300S. The component publishes it as the `power_button_held` binary
+sensor.
 
 ### Core 400S — CMD `01 30 40` / `01 B0 40`
 
-Same as Core 300S except:
+The layout is the same as Core 300S, with these differences:
 
 | Offset | Frame byte | Field | Values |
 |--------|------------|-------|--------|
@@ -227,15 +236,15 @@ Same as Core 300S except:
 | 12–13 | B.22–B.23 | PM2.5 | LE16 µg/m³ |
 | 14 | B.24 | Child lock | `0x00`=off, `0x01`=on |
 | 15 | B.25 | Auto mode | `0x00`=Default, `0x01`=Quiet, `0x02`=Room Size, `0x03`=ECO |
-| 16–17 | B.26–B.27 | Efficiency area | LE16 raw (see [Room Size Encoding](#room-size-encoding)) |
+| 16–17 | B.26–B.27 | Efficiency area | LE16 raw (refer to [Room Size Encoding](#room-size-encoding)) |
 | 21 | B.31 | Light detect | `0x00`=off, `0x01`=on |
 
 ---
 
 ## Vital / Sprout Status TLV (CMD `02 00 55`)
 
-Payload is a flat TLV sequence starting at frame byte **[10]**.
-Each block: `[tag:1] [len:1] [value:len]`.
+The payload is a flat TLV sequence that starts at frame byte **[10]**.
+Each block is `[tag:1] [len:1] [value:len]`.
 
 | TLV ID | Len | Field | Values | ESPHome Entity |
 |--------|-----|-------|--------|----------------|
@@ -255,7 +264,7 @@ Each block: `[tag:1] [len:1] [value:len]`.
 | `0x0D` | 2 | PM10 raw | LE16 raw count *(Sprout only)* | `pm10` sensor |
 | `0x0E` | 1 | Child lock | `0x00`=off, `0x01`=on | `child_lock` switch |
 | `0x0F` | 1 | Auto mode | `0x00`=Default, `0x01`=Quiet, `0x02`=Efficient | `auto_mode` select |
-| `0x10` | 2 | Efficiency room size | LE16 raw (see [Room Size Encoding](#room-size-encoding)) | `efficiency_room_size` number |
+| `0x10` | 2 | Efficiency room size | LE16 raw (refer to [Room Size Encoding](#room-size-encoding)) | `efficiency_room_size` number |
 | `0x11` | 2 | Efficiency counter | LE16 seconds remaining at high speed | `efficiency_counter` sensor |
 | `0x12` | 1 | Auto mode profile | — | — |
 | `0x13` | 1 | Light detect | `0x00`=off, `0x01`=on | `light_detect` switch |
@@ -292,7 +301,7 @@ Each block: `[tag:1] [len:1] [value:len]`.
 | Child lock on/off | `01 00 D1` | `{0x01}` / `{0x00}` | |
 | Auto mode Default | `01 E6 A5` | `{0x00, 0x00, 0x00}` | |
 | Auto mode Quiet | `01 E6 A5` | `{0x01, 0x00, 0x00}` | |
-| Auto mode Room Size | `01 E6 A5` | `{0x02, size_lo, size_hi}` | see [Room Size Encoding](#room-size-encoding) |
+| Auto mode Room Size | `01 E6 A5` | `{0x02, size_lo, size_hi}` | refer to [Room Size Encoding](#room-size-encoding) |
 | Auto mode ECO | `01 E6 A5` | `{0x03, 0x00, 0x00}` | Core600S only |
 | Light detect on/off | `01 E9 A5` | `{0x01}` / `{0x00}` | Core600S only |
 | Nightlight off | `01 03 A0` | `{0x00, 0x00}` | Core200S only |
@@ -305,20 +314,21 @@ Each block: `[tag:1] [len:1] [value:len]`.
 | Timer set | `01 64 A2` | `{sec_b0, sec_b1, sec_b2, sec_b3}` | LE32 seconds |
 | Timer stop | `01 64 A2` | `{0x00, 0x00, 0x00, 0x00}` | |
 | Timer request | `01 65 A2` | — | request current timer |
-| Plasma | `01 E8 A5` | `{0x01}` = on | From stock firmware only, see [below](#plasma-01-e8-a5) |
+| Plasma | `01 E8 A5` | `{0x01}` = on | From stock firmware only, refer to [below](#plasma-01-e8-a5) |
 
 ### Plasma (`01 E8 A5`)
 
-Read from the stock ESP firmware of a Core 300S (`VS_WFON_APR_LAP-C302S-WGC_AE`,
-built Feb 2025). The command has not been sent to a purifier yet.
+This information comes from the stock ESP firmware of a Core 300S
+(`VS_WFON_APR_LAP-C302S-WGC_AE`, built Feb 2025). This project has not sent the
+command to a purifier yet.
 
-The state is confirmed on that unit: offset 6 of the [19-byte `01 32 40` status](#core-300s--cmd-01-32-40-19-bytes)
+That unit confirms the state: offset 6 of the [19-byte `01 32 40` status](#core-300s--cmd-01-32-40-19-bytes)
 follows the panel's plasma button. The button sends no frame of its own.
 
 - The function that sends it logs as `purifier_uart_set_plasma`. It sends a
-  1-byte payload, built the same way as child lock (`01 00 D1`) and the filter
-  LED (`01 E2 A5`).
-- It is driven by the VeSync cloud action `alterPlasma`, which takes
+  1-byte payload. The firmware builds it the same way as child lock
+  (`01 00 D1`) and the filter LED (`01 E2 A5`).
+- The VeSync cloud action `alterPlasma` drives it. This action takes
   `"plasma": "on"` or `"off"`. `"on"` becomes `0x01`. `"off"` is very likely
   `0x00`, but that branch was not traced.
 - The firmware reports it back to the cloud as `plasmaPower`.
@@ -327,7 +337,7 @@ follows the panel's plasma button. The button sends no frame of its own.
 
 ## Vital Commands (ESP→MCU)
 
-Vital commands use flat TLV payloads (same tag/len/value format as status).
+Vital commands use flat TLV payloads (the same tag/len/value format as status).
 
 | Command | CMD bytes | Payload (TLV) | Notes |
 |---------|-----------|---------------|-------|
@@ -339,7 +349,7 @@ Vital commands use flat TLV payloads (same tag/len/value format as status).
 | Fan mode Pet | `02 02 55` | `{01 01 05}` | |
 | Auto mode Default | `02 02 55` | `{02 01 00  03 02 00 00}` | tag01=mode, tag03=room_size |
 | Auto mode Quiet | `02 02 55` | `{02 01 01  03 02 00 00}` | |
-| Auto mode Efficient | `02 02 55` | `{02 01 02  03 02 size_lo size_hi}` | see [Room Size Encoding](#room-size-encoding) |
+| Auto mode Efficient | `02 02 55` | `{02 01 02  03 02 size_lo size_hi}` | refer to [Room Size Encoding](#room-size-encoding) |
 | Display on | `02 04 55` | `{01 01 64}` | |
 | Display off | `02 04 55` | `{01 01 00}` | |
 | Child lock on/off | `02 40 51` | `{01 01 01}` / `{01 01 00}` | |
@@ -355,10 +365,11 @@ Vital commands use flat TLV payloads (same tag/len/value format as status).
 
 ## Vital Pet Pro
 
-The Vital frames and commands above, with differences and tags of its own.
-From 25 captures of an EU LAP-P501S-WEU, MCU 1.0.01, stock ESP 1.0.0
+The Vital Pet Pro uses the Vital frames and commands above, with differences and
+tags of its own. This section comes from 25 captures of an EU LAP-P501S-WEU,
+MCU 1.0.01, stock ESP firmware 1.0.0
 ([devices/levoit-vital-pet-pro/uart](./devices/levoit-vital-pet-pro/uart/README.md)).
-The stock ESP's ACKs carry the MCU's sequence number, as on the Vital 100S.
+The ACKs of the original module carry the MCU's sequence number, as on the Vital 100S.
 
 Status `02 00 55`, where it differs from the table above:
 
@@ -368,10 +379,10 @@ Status `02 00 55`, where it differs from the table above:
 | `0x03` | 1 | Fan mode | `00` Manual, `01` Sleep, `08` Auto quiet, `09` Auto balanced, `0A` Auto performance. No Pet mode |
 | `0x04` | 1 | Fan level running | `01`–`03` Manual and Auto, `0F` seen in Auto balanced, `06` Sleep, `FF` off |
 | `0x05` | 1 | Manual speed | `01`–`03`, kept through Auto, Sleep and off |
-| `0x06` | 1 | Display lit | goes `00` in Sleep and on a timeout, `01` on a key press |
+| `0x06` | 1 | Display lit | becomes `00` in Sleep and on a timeout, `01` on a key press |
 | `0x07` | 1 | Display setting | `00`/`01` |
 | `0x09` | 1 | AQI | `01`–`04`, the app's very good / good / moderate / bad |
-| `0x16` | 1 | Self clean paused | `80` while a paused run can be resumed, for as long as it had left; else `00` |
+| `0x16` | 1 | Self clean paused | `80` while a paused run can be resumed, for as long as it had left; otherwise `00` |
 | `0x28` | 1 | Mute | `00`/`01` |
 | `0x2E` | 1 | Self clean running | `00`/`01` |
 | `0x2F` | 2 | Self clean left | LE16 seconds, down 5 per status |
@@ -380,7 +391,7 @@ Status `02 00 55`, where it differs from the table above:
 | `0x33` | 2 | Self clean done | LE16 seconds the paused run had cleaned; `0` after a complete run |
 | `0x34` | 4 | TVOC | LE32, 1–500 as the app shows it |
 | `0x35` | 1 | Display mode | `01` always on, `02` on a schedule |
-| `0x36`, `0x37` | 4 | Display on from, until | LE32 seconds of the day (`28800` = 08:00); the stock ESP, not the MCU, switches the display |
+| `0x36`, `0x37` | 4 | Display on from, until | LE32 seconds of the day (`28800` = 08:00); the original module, not the MCU, switches the display |
 | `0x08`, `0x12`, `0x15` | 1 | — | `00`, `01`, `00` in every capture |
 
 Commands, ESP → MCU unless marked:
@@ -389,14 +400,14 @@ Commands, ESP → MCU unless marked:
 |---------|-----|---------|-------|
 | Auto | `02 02 55` | `{01 01 08/09/0A}` | quiet / balanced / performance; the app's plain Auto sends `09` |
 | Manual speed | `02 03 55` | `{01 01 01..03}` | also leaves Auto |
-| Display setting | `02 19 55` | `{01 01 on  02 01 mode  03 04 start  04 04 end}` | sent next to every `02 04 55` |
+| Display setting | `02 19 55` | `{01 01 on  02 01 mode  03 04 start  04 04 end}` | sent together with every `02 04 55` |
 | Mute | `02 17 55` | `{01 04 01 00 00 00}` / `{01 04 00 00 00 00}` | as on the Eleva 300X |
 | Self clean | `02 07 55` | `{01 01 01}` start or resume, `{01 01 02}` pause | a fan command pauses it too |
-| Filter % | `02 05 55` | `{02 01 pct}` | once a minute from the stock ESP |
+| Filter % | `02 05 55` | `{02 01 pct}` | one time each minute from the original module |
 | Filter reset (app) | `02 05 55` | `{03 00}` | |
 | Filter reset (panel), MCU → ESP | `02 05 55` | `{03 01 00}` | |
-| Power key held, MCU → ESP | `02 42 51` | `{01 01 02}` held, `{01 01 03}` about 2 s later | the stock ESP starts pairing on `02` |
-| Timer | `02 19 50` | `{01 04 00 00 00 00  02 01 00}` | only in the stock ESP's burst after pairing; the timer runs on the ESP, which sends power off at its end |
+| Power key held, MCU → ESP | `02 42 51` | `{01 01 02}` held, `{01 01 03}` approximately 2 s later | the original module starts pairing on `02` |
+| Timer | `02 19 50` | `{01 04 00 00 00 00  02 01 00}` | only in the burst from the original module after pairing; the timer runs on the original module, which sends power off when the timer ends |
 
 ---
 
@@ -412,11 +423,11 @@ TLV payload:
 |-----|-----|-------|-------------|
 | `01` | 1 | `0x01`/`0x00` | on/off |
 | `02` | 1 | 0–100 | brightness % |
-| `03` | 2 | LE16 Kelvin | color temperature (e.g. `0x07D0`=2000K, `0x0DAC`=3500K) |
+| `03` | 2 | LE16 Kelvin | color temperature (for example `0x07D0`=2000K, `0x0DAC`=3500K) |
 
 ### Breathing — CMD `02 0C 55`
 
-TLV payload (tags sent out of numeric order — order matters for MCU):
+TLV payload. The tags are not in numeric order. This order is important for the MCU:
 
 | Tag | Len | Value | Description |
 |-----|-----|-------|-------------|
@@ -441,7 +452,7 @@ Payload: `{0x10, 0x01, 0x01}` (enable) / `{0x10, 0x01, 0x00}` (disable)
 
 ### AQI Scale — CMD `02 06 55`
 
-TLV: `{01 02 aqi_lo aqi_hi}` — LE16 AQI max value (e.g. `0x01F4`=500)
+TLV: `{01 02 aqi_lo aqi_hi}` — LE16 AQI max value (for example `0x01F4`=500)
 
 ### Async Events — CMD `02 08 55` (MCU→ESP)
 
@@ -457,14 +468,14 @@ TLV:
 
 ## Room Size Encoding
 
-Room sizes are transmitted as raw integer values derived from square feet.
+The protocol sends room sizes as raw integer values, calculated from square feet.
 
 | Series | Formula | Direction |
 |--------|---------|-----------|
 | Vital (tag `0x10`) | `raw = round(m² × 10.764 × 1.3)` | ESP→MCU |
 | Core / Core600S | `raw = round(m² × 10.764 × 3.15)` | ESP→MCU |
 
-Decode (MCU→ESP): `m² = raw / (10.764 × factor)` where factor = 1.3 (Vital) or 3.15 (Core). Core status values are rounded to the nearest whole m² before publishing so values encoded with `round(m² × 10.764 × 3.15)` round-trip at range edges.
+Decode (MCU→ESP): `m² = raw / (10.764 × factor)` where factor = 1.3 (Vital) or 3.15 (Core). The component rounds Core status values to the nearest whole m² before it publishes them. Thus values encoded with `round(m² × 10.764 × 3.15)` round-trip at the range edges.
 
 ---
 
@@ -477,4 +488,4 @@ Decode (MCU→ESP): `m² = raw / (10.764 × factor)` where factor = 1.3 (Vital) 
 | Vital set/stop | `02 19 50` | TLV `{01 04 sec_le32}` |
 | Vital request | `02 1A 50` | empty |
 
-Timer status pushed from MCU contains remaining seconds and initial seconds (Core sends both as two LE32 values; Core200S sends only remaining).
+The timer status that the MCU pushes contains the remaining seconds and the initial seconds. Core sends both as two LE32 values. Core200S sends only the remaining seconds.
