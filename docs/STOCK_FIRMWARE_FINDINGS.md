@@ -2,27 +2,29 @@
 
 ## 1. Overview
 
-Read-only analysis of the original Levoit ESP firmware shipped on the
-Vital 200S Pro, performed to identify the UART command path used by the
-device for sleep, quick-clean, white-noise, and daytime preference
-writes. No code is executed; no UART writes are sent. The firmware
-image, dispatcher table, and SET handler are documented below so a
-future contributor extending the ESPHome component for a related Levoit
-model can re-derive analogous findings without repeating the analysis.
+This document is a read-only analysis of the stock Levoit ESP firmware
+on the Vital 200S Pro. The analysis identifies the UART command path
+that the device uses for sleep, quick-clean, white-noise and daytime
+preference writes. The analysis does not execute code and does not send
+UART writes. This document records the firmware image, the dispatcher
+table and the SET handler. With this data, a future contributor who
+extends the ESPHome component for a related Levoit model can re-derive
+analogous findings. That contributor does not have to repeat the
+analysis.
 
 **Firmware analyzed:** `VS_WFON_APR_LAP-V201S-AEUR_OFL_EU` v1.3.0-rc1,
-compiled 2025-03-25, ESP-IDF dc489539. Backup file is 4,194,304 bytes,
-starts with `0xE9` (ESP image magic).
+compiled 2025-03-25, ESP-IDF dc489539. The backup file is 4,194,304
+bytes. It starts with `0xE9` (ESP image magic).
 
 **Headline findings:**
 
 * The bulk-preferences SET is a single 12-TLV write at CMD `02 02 55`,
-  local tags `0x04..0x0F`, emitted by the function at `0x420075a6`.
-* Tag `0x04` (sleep_type) gates writes to tags `0x05..0x0F`: when
+  local tags `0x04..0x0F`. The function at `0x420075a6` emits it.
+* Tag `0x04` (sleep_type) gates writes to tags `0x05..0x0F`. When
   `0x04 = 0x00`, the MCU silently drops the other 11 fields.
-* The storage model is a single shared field set across all "preset"
-  labels — not per-preset slots.
-* Local-tag ↔ status-TLV mapping is monotonic:
+* The storage model is a single shared field set for all "preset"
+  labels. It does not use per-preset slots.
+* The local-tag ↔ status-TLV mapping is monotonic:
   `set_tag = status_tlv − 0x14`.
 
 ---
@@ -31,23 +33,23 @@ starts with `0xE9` (ESP image magic).
 
 ### 2.1 Frame envelope
 
-Every ESP↔MCU frame uses the layout already documented in
-[`LEVOIT_UART.md`](../LEVOIT_UART.md):
+Every ESP↔MCU frame uses the layout that
+[`LEVOIT_UART.md`](../LEVOIT_UART.md) already documents:
 
 ```
 A5 22 <ctr> <len> 00 <chk> <cmd[0]> <cmd[1]> <cmd[2]> 00 <payload...>
 ```
 
 `A5` is the start byte. `0x22` is the SEND message type for commands.
-`<ctr>` is the per-direction sequence counter that increments per
+`<ctr>` is the per-direction sequence counter. It increments with each
 frame. `<len>` is the total frame length. `<chk>` is the one-byte
-checksum computed across the whole frame excluding byte index 5
-(the checksum field itself).
+checksum. It covers the whole frame except byte index 5 (the checksum
+field itself).
 
 ### 2.2 The `klv_pack` helper (`0x4200b568`)
 
-Every Vital command builder composes its payload via a shared
-serialization helper. Reverse-engineered signature:
+Every Vital command builder composes its payload with a shared
+serialization helper. This is the reverse-engineered signature:
 
 ```c
 size_t klv_pack(void   *buf,
@@ -58,7 +60,7 @@ size_t klv_pack(void   *buf,
 //              a0      a1          a2          a3          a4
 ```
 
-Behavior, derived from the disassembly at `0x4200b568..0x4200b630`:
+The disassembly at `0x4200b568..0x4200b630` gives this behavior:
 
 | `len`        | Bytes written                                                  | Return value |
 |--------------|----------------------------------------------------------------|--------------|
@@ -66,9 +68,9 @@ Behavior, derived from the disassembly at `0x4200b568..0x4200b630`:
 | 1..127       | `{tag, len, *memcpy(value_ptr, len)}` — `len + 2` bytes        | `len + 2`    |
 | 128..32767   | `{tag, (len>>8) \| 0x80, len & 0xFF, value...}` long-form      | `len + 3`    |
 
-If `buf == NULL`, the function returns the size that would have been
-written without performing the copy. Callers chain calls by advancing
-`buf` by the previous return value.
+If `buf == NULL`, the function does not copy. It returns the size that
+it would write. To chain calls, a caller advances `buf` by the previous
+return value.
 
 ---
 
@@ -88,14 +90,15 @@ c.beqz  a0, <skip_error>     # return value 0 = success
 ```
 
 The dispatcher accepts a 16-bit "key" in register `a0`. The key encodes
-`(cmd[2] << 8) | cmd[1]`, with `cmd[0] = 0x02` implied (the Vital
+`(cmd[2] << 8) | cmd[1]`. `cmd[0] = 0x02` is implicit (the Vital
 command-family prefix).
 
 ### 3.2 Internal behavior
 
 The dispatcher is **not a UART writer**. It assembles a 135-byte
-heap-allocated message envelope plus a 24-byte routing struct on the
-stack, then posts to a queue consumed by a downstream UART task:
+heap-allocated message envelope and a 24-byte routing struct on the
+stack. Then it posts to a queue. A downstream UART task consumes this
+queue:
 
 ```
 0x42006e46(key=a0, a1, buf=a2, len=a3, a4):
@@ -116,14 +119,14 @@ stack, then posts to a queue consumed by a downstream UART task:
 ```
 
 `0x42021024` is a heap-alloc trampoline that tail-calls into
-`0x40390e92` (IRAM). `0x420113ca` is a generic queue poster that hands
-the routing struct off to the downstream UART task. The final wire
-frame is constructed by that downstream task, not by the dispatcher.
+`0x40390e92` (IRAM). `0x420113ca` is a generic queue poster. It hands
+the routing struct to the downstream UART task. That downstream task
+constructs the final wire frame. The dispatcher does not.
 
 ### 3.3 Identified key → CMD mappings
 
-The dispatcher key encoding has been verified against every key
-constant emitted by an identified call site in the IROM segment:
+The analysis verified the dispatcher key encoding against every key
+constant from an identified call site in the IROM segment:
 
 | Key      | CMD bytes  | Feature                              | Call-site PCs                                  |
 |----------|------------|--------------------------------------|------------------------------------------------|
@@ -139,19 +142,20 @@ constant emitted by an identified call site in the IROM segment:
 | `0x5144` | `02 44 51` | unmapped                             | (not yet pinpointed)                           |
 | `0x5501` | `02 01 55` | unmapped (single empty-payload call) | `0x42007818`                                   |
 | `0x550a` | `02 0A 55` | Sprout-family overlap                | `0x4200793a`                                   |
-| `0x5505` | `02 05 55` | orthogonal — see §7                  | `0x420072ac`, `0x42007388`                     |
+| `0x5505` | `02 05 55` | orthogonal — refer to §7             | `0x420072ac`, `0x42007388`                     |
 
-The "fan mode + auto-mode prefs" key `0x5502` is also the key used by
-the bulk-preferences SET (§4); the local-tag namespace under that CMD
-is wide enough for multiple subsystems to coexist (§4.6).
+The bulk-preferences SET (§4) also uses the "fan mode + auto-mode
+prefs" key `0x5502`. The local-tag namespace under that CMD is wide
+enough for multiple subsystems to coexist (§4.6).
 
 ---
 
 ## 4. Bulk-preferences SET — the 12-TLV write
 
-For component-implementation use — the SET-tag → status-TLV mapping
-in the format a decoder/builder needs — see
+For component implementation, refer to
 [`MCU_2.0.0_baseline.md` §4.2](./MCU_2.0.0_baseline.md#42-set-tag--status-tlv-mapping).
+It gives the SET-tag → status-TLV mapping in the format that a
+decoder/builder needs.
 
 ### 4.1 Overview
 
@@ -167,8 +171,8 @@ in the format a decoder/builder needs — see
 
 ### 4.2 The 12 `klv_pack` calls
 
-The function packs twelve TLVs in this exact order, reading source
-bytes from offsets inside the 33-byte input struct:
+The function packs twelve TLVs in this exact order. It reads the source
+bytes from offsets in the 33-byte input struct:
 
 | # | Local tag | Length | Source (cfg offset) | Wire bytes                  |
 |---|-----------|--------|---------------------|------------------------------|
@@ -214,48 +218,50 @@ header equals the 39 payload bytes of klv_pack output.
 
 ### 4.4 Tag `0x04` gate behavior
 
-Empirically verified by on-device writes against MCU FW 2.0.0:
+On-device writes against MCU FW 2.0.0 verified this behavior
+empirically:
 
 * When the bulk-write frame contains `tag=0x04 value=0x00`, the MCU
-  applies *only* the `0x04` change to status TLV `0x18`. Writes to tags
-  `0x05..0x0F` are silently dropped: the MCU returns the standard
-  `0x12` ACK and the subsequent status push shows the original values
+  applies *only* the `0x04` change to status TLV `0x18`. The MCU
+  silently drops the writes to tags `0x05..0x0F`. It returns the
+  standard `0x12` ACK. The next status push shows the original values
   for the other 11 fields.
-* When `tag=0x04 value != 0x00` (the observed non-zero values are
-  `0x01` and `0x02`, corresponding to "Custom1" and "Custom2" in the
-  stock app), the MCU applies all 12 writes.
+* When `tag=0x04 value != 0x00`, the MCU applies all 12 writes. The
+  observed non-zero values are `0x01` and `0x02`. They correspond to
+  "Custom1" and "Custom2" in the stock app.
 
-Client implementations that expose the cluster fields as writable
-entities must therefore either:
+Thus, a client implementation that exposes the cluster fields as
+writable entities must do one of these:
 
-1. Pre-set `tag=0x04` to a non-zero value before writing any other
+1. Pre-set `tag=0x04` to a non-zero value before it writes any other
    cluster field, or
-2. Surface the gate to the user (e.g. as a writable select) and
-   document that other cluster edits do not persist while
+2. Show the gate to the user (for example, as a writable select).
+   Document that other cluster edits do not persist when
    `tag=0x04 = 0x00`.
 
 ### 4.5 Storage model
 
 The MCU exposes a single shared field set, **not per-preset slots**.
-This is observable from the status push:
+The status push shows this:
 
-* Writing a non-Default `tag=0x04` followed by new values for tags
-  `0x05..0x0F` updates the corresponding status TLVs `0x18..0x23`.
-* Subsequently writing `tag=0x04 = 0x00` flips status TLV `0x18` to
-  zero but leaves status TLVs `0x19..0x23` unchanged. Switching back
-  to the same non-Default `tag=0x04` value does not restore any
-  "remembered" per-preset values — TLVs `0x19..0x23` continue to
-  reflect whatever was last written.
+* A write of a non-Default `tag=0x04`, then new values for tags
+  `0x05..0x0F`, updates the related status TLVs `0x18..0x23`.
+* A later write of `tag=0x04 = 0x00` sets status TLV `0x18` to zero.
+  Status TLVs `0x19..0x23` do not change. A switch back to the same
+  non-Default `tag=0x04` value does not restore "remembered"
+  per-preset values. TLVs `0x19..0x23` continue to show the last
+  written values.
 
-The `tag=0x04` byte is therefore an active-profile label, not a slot
-selector. There is no per-preset storage within the firmware's
-observable state.
+Thus, the `tag=0x04` byte is an active-profile label, not a slot
+selector. The observable state of the firmware has no per-preset
+storage.
 
 ### 4.6 Coexistence with `setAutoMode*` on the same CMD byte
 
-The same CMD `02 02 55` is used by an older multi-TLV builder for
-auto-mode preferences. Function entry `0x42007512`, dispatcher key
-`0x5502`. Annotated disassembly of its klv_pack sequence:
+An older multi-TLV builder for auto-mode preferences uses the same
+CMD `02 02 55`. Its function entry is `0x42007512` and its dispatcher
+key is `0x5502`. This is the annotated disassembly of its klv_pack
+sequence:
 
 ```
 ;  --- function prologue: stash caller args ---
@@ -286,14 +292,15 @@ auto-mode preferences. Function entry `0x42007512`, dispatcher key
 
 The auto-pref builder writes local tags `0x02` and `0x03`; the
 bulk-prefs builder (`0x420075a6`) writes local tags `0x04..0x0F`. The
-two namespaces are disjoint, so both subsystems can share the same CMD
-byte. The MCU's parser dispatches on tag IDs within the `02 02 55`
-payload, applying changes selectively per tag.
+two namespaces are disjoint. Thus, both subsystems can share the same
+CMD byte. The MCU parser dispatches on the tag IDs in the `02 02 55`
+payload. It applies changes selectively for each tag.
 
-This explains why an ESPHome component that already implements
-`setAutoMode*` writes against `CMD 02 02 55` can add a bulk-preferences
-SET against the same CMD byte without conflict — the local-tag
-namespaces never overlap.
+This explains a result for an ESPHome component that already
+implements `setAutoMode*` writes against `CMD 02 02 55`. That
+component can also add a bulk-preferences SET against the same CMD
+byte. There is no conflict, because the local-tag namespaces never
+overlap.
 
 ---
 
@@ -301,12 +308,12 @@ namespaces never overlap.
 
 The 12 local tags in the bulk write correspond to the 12 status TLVs
 that the MCU pushes for the four cluster subsystems. The mapping is
-monotonic: **`set_tag = status_tlv − 0x14`**, with field lengths
-matching exactly.
+monotonic: **`set_tag = status_tlv − 0x14`**. The field lengths are
+exactly the same.
 
 | SET tag | Length  | Status TLV | Field                       |
 |---------|---------|------------|-----------------------------|
-| `0x04`  | 1 B     | `0x18`     | sleep_type (gate; see §4.4) |
+| `0x04`  | 1 B     | `0x18`     | sleep_type (gate, §4.4)     |
 | `0x05`  | 1 B     | `0x19`     | quick_clean_enabled         |
 | `0x06`  | LE16    | `0x1A`     | quick_clean_minutes         |
 | `0x07`  | 1 B     | `0x1B`     | quick_clean_fan             |
@@ -319,8 +326,8 @@ matching exactly.
 | `0x0E`  | 1 B     | `0x22`     | daytime_fan_mode            |
 | `0x0F`  | 1 B     | `0x23`     | daytime_fan_level           |
 
-Cluster grouping (purely organisational, not enforced by the
-protocol):
+Cluster grouping (organisational only; the protocol does not enforce
+it):
 
 * Sleep: `0x04` (type) + `0x0B` (fan) + `0x0C` (minutes)
 * Quick-clean: `0x05` (enabled) + `0x07` (fan) + `0x06` (minutes)
@@ -336,17 +343,18 @@ daytime cluster.
 ## 6. CMD `02 05 55` (key `0x5505`) — analyzed, orthogonal to preferences
 
 This CMD was a candidate for the sleep-preferences SET before the
-bulk-write at key `0x5502` was identified (§4). It is documented here
-so a future contributor can recognise the channel without re-walking
-the analysis.
+analysis identified the bulk-write at key `0x5502` (§4). This section
+documents it so that a future contributor can recognise the channel.
+That contributor then does not have to walk through the analysis again.
 
-For the gap-analysis context — how this CMD fits into the broader
-inventory of MCU commands the component does not yet use — see
+For the gap-analysis context, refer to
 [`MCU_2.0.0_baseline.md` §5.2](./MCU_2.0.0_baseline.md#52-cmd-02-05-55--orthogonal-channel).
+It shows how this CMD fits into the broader inventory of MCU commands
+that the component does not use yet.
 
 ### 6.1 Site A — function `0x4200726e`, dispatcher call at `0x420072b0`
 
-Builds a single-TLV payload then dispatches:
+The function builds a single-TLV payload, then dispatches:
 
 ```
 ;  --- prologue ---
@@ -371,8 +379,9 @@ Wire bytes: `A5 22 <ctr> 07 00 <chk> 02 05 55 00 01 01 <byte>`.
 
 ### 6.2 Site B — function `0x42007354`, dispatcher call at `0x4200738c`
 
-Builds a `{tag=0x03, len=0}` empty-value TLV — the conventional shape
-of a query / "report this field" message in this firmware family:
+The function builds a `{tag=0x03, len=0}` empty-value TLV. In this
+firmware family, this is the conventional shape of a query / "report
+this field" message:
 
 ```
 ;  --- klv_pack (only one call): writes {0x03, 0x00} — NO value ---
@@ -391,17 +400,17 @@ Wire bytes: `A5 22 <ctr> 06 00 <chk> 02 05 55 00 03 00`.
 
 ### 6.3 Empirical behavior
 
-Frames matching the site-A shape (single-byte write at local tag
-`0x01`) sent on-device produce a clean `0x12` ACK from the MCU but no
-change to any status TLV — including the 12 preference TLVs at
-`0x18..0x23` and the surrounding diagnostic TLVs at `0x16/0x17`. The
-MCU recognises the CMD byte and the frame, but the data is consumed by
-a subsystem that does not surface state in the status push.
+On-device frames with the site-A shape (single-byte write at local tag
+`0x01`) produce a clean `0x12` ACK from the MCU. But they cause no
+change to any status TLV. This includes the 12 preference TLVs at
+`0x18..0x23` and the adjacent diagnostic TLVs at `0x16/0x17`. The MCU
+recognises the CMD byte and the frame. But a subsystem consumes the
+data, and that subsystem does not show its state in the status push.
 
 ### 6.4 Hypothesis (based on call-site context, unverified)
 
-The site-A function `0x4200726e` is invoked from two upstream callers
-at PCs `0x420010ec` and `0x42001432`. Both callers:
+Two upstream callers at PCs `0x420010ec` and `0x42001432` call the
+site-A function `0x4200726e`. Both callers:
 
 * Increment a counter at DRAM `0x3fc9d7a4` immediately before the call.
 * Memcpy a 20-byte struct in the same basic block.
@@ -411,15 +420,15 @@ at PCs `0x420010ec` and `0x42001432`. Both callers:
   `filter algorithm version = 0x%04x`.
 
 The "increment counter → memcpy struct → emit single-byte report"
-pattern matches a periodic filter-usage report channel, and the
-surrounding filter-related string constants reinforce that
-association. However: no caller of `0x4200726e` was traced to
-completion, and the 20-byte struct contents were not extracted. The
-"filter monitor channel" association is therefore a hypothesis based
-on circumstantial call-site context, not on inspecting the data that
-the site actually writes. Independent verification (e.g. capturing
-this CMD's emission during a filter-life event on the stock firmware)
-remains open.
+pattern matches a periodic filter-usage report channel. The adjacent
+filter-related string constants make that association stronger. But
+the analysis did not trace any caller of `0x4200726e` to completion.
+It also did not extract the contents of the 20-byte struct. Thus, the
+"filter monitor channel" association is a hypothesis from
+circumstantial call-site context. It does not come from an inspection
+of the data that the site actually writes. Independent verification
+remains open (for example, a capture of this CMD's emission during a
+filter-life event on the stock firmware).
 
 ---
 
@@ -431,8 +440,8 @@ remains open.
 * `strings -n 5` — DROM symbol extraction
 * `riscv32-esp-elf-objdump -D -b binary -m riscv:rv32 -M no-aliases
   --adjust-vma=0x42000020 /tmp/stock_irom.bin` — IROM disassembly
-  (RV32 with no-aliases option suppresses pseudo-instruction
-  expansion, making compiler-emitted patterns easier to grep)
+  (with RV32, the no-aliases option suppresses pseudo-instruction
+  expansion, so compiler-emitted patterns are easier to grep)
 
 ### 7.2 ESP image segment layout
 
@@ -444,7 +453,7 @@ remains open.
 | 3       | IROM (`.text`)   | `0x42000020` | `0x40018`   | `0xE2CA0` |
 | 4       | IRAM             | `0x4038BBE8` | `0x122CC0`  | `0x0A1C4` |
 
-Vaddrs match ESP32-C3 memory layout (DROM at `0x3C0x_xxxx`, DRAM at
+The vaddrs match the ESP32-C3 memory layout (DROM at `0x3C0x_xxxx`, DRAM at
 `0x3FCx_xxxx`, IRAM at `0x4038_xxxx`, IROM at `0x42xx_xxxx`). The
 RISC-V architecture confirms ESP32-C3 specifically (not the older
 Xtensa-based ESP32).
@@ -452,31 +461,32 @@ Xtensa-based ESP32).
 ### 7.3 Why byte-pattern search alone is unreliable
 
 A literal grep for `02 XX 55` byte triples in the image is **not** a
-reliable signal for identifying CMD-byte usage. The compiler emits
-the CMD-bytes constants via paired `c.lui` + `addi` instructions
-(loading a 12-bit immediate into the upper half of `a0`, then adding
-the lower half) rather than storing them as literal byte triples.
+reliable signal to identify CMD-byte usage. The compiler does not
+store the CMD-bytes constants as literal byte triples. It emits them
+with paired `c.lui` + `addi` instructions. These load a 12-bit
+immediate into the upper half of `a0`, then add the lower half.
 Of all 32 possible `02 XX 55` triples in the image:
 
 * `02 04 55` (display) and `02 11 55` (light detect) never appear as
   contiguous byte triples at all.
-* `02 02 55` (auto pref) appears 2× — both in non-code data.
+* `02 02 55` (auto pref) appears 2×, both times in non-code data.
 
-To locate a CMD usage, search the disassembly for the corresponding
-`0x55XX` immediate following an `addi a0, a0, <imm>` after a
-`c.lui a0, 0x5`, and walk backward through the call site to identify
-the function entry.
+To locate a CMD usage:
+
+1. Search the disassembly for the related `0x55XX` immediate that
+   follows an `addi a0, a0, <imm>` after a `c.lui a0, 0x5`.
+2. Walk backward through the call site to identify the function entry.
 
 ### 7.4 Caveat: dispatcher call-site count is not a reliable identifier
 
 Matching by dispatcher call-site count alone is unreliable. The
-bulk-prefs SET at key `0x5502` has a single call site (`0x420075a6`),
-whereas key `0x5505` has two (`0x4200726e` + `0x42007354`). A
-superficial multiplicity heuristic — assuming a "set" handler should
-appear at the same frequency as related "set" / "get" pairs elsewhere
-in the dispatcher — would have favored the wrong key. Cross-reference
-`klv_pack` signatures (§2.2) and string-pool symbols (§8.3) rather
-than relying on call-site counts.
+bulk-prefs SET at key `0x5502` has a single call site (`0x420075a6`).
+But key `0x5505` has two (`0x4200726e` + `0x42007354`). A superficial
+multiplicity heuristic would have favored the wrong key. This
+heuristic assumes that a "set" handler appears at the same frequency
+as related "set" / "get" pairs elsewhere in the dispatcher. Do not
+rely on call-site counts. Cross-reference the `klv_pack` signatures
+(§2.2) and the string-pool symbols (§8.3) instead.
 
 ---
 
@@ -498,8 +508,8 @@ than relying on call-site counts.
 
 ### 8.2 Dispatcher call sites by key
 
-(All keys reached via the `0x42006e46` dispatcher; repeated from §3.3
-for navigation convenience.)
+(All keys go through the `0x42006e46` dispatcher. This table repeats
+data from §3.3 for easier navigation.)
 
 | Key      | Call-site PCs                                          |
 |----------|--------------------------------------------------------|
@@ -518,9 +528,9 @@ for navigation convenience.)
 
 ### 8.3 DROM string-pool symbols
 
-Identified via `strings -n 5` on segment 0. The function entries
-backing the named symbols were **not** all pinpointed; the symbols
-themselves are reference markers in the data segment.
+`strings -n 5` on segment 0 identified these symbols. The analysis did
+**not** pinpoint all the function entries behind the named symbols.
+The symbols themselves are reference markers in the data segment.
 
 | Symbol                                  | File offset | Vaddr        |
 |-----------------------------------------|-------------|--------------|
@@ -538,43 +548,44 @@ themselves are reference markers in the data segment.
 | `setAutoPreference`                     | 74,440      | `0x3C0F22D0` |
 | `purifier_uart_set_auto_preference`     | 78,840      | `0x3C0F3400` |
 
-GCC's `-fmerge-strings` optimisation pools shorter strings as suffixes
-of longer ones in this image, so multiple `ESP_LOG` sites can
-legitimately reference mid-string offsets that happen to land inside
-larger symbols used elsewhere. Symbol presence alone does not identify
-the function — the byte-store sequence at each call site is the
-authoritative signal.
+In this image, the GCC `-fmerge-strings` optimisation pools shorter
+strings as suffixes of longer ones. Thus, multiple `ESP_LOG` sites can
+legitimately reference mid-string offsets. These offsets can land
+inside larger symbols that other code uses. Symbol presence alone does
+not identify the function. The byte-store sequence at each call site
+is the authoritative signal.
 
 ---
 
 ## 9. Open uncertainties
 
-* The dispatcher (`0x42006e46`) downstream of its queue post was not
-  fully traced. The 24-byte routing struct it produces is consumed by
-  a different task, and the wire-frame assembly logic on that side
-  was not disassembled. Frames produced by the ESPHome component's
-  `build_levoit_message()` helper are byte-identical to what the stock
-  firmware emits for every
-  identified key (verified empirically against fan / auto / display /
-  light-detect / child-lock writes), which strongly suggests the wire
-  shape is fully described by the key + payload pair; but the
-  downstream task is not reverse-engineered here.
+* The analysis did not fully trace the dispatcher (`0x42006e46`)
+  downstream of its queue post. A different task consumes the 24-byte
+  routing struct that the dispatcher produces. The analysis did not
+  disassemble the wire-frame assembly logic on that side. For every
+  identified key, frames from the ESPHome component's
+  `build_levoit_message()` helper are byte-identical to the frames
+  that the stock firmware emits. Empirical checks against fan / auto /
+  display / light-detect / child-lock writes verified this. This
+  strongly suggests that the key + payload pair fully describes the
+  wire shape. But this document does not reverse-engineer the
+  downstream task.
 * The "single shared store" conclusion for the bulk-prefs storage
-  model (§4.5) is based on observable status push state across
-  consecutive writes, not on locating and reading the underlying RAM
-  data structure. An exhaustive scan of MCU RAM around the time of
-  preset switches could surface per-preset slots that aren't reflected
-  in the status push; this has not been done.
-* CMD `02 05 55` (key `0x5505`, §6) is documented as orthogonal to the
-  preference subsystem but the actual subsystem it serves is a
-  hypothesis based on call-site context (§6.4). Confirming it via
-  capture during a stock-firmware filter-life event would close this
-  open question.
-* Keys `0x5104`, `0x5105`, `0x5107`, `0x5144`, `0x5501`, `0x550a`
-  are observed in the dispatcher table but the functions that
-  populate their payloads were not traced. Each represents a small
-  amount of additional reverse-engineering work for a contributor
-  interested in mapping unused MCU features.
+  model (§4.5) comes from the observable status push state across
+  consecutive writes. It does not come from locating and reading the
+  underlying RAM data structure. An exhaustive scan of MCU RAM around
+  the time of preset switches can possibly find per-preset slots that
+  the status push does not show. The analysis did not do this scan.
+* This document records CMD `02 05 55` (key `0x5505`, §6) as
+  orthogonal to the preference subsystem. But the actual subsystem
+  that it serves is a hypothesis from call-site context (§6.4). A
+  capture during a stock-firmware filter-life event can confirm it
+  and close this open question.
+* The dispatcher table shows keys `0x5104`, `0x5105`, `0x5107`,
+  `0x5144`, `0x5501`, `0x550a`. But the analysis did not trace the
+  functions that populate their payloads. Each key is a small amount
+  of additional reverse-engineering work for a contributor who wants
+  to map unused MCU features.
 
 ---
 

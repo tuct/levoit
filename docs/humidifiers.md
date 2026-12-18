@@ -2,23 +2,27 @@
 
 # Levoit humidifiers on the `levoit` component: plan
 
-Three Levoit humidifiers have been opened, probed and decoded so far, each by a
-different person, each in a different shape: one is a `model:` on the
-component, one is a separate component in an open PR, one is a standalone
-YAML in an issue. This page is the plan for bringing all of them, and the next
-ones, onto the [`levoit`](../components/levoit/README.md) component as plain
-`model:` entries with one shared set of entities, one device-folder layout and
-one chapter in [LEVOIT_UART.md](../LEVOIT_UART.md).
+Until now, three different persons opened, probed and decoded three Levoit
+humidifiers. Each result has a different shape:
 
-The humidifiers speak the same frame as the purifiers, so the component already
-fits. What they add is a second baud rate, two more status layouts, and a
-handful of entities the purifiers do not have.
+* One is a `model:` on the component.
+* One is a separate component in an open PR.
+* One is a standalone YAML in an issue.
+
+This page is the plan to move all of them, and the next ones, onto the
+[`levoit`](../components/levoit/README.md) component as plain `model:` entries.
+The plan has one shared set of entities, one device-folder layout and one
+chapter in [LEVOIT_UART.md](../LEVOIT_UART.md).
+
+The humidifiers use the same frame as the purifiers, so the component already
+fits. They add a second baud rate, two more status layouts, and a
+small number of entities that the purifiers do not have.
 
 ## Where each device stands
 
 | Device | Protocol | Status | Who | Where |
 |--------|----------|--------|-----|-------|
-| **Superior 6000S** (LEH-S601S / S602S) | TLV, 115200, `cmd[0] = 02`, status `02 30 55` | `model: SUPERIOR6000S` since #64; runs on the stock module on two units | decode by Jyers, pins and tests by egoleos, jasongill, rebpdx | [issue #10](https://github.com/tuct/levoit/issues/10), [discussion #78](https://github.com/tuct/levoit/discussions/78), [`devices/levoit-superior-6000s`](../devices/levoit-superior-6000s/) |
+| **Superior 6000S** (LEH-S601S / S602S) | TLV, 115200, `cmd[0] = 02`, status `02 30 55` | `model: SUPERIOR6000S` from #64; runs on the stock module on two units | decode by Jyers, pins and tests by egoleos, jasongill, rebpdx | [issue #10](https://github.com/tuct/levoit/issues/10), [discussion #78](https://github.com/tuct/levoit/discussions/78), [`devices/levoit-superior-6000s`](../devices/levoit-superior-6000s/) |
 | **LV600S** (LUH-A602S-WEUR, EU) | fixed layout, **9600**, `cmd[0] = 01`, status `01 10 41` / `01 11 41`, 20 bytes in the captures | development component `lv600s_humidifier` merged in [#152](https://github.com/tuct/levoit/pull/152), tested on one EU unit with MCU 1.0.56 | mvs90 | [device notes and UART captures](../devices/levoit-lv600s/) |
 | **Dual 200S** (LUH-D302S-WDE) | fixed layout, **9600**, `cmd[0] = 01`, status `01 C1 40`, 25 bytes | standalone single-file YAML (MIT) with an inline parser, works on one unit with a XIAO ESP32-C3 added | gorischek | [issue #66](https://github.com/tuct/levoit/issues/66) |
 | **OasisMist 450S** (LUH-O451S-WEU, EU) | fixed layout, **9600**, `cmd[0] = 01`, status `01 11 41` / `01 10 41`, 28 bytes; the MCU pushes status on every panel press | `model: OASISMIST450S` on the component, decoded from captures of the stock ESP and MCU 1.0.21; tested on hardware with an added XIAO ESP32-C3 | tuct | [UART captures](../devices/levoit-oasismist-450s/uart/), [common.yaml](../devices/levoit-oasismist-450s/common.yaml) |
@@ -26,14 +30,14 @@ handful of entities the purifiers do not have.
 | OasisMist LV450S / LV600S (US) | unknown | FCC filings only, nobody has opened one | — | [adding-a-new-device.md](./adding-a-new-device.md) |
 
 The tested EU LV600S uses the original ESP32-SOLO-1C with the MCU link on
-GPIO17 (TX) and GPIO16 (RX). See each device's hardware notes for its
-module and UART connections before using a replacement ESP.
+GPIO17 (TX) and GPIO16 (RX). Before you use a replacement ESP, refer to the
+hardware notes of each device for its module and UART connections.
 
 ## The protocols side by side
 
-Frame, counter and checksum are the ones in
-[LEVOIT_UART.md](../LEVOIT_UART.md#frame-format) for every model. The
-Superior is a TLV device like the Vital; the two LUH models are fixed-field
+For every model, the frame, counter and checksum are the ones in
+[LEVOIT_UART.md](../LEVOIT_UART.md#frame-format). The
+Superior is a TLV device like the Vital. The two LUH models are fixed-field
 devices like the Core purifiers, and the two share most of their command set.
 
 ### Fixed-layout humidifiers (LV600S, Dual 200S) against the Core purifiers
@@ -71,30 +75,35 @@ Status layouts, payload offsets:
 | warm level | 13: 0..3 | — |
 | fault code | 15 | unknown |
 
-Same family, two layouts, so each decode is guarded by model, as the Core 300S
-already is. Everything in the Dual 200S column comes from gorischek's YAML; the
-captures behind it are not in the issue yet.
+The family has two layouts, so a model guard protects each decode, as for the
+Core 300S. Everything in the Dual 200S column comes from the YAML of gorischek.
+The captures behind it are not in the issue yet.
 
 ### Superior 6000S
 
-TLV under `02 30 55`, decoded in
-[`superior_status.cpp`](../components/levoit/superior_status.cpp): power, MCU
-version, cover, tank, display, humidifying, target, humidity, temperature,
-mode (Manual, Sleep, Humidity, Auto), fan speed 1..9, auto profile, dry mode
-block, filter life, display lock. Commands under `02 xx 55` and `02 xx 50`,
-built in [`superior_commands.cpp`](../components/levoit/superior_commands.cpp).
-Already on the component; the only gap is that none of it is written up in
-LEVOIT_UART.md.
+The status is TLV under `02 30 55`. The decoder is
+[`superior_status.cpp`](../components/levoit/superior_status.cpp). It decodes
+these fields:
+
+* power, MCU version, cover, tank, display, humidifying
+* target, humidity, temperature
+* mode (Manual, Sleep, Humidity, Auto), fan speed 1..9, auto profile
+* dry mode block, filter life, display lock
+
+The commands are under `02 xx 55` and `02 xx 50`. The builder is
+[`superior_commands.cpp`](../components/levoit/superior_commands.cpp).
+This model is already on the component. The only gap: LEVOIT_UART.md does not
+describe any of it.
 
 ## One entity set for all humidifiers
 
 ESPHome has no humidifier domain, so the Superior maps the device onto the
 `fan` entity: power, mist level as speed, operating mode as preset. The other
-two follow that, so the Home Assistant panel
-([levoit-esphome-ha](https://github.com/tuct/levoit-esphome-ha), with mvs90's
-humidifier work in its PR #64, and gorischek's
-[humidifier-card](https://github.com/gorischek/humidifier-card)) sees the same
-entities on every model.
+two do the same. Thus the Home Assistant panel sees the same entities on every
+model. The panel is
+[levoit-esphome-ha](https://github.com/tuct/levoit-esphome-ha), with the
+humidifier work of mvs90 in its PR #64, and the
+[humidifier-card](https://github.com/gorischek/humidifier-card) of gorischek.
 
 | Platform | `type` | Superior 6000S | LV600S | Dual 200S | State |
 |----------|--------|----------------|--------|-----------|-------|
@@ -114,9 +123,9 @@ entities on every model.
 | `text_sensor` | `fault` | — | E1..E6 from offset 15 | — | **new** |
 
 Two of the switches (display on the Dual, auto-off) have no status field in
-the frames seen so far. The component keeps them at the last acknowledged
-value, as gorischek's YAML does, and the README says so. A capture with each
-toggled may yet find the byte.
+the frames seen until now. The component keeps them at the last acknowledged
+value, as the YAML of gorischek does, and the README says so. A capture with
+each switch toggled can possibly find the byte.
 
 ## Steps
 
@@ -128,34 +137,42 @@ that interface and replay the UART captures through the shared core.
 
 ### 1. Collect what is missing (now)
 
-* **Dual 200S, issue #66**: ask gorischek whether the YAML, teardown notes and
-  photos may be integrated, credited to them; ask for the UART logs the decode
-  came from (the YAML's receive-only mode prints both directions), one action
-  per file: power on and off, each mist level, a target change, auto-off on and
-  off, display on and off, tank off and on, a minute idle; the MCU version;
-  and whether they will flash a test build.
+* **Dual 200S, issue #66**: ask gorischek these questions:
+  * Can the project integrate the YAML, teardown notes and photos, with
+    credit to them?
+  * Can they send the UART logs that the decode came from? The receive-only
+    mode of the YAML prints both directions. Ask for one action per file.
+    The actions: power on and off, each mist level, a target change, auto-off
+    on and off. Also display on and off, tank off and on, a minute idle.
+  * What is the MCU version?
+  * Will they flash a test build?
 * **LV600S, #152**: the [90 captured frames](../devices/levoit-lv600s/uart/README.md)
   cover status polls, panel changes, mode and mist writes, timer expiry and
   button events on EU MCU 1.0.56. The stock ESP's cold-start handshake
   remains outside those captures.
-* **Superior 6000S**: the Jyers protocol sheet from issue #10 and egoleos'
-  frames from #78 go under `devices/levoit-superior-6000s/uart/`, so the
-  decoder has a capture to cite like every other model.
+* **Superior 6000S**: put the Jyers protocol sheet from issue #10 and the
+  frames of egoleos from #78 under `devices/levoit-superior-6000s/uart/`. Then
+  the decoder has a capture to cite, as every other model has.
 
 ### 2. Device folders
 
-One shape, [`devices/levoit-superior-6000s/`](../devices/levoit-superior-6000s/)
-as the template: `README.md` (quick facts, teardown, pins, both installs,
-entities, credits), `common.yaml`, `<model>.yaml` and `_dev.yaml`, `-c3`
-variants, builder files from `make-builder-yaml.ps1`, `uart/`,
-`secrets-example.yaml`. `uart:` at 9600 for the LUH models. Photos with
-permission, EXIF stripped.
+All device folders have one shape. The template is
+[`devices/levoit-superior-6000s/`](../devices/levoit-superior-6000s/). It
+contains these files:
+
+* `README.md` (quick facts, teardown, pins, both installs, entities, credits)
+* `common.yaml`, `<model>.yaml` and `_dev.yaml`, `-c3` variants
+* builder files from `make-builder-yaml.ps1`
+* `uart/`, `secrets-example.yaml`
+
+The LUH models use `uart:` at 9600. Photos only with permission, with EXIF
+stripped.
 
 * `devices/levoit-dual200s/` from the issue: six screws, two under the rubber
-  feet, housing pulls off, coated board, XIAO on IO18 / IO19 with the stock
-  module's `EN` to GND.
+  feet. The housing pulls off. The board is coated. The XIAO is on IO18 / IO19
+  with `EN` of the original module to GND.
 * `devices/levoit-lv600s/` comes with #152 (`HARDWARE.md`, `PROTOCOL.md`,
-  wiring photos); it gets the common file layout when the model moves onto
+  wiring photos). It receives the common file layout when the model moves onto
   the component.
 
 ### 3. Component: the fixed-layout humidifier family
@@ -164,16 +181,16 @@ permission, EXIF stripped.
   `BinarySensorType::TANK_REMOVED`; `SelectType::WARM_LEVEL` (or a number);
   `TextSensorType::FAULT`; `CommandType::requestHumidifierStatus`,
   `setAutoOffOn/Off`, `setWarmLevel`. `__init__.py`: both models in
-  `VALID_MODELS`; the platforms get the new `type:` names.
+  `VALID_MODELS`; the platforms receive the new `type:` names.
 * `humidifier_status.cpp`: `decode_lv600s_status()` (20 bytes, the table above)
   and `decode_dual200s_status()` (25 bytes), each with a `payload_len` check
   first, publishing through the existing `publish_*` and `apply_fan_status()`.
   Raw mode values differ per model and from the component's fan modes (component
   Auto is raw 2): one small per-model map, not a shared guess.
 * `humidifier_commands.cpp`: the shared frames (power, display, Wi-Fi LED,
-  timer) fall through to the Core builders; the family's own frames (mist level
-  payload, warm level, humidity target per mode, auto-off, status request) are
-  built here, guarded by model where the two differ.
+  timer) fall through to the Core builders. This file builds the frames of the
+  family itself (mist level payload, warm level, humidity target per mode,
+  auto-off, status request). A model guard applies where the two differ.
 * `decoder.cpp`: route `01 11 41` and the `0x12` reply to `01 10 41` for the
   LV600S, `01 C1 40` and the `0x12` reply to `01 C0 40` for the Dual 200S; add
   both to the status-frame predicate so dedup treats them as status.
@@ -183,9 +200,9 @@ permission, EXIF stripped.
   from the empty ACK after a settings write. Unsolicited Dual 200S reporting
   still needs capture evidence.
 * Command confirmation: #152 confirms setters from the next status, not the
-  ACK alone, and drops pending writes on a tank, water or fault condition. Keep
-  that as the behaviour for both LUH models; it is what the one hardware test
-  verified.
+  ACK alone. It drops pending writes on a tank, water or fault condition. Keep
+  that as the behaviour for both LUH models. The one hardware test verified
+  this behaviour.
   The LV600S also requires fresh confirmed power for settings writes, accepts
   explicit power-off, and keeps an unconfirmed timer preset for the next
   power-on. Carry those rules forward with the #152 startup tests.
@@ -203,10 +220,11 @@ permission, EXIF stripped.
 
 ### 5. Docs and change log
 
-* `LEVOIT_UART.md`: a **Humidifiers** chapter: the Superior TLV tags and
-  commands (missing today), the fixed-layout family with both status layouts
-  and the command table above, each row with the capture it rests on.
-* `README.md`: the humidifier table gets a row per model with the install
+* `LEVOIT_UART.md`: a **Humidifiers** chapter with these items:
+  * The Superior TLV tags and commands (missing today).
+  * The fixed-layout family with both status layouts and the command table
+    above. Each row has the capture it rests on.
+* `README.md`: the humidifier table receives a row per model with the install
   methods and the hardware status as reported, no more.
   `components/levoit/README.md`: the model list and the entity table.
 * Fragments per PR, area "Levoit humidifiers" for the shared pieces, the model
@@ -216,38 +234,42 @@ permission, EXIF stripped.
 
 Owners run the `_dev` build and report entity by entity: jasongill and egoleos
 (Superior 6000S), mvs90 (LV600S), gorischek (Dual 200S). Until a report
-arrives a model says "compiles, not tested on hardware"; afterwards it says
-what the report says.
+arrives, a model says "compiles, not tested on hardware". After the report, it
+says what the report says.
 
 ## Decisions and open questions
 
 * **`fan` stays the humidifier's main entity.** ESPHome has no humidifier
   component, the Superior already works this way, and the HA panel builds on it.
-  The level and mode vocabulary differs per model; the YAML of each device
+  The level and mode vocabulary differs per model. The YAML of each device
   only exposes what the model has.
-* **Separate component or `model:`?** `model:`. The frame, counter, checksum,
-  ACK handling, Wi-Fi LED, timer and most entities are shared; a second
+* **Separate component or `model:`?** `model:`. The models share the frame,
+  counter, checksum, ACK handling, Wi-Fi LED, timer and most entities. A second
   component (the #152 stepping stone) duplicates them and drifts. The
-  stepping stone can merge first if that gets the LV600S to users sooner; the
+  stepping stone can merge first if that brings the LV600S to users sooner. The
   move onto the component then follows step 3.
-* **Baud rate** stays a YAML setting; nothing in the component reads it.
-* **Status without a push.** Whether the LUH MCUs push status on a panel button
-  press, or only answer polls, decides how often the component asks. The
-  captures from step 1 answer it.
+* **Baud rate** stays a YAML setting. Nothing in the component reads it.
+* **Status without a push.** Do the LUH MCUs push status on a panel button
+  press, or only answer polls? The answer decides how often the component
+  asks. The captures from step 1 answer it.
 * **Unknown bytes** in the Dual 200S status (5..8, 14..24): display, auto-off
   and water-shortage are the candidates, by analogy with the LV600S.
 * **OasisMist LV450S / LV600S (US)**: likely the same family as the EU LV600S,
-  but nobody has opened one; a request in the discussion thread. The EU
+  but nobody has opened one. A request is in the discussion thread. The EU
   OasisMist 450S is captured: LV600S offsets 0–14 shifted by one byte, plus
   a night light, in [its captures](../devices/levoit-oasismist-450s/uart/).
 * **Home Assistant's `humidifier` entity: parked.** HA has a
   [humidifier domain](https://www.home-assistant.io/integrations/humidifier/)
-  (on/off, target humidity, current humidity, modes, action) that would hold
-  the target and modes natively. ESPHome cannot produce one: the native API
-  of ESPHome 2026.5.3 defines no humidifier entity kind (Climate, Fan,
-  WaterHeater and the rest, no humidifier), and aioesphomeapi has no type for
-  it either. The routes that exist, an MQTT `humidifier` with discovery next
-  to the native API, an HA-side wrapper in levoit-esphome-ha, or a humidifier
-  component upstream in ESPHome, are all out of scope for now. The HA entity
-  also has no slot for tank, water or fault, which would stay binary and text
-  sensors. Revisit if ESPHome adds the entity.
+  (on/off, target humidity, current humidity, modes, action). It can hold
+  the target and modes natively. ESPHome cannot produce one:
+  * The native API of ESPHome 2026.5.3 defines no humidifier entity kind
+    (Climate, Fan, WaterHeater and the rest, no humidifier).
+  * aioesphomeapi has no type for it either.
+
+  These routes exist, but they are all out of scope for now:
+  * An MQTT `humidifier` with discovery, adjacent to the native API.
+  * An HA-side wrapper in levoit-esphome-ha.
+  * A humidifier component upstream in ESPHome.
+
+  The HA entity also has no slot for tank, water or fault. These stay binary
+  and text sensors. Revisit if ESPHome adds the entity.
