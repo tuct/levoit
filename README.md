@@ -29,31 +29,31 @@ No cloud, native Home Assistant, and the features of the stock app.
 ## Why
 
 I like Wi-Fi air purifiers, but not that they all depend on a cloud service.
-Most of them pair an ESP32 for Wi-Fi with a separate MCU that runs the purifier
-(fan, sensors, auto mode), linked over UART. This project replaces the ESP32's
-firmware with ESPHome and speaks the MCU's protocol, so the purifier works
-without the vendor app.
+Most of them have an ESP32 for Wi-Fi and a separate MCU that runs the purifier
+(fan, sensors, auto mode). The ESP32 and the MCU connect over UART. This project
+replaces the ESP32 firmware with ESPHome. ESPHome uses the MCU protocol, so the
+purifier works without the vendor app.
 
 - **No cloud.** The device talks to Home Assistant over the local ESPHome API. No VeSync account.
-- **The stock features.** Speeds, modes, sensors, filter life, display and child lock, as far as each model has them.
+- **The stock features.** Speeds, modes, sensors, filter life, display and child lock, if the model has them.
 - **Updates from Home Assistant.** The [Levoit ESPHome](#home-assistant) integration installs new releases for you.
-- **Reversible.** Back up the stock firmware before flashing, or leave the original ESP in place and add your own.
+- **Reversible.** Back up the stock firmware before you flash. Or leave the original ESP in place and add your own.
 
 The protocol, frame by frame: [LEVOIT_UART.md](./LEVOIT_UART.md).
 
 ## Devices
 
-Click a model for its guide: teardown, wiring and YAML. How the firmware gets on the device:
+Click a model for its guide: teardown, wiring and YAML. The methods to put the firmware on the device:
 
-- 🟢 **Flash**: flash the device's own ESP32. Works on most Levoits; back up the stock firmware first.
-- 🔵 **Add ESP**: wire in your own ESP32 and hold the original in reset (`EN` to GND). Needed where secure boot blocks flashing, and reversible.
+- 🟢 **Flash**: flash the device's own ESP32. This method works on most Levoits. Back up the stock firmware first.
+- 🔵 **Add ESP**: connect your own ESP32 and hold the original in reset (`EN` to GND). Use this method where secure boot blocks flashing. It is reversible.
 - 🔴 **Custom HW**: replace the controller board.
 
 How easy the unit is to open: 🟩🟩🟩 Easy · 🟧🟧⬜ Medium · 🟥⬜⬜ Hard.
 
 ### Levoit air purifiers
 
-All on the <a href="./components/levoit/README.md"><code>levoit</code></a> component.
+All use the <a href="./components/levoit/README.md"><code>levoit</code></a> component.
 
 <table>
 <tr>
@@ -158,8 +158,8 @@ All on the <a href="./components/levoit/README.md"><code>levoit</code></a> compo
 
 ### Levoit humidifiers
 
-The same approach: a Levoit humidifier is another `model:` of the <a href="./components/levoit/README.md"><code>levoit</code></a>
-component. Where each one stands: [docs/humidifiers.md](./docs/humidifiers.md).
+The same approach applies: a Levoit humidifier is another `model:` of the <a href="./components/levoit/README.md"><code>levoit</code></a>
+component. The status of each humidifier: [docs/humidifiers.md](./docs/humidifiers.md).
 
 <table>
 <tr>
@@ -228,7 +228,7 @@ component. Where each one stands: [docs/humidifiers.md](./docs/humidifiers.md).
 | [Vital 100S](./devices/levoit-vital100s) | 🟢 / 🔵 | 221 m³/h | 23–52 dB | Easy | Pet mode; [detailed teardown](./devices/levoit-vital100s/README.md#2-disassembly) |
 | [Vital 200S (Pro)](./devices/levoit-vital200s) | 🟢 / 🔵 | 415 m³/h | 23–58 dB | Easy | |
 | [Everest Air](./devices/levoit-everest-air) | 🟢 / 🔵 | 612 m³/h | 24–56 dB | Easy | Vent louver, PM1.0/2.5/10, Turbo |
-| [Sprout](./devices/levoit-sprout) | 🟢 / 🔵 | 145 m³/h | 22–47 dB | Easy | White-noise audio (I2S MP3) via [`levoit_audio`](./components/levoit_audio/README.md) |
+| [Sprout](./devices/levoit-sprout) | 🟢 / 🔵 | 145 m³/h | 22–47 dB | Easy | White-noise audio (I2S MP3) with [`levoit_audio`](./components/levoit_audio/README.md) |
 | [Eleva 300X](./devices/levoit-eleva-300x) | 🟢 / 🔵 | 273 m³/h | 20–50 dB | Medium | Runs on a XIAO ESP32-C3 replacement (fan speed, PM/AQI confirmed); stock-module config untested |
 | [Vital Pet Pro](./devices/levoit-vital-pet-pro) | 🟢 / 🔵 | 251 m³/h | — | Hard | Self clean, TVOC; tested on the stock module and on a XIAO ESP32-C3 |
 | [LV-PUR 131S](./devices/levoit-lv131s/) | 🔴 | — | — | Medium | ESP12F → ESP32-C3, PM1003 → PM5003 |
@@ -243,17 +243,17 @@ component. Where each one stands: [docs/humidifiers.md](./docs/humidifiers.md).
 |------------|---------|------|---------------|-------------|----------|
 | [LV600S / LUH-A602S-WEUR](./devices/levoit-lv600s) | 🟢 | 6 L | — | Easy | Warm/cool mist, verified on one EU unit with MCU 1.0.56 |
 | [Superior 6000S](./devices/levoit-superior-6000s) | 🟢 / 🔵 | 6 L | 500 mL/h | Easy | Untested on hardware; temperature + humidity sensors |
-| Dual 200S (LUH-D302S) | 🔵 / 🟢 untried | — | — | Easy | Planned as `model: DUAL200S`, see [#66](https://github.com/tuct/levoit/issues/66) |
+| Dual 200S (LUH-D302S) | 🔵 / 🟢 untried | — | — | Easy | Planned as `model: DUAL200S`, refer to [#66](https://github.com/tuct/levoit/issues/66) |
 
-CADR, noise, tank and output are manufacturer specs. Disassembly is a rough
-effort estimate; check the guide before you start.
+CADR, noise, tank and output are manufacturer specs. Disassembly is an approximate
+estimate of the effort. Read the guide before you start.
 
 </details>
 
 ### More Levoit: custom hardware
 
-Older or non-smart models, rebuilt around a new controller. Each has a full
-build guide and YAML here.
+Older or non-smart models, rebuilt with a new controller. Each model has a full
+build guide and YAML in this repository.
 
 <table>
 <tr>
@@ -287,14 +287,16 @@ build guide and YAML here.
 </tr>
 </table>
 
-Elsewhere: a [non-smart Core 300 with a broken PCB](https://www.reddit.com/r/homeassistant/comments/1rqz9gq/turned_a_broken_dumb_air_purifier_into_a_smart/)
-wired straight to an ESP32 (Reddit),
-[thennen/esp32_levoit_core_300](https://github.com/thennen/esp32_levoit_core_300),
-a XIAO ESP32-C6 in a non-smart Core 300 that presses the touch buttons and reads
-the speed while the panel keeps working, and the
-[Core300-P](https://shop.silocitylabs.com/products/core300-p), a ready-made
-ESP32-C6 controller for the non-smart Core 300-P from Silo City Labs (check the
-Intertek number on the back, 5014566 or 5030453, before ordering).
+Elsewhere:
+
+- A [non-smart Core 300 with a defective PCB](https://www.reddit.com/r/homeassistant/comments/1rqz9gq/turned_a_broken_dumb_air_purifier_into_a_smart/),
+  wired directly to an ESP32 (Reddit).
+- [thennen/esp32_levoit_core_300](https://github.com/thennen/esp32_levoit_core_300):
+  a XIAO ESP32-C6 in a non-smart Core 300. It presses the touch buttons and reads
+  the speed. The panel continues to work.
+- The [Core300-P](https://shop.silocitylabs.com/products/core300-p): a ready-made
+  ESP32-C6 controller from Silo City Labs for the non-smart Core 300-P. Before you
+  order, check the Intertek number on the back: 5014566 or 5030453.
 
 ### Philips
 
@@ -328,7 +330,7 @@ CoAP, with no flashing: [docs/philips-coap.md](./docs/philips-coap.md).
 
 ### Other brands
 
-Someone else's projects, listed so you can find them. Not maintained here.
+Projects by other people, listed so that you can find them. This repository does not maintain them.
 
 | Model | Brand | Method | Project |
 |-------|-------|--------|---------|
@@ -337,7 +339,7 @@ Someone else's projects, listed so you can find them. Not maintained here.
 | Mi Air Purifier 3 / 3H / 3C, Pro H, Smart 4 / 4 Lite / 4 Pro / Elite | Xiaomi | 🟢 Flashes the built-in ESP | [dhewg/esphome-miot](https://github.com/dhewg/esphome-miot), also other MIoT devices |
 
 > [!TIP]
-> **Got another purifier or humidifier running ESPHome?** Open a
+> **Do you have another purifier or humidifier that runs ESPHome?** Open a
 > [pull request](https://github.com/tuct/levoit/pulls) or start a
 > [discussion](https://github.com/tuct/levoit/discussions). In-repo components
 > and external projects are both welcome.
@@ -346,11 +348,13 @@ Someone else's projects, listed so you can find them. Not maintained here.
 
 ## Get started
 
-1. **Find your model** above and open its guide.
-2. **Choose a route.** 🟢 Flash the purifier's own ESP32, after backing up the
-   stock firmware. Or 🔵 add your own board and leave the original in place;
-   the recommended modules are the [Seeed XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link) and
-   [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link).
+1. **Find your model** above.
+2. **Open its guide.**
+3. **Choose a route.**
+   - 🟢 Flash the purifier's own ESP32. Back up the stock firmware first.
+   - 🔵 Or add your own board and leave the original in place.
+     The recommended modules are the [Seeed XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link) and
+     [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link).
 
    <table>
    <tr><th><a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-S3</a></th><th><a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-C3</a></th></tr>
@@ -360,14 +364,14 @@ Someone else's projects, listed so you can find them. Not maintained here.
    </tr>
    </table>
 
-3. **Make the config.** In Home Assistant, *Add device* in the
-   [Levoit ESPHome](#home-assistant) integration builds a ready-to-flash config
-   from the model's template; you add a name and your Wi-Fi. Or start from the
-   YAML in the device folder and the [component README](./components/levoit/README.md).
+4. **Make the config.** In Home Assistant, use *Add device* in the
+   [Levoit ESPHome](#home-assistant) integration. It builds a ready-to-flash
+   config from the template of the model. You add a name and your Wi-Fi. Or start
+   from the YAML in the device folder and the [component README](./components/levoit/README.md).
 
 Every guide follows the same steps: build, disassembly, flash the original or
-add your own ESP32, assembly. The parts they share are in the
-[install guide](./docs/installing.md).
+add your own ESP32, assembly. The [install guide](./docs/installing.md) has the
+parts that all guides share.
 
 <sub>[↑ Back to top](#readme-top)</sub>
 
@@ -376,14 +380,14 @@ add your own ESP32, assembly. The parts they share are in the
 <img src="./docs/images/logo/levoit-esphome-ha.svg" width="56" align="left" alt="Levoit ESPHome for Home Assistant logo">
 
 **[Levoit ESPHome](https://github.com/tuct/levoit-esphome-ha)** is the
-companion integration. It finds every device running the `levoit` or `philips`
+companion integration. It finds every device that runs the `levoit` or `philips`
 component.
 
 <br clear="left">
 
-- **Updates**: a new release shows up under *Settings → Updates*, and *Install* compiles and uploads it through the ESPHome Device Builder.
-- **Add device**: a ready-to-flash config from a template, for the original ESP, a [XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link) or [ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link), or your own board.
-- **Sidebar page**: every purifier as a card (power, mode, speed, PM2.5, AQI, CADR), a page per device with its settings and air quality history, and a tab with versions, channel and filter %.
+- **Updates**: a new release appears under *Settings → Updates*. *Install* compiles it and uploads it through the ESPHome Device Builder.
+- **Add device**: builds a ready-to-flash config from a template. It supports the original ESP, a [XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link) or [ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link), or your own board.
+- **Sidebar page**: shows every purifier as a card (power, mode, speed, PM2.5, AQI, CADR). Each device has a page with its settings and air quality history. A tab shows versions, channel and filter %.
 
 [![Open your Home Assistant instance and open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=tuct&repository=levoit-esphome-ha&category=integration)
 or follow the [setup steps](https://github.com/tuct/levoit-esphome-ha#installation).
@@ -395,25 +399,25 @@ or follow the [setup steps](https://github.com/tuct/levoit-esphome-ha#installati
 ## Matter and Apple Home
 
 No Home Assistant? [@tadhglewis](https://github.com/tadhglewis) puts these
-purifiers on Matter, built on the [shared protocol core](./docs/shared-core.md)
-of the `levoit` component. You pair them by scanning a QR code, with no cloud
-and no hub.
+purifiers on Matter. This work uses the [shared protocol core](./docs/shared-core.md)
+of the `levoit` component. You pair the purifiers with a QR code. No cloud and
+no hub are necessary.
 
 - **[levoit-matter](https://github.com/tadhglewis/levoit-matter)**: Matter
-  firmware on the purifier's own ESP32, without ESPHome. Power, speed, Auto,
-  filter life, air quality, and Matter OTA updates. It runs on a Core 300S;
-  the other Core models, Vital, Everest Air, Sprout and Eleva 300X build but
-  have not run on hardware yet.
+  firmware on the purifier's own ESP32, without ESPHome. It supports power, speed,
+  Auto, filter life, air quality and Matter OTA updates. It runs on a Core 300S.
+  It also builds for the other Core models, Vital, Everest Air, Sprout and
+  Eleva 300X, but it has not run on that hardware yet.
 - **[esphome-levoit-matter](https://github.com/tadhglewis/esphome-levoit-matter)**
-  (work in progress): the same with ESPHome and the `levoit` component, on a
-  fork of esphome-matter. Runs on one Core 300S.
+  (work in progress): the same function with ESPHome and the `levoit` component,
+  on a fork of esphome-matter. It runs on one Core 300S.
 
 <sub>[↑ Back to top](#readme-top)</sub>
 
 ## Components
 
-The ESPHome external components in this repo. Each README has its supported
-models, configuration reference and change log.
+The ESPHome external components in this repository. Each component README gives
+the supported models, the configuration reference and the change log.
 
 | Component | Devices |
 |-----------|---------|
@@ -422,8 +426,8 @@ models, configuration reference and change log.
 | [`lv600s_humidifier`](./components/lv600s_humidifier/README.md) | The LV600S humidifier |
 | [`philips`](./components/philips/README.md) | Philips / MUJI 600 and 900 series purifiers |
 
-Per-device wiring, teardowns and example YAML live under
-[`devices/`](./devices/README.md), one folder per model.
+The wiring, teardown and example YAML for each device are in
+[`devices/`](./devices/README.md), with one folder for each model.
 
 ## Related projects
 
@@ -437,9 +441,9 @@ Opening a Levoit: [video 1](https://www.youtube.com/watch?v=6wxHpUVcGFc) · [vid
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md): issues, pull requests, what CI runs,
-and what a good contribution looks like. Adding a model that is not listed?
-Start with [docs/adding-a-new-device.md](./docs/adding-a-new-device.md).
+Refer to [CONTRIBUTING.md](./CONTRIBUTING.md) for issues, pull requests, what CI
+runs, and what a good contribution looks like. To add a model that is not in the
+list, start with [docs/adding-a-new-device.md](./docs/adding-a-new-device.md).
 
 - Change log: [CHANGELOG.md](./CHANGELOG.md) for the project, and the [levoit component change log](./components/levoit/README.md#change-log) for component releases
 - Firmware updates from Home Assistant, prebuilt images and a way back to stock: [docs/firmware-updates.md](./docs/firmware-updates.md)
