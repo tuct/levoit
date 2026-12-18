@@ -1396,34 +1396,42 @@ namespace levoit
                 // Superior 6000S: the MCU does not count down on its own - it only
                 // accepts a 'remaining' value pushed to it - so the ESP owns the
                 // timer and refreshes the MCU once a minute.
-                if (this->esp_timer_active_ && now - esp_timer_last_update_ >= 60000)
+                if (this->esp_timer_active_)
                 {
-                    esp_timer_last_update_ = now;
                     uint32_t elapsed_secs = (now - esp_timer_start_millis_) / 1000;
                     uint32_t remaining = (elapsed_secs >= esp_timer_duration_secs_)
                                              ? 0
                                              : (esp_timer_duration_secs_ - elapsed_secs);
-                    uint16_t remaining_min = remaining / 60;
-                    float remaining_hours = remaining / 3600.0f;
 
                     if (remaining > 0)
                     {
-                        ESP_LOGD(TAG, "ESP timer update: %" PRIu32 " sec remaining", remaining);
-                        this->send_timer_update(remaining);
-                        this->publish_sensor(SensorType::TIMER_CURRENT, remaining_hours);
-                        this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT,
-                                                  format_duration_minutes(remaining_min));
+                        if (now - esp_timer_last_update_ >= 60000)
+                        {
+                            esp_timer_last_update_ = now;
+                            uint16_t remaining_min = remaining / 60;
+                            float remaining_hours = remaining / 3600.0f;
+                            ESP_LOGD(TAG, "ESP timer update: %" PRIu32 " sec remaining", remaining);
+                            this->send_timer_update(remaining);
+                            this->publish_sensor(SensorType::TIMER_CURRENT, remaining_hours);
+                            this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT,
+                                                      format_duration_minutes(remaining_min));
+                        }
                     }
                     else if (esp_timer_zero_count_ < 5)
                     {
-                        // Repeat the zero a few times: a single one is sometimes missed
-                        // and the panel would keep showing a running timer.
-                        ESP_LOGD(TAG, "ESP timer expired, sending zero command %u/5",
-                                 esp_timer_zero_count_ + 1);
-                        this->send_timer_update(0);
-                        esp_timer_zero_count_++;
+                        // Repeat the zero a few times at 1-second intervals: a single
+                        // one is sometimes missed and the panel would keep showing a
+                        // running timer.
+                        if (esp_timer_zero_count_ == 0 || now - esp_timer_last_update_ >= 1000)
+                        {
+                            esp_timer_last_update_ = now;
+                            ESP_LOGD(TAG, "ESP timer expired, sending zero command %u/5",
+                                     esp_timer_zero_count_ + 1);
+                            this->send_timer_update(0);
+                            esp_timer_zero_count_++;
+                        }
                     }
-                    else
+                    else if (now - esp_timer_last_update_ >= 1000)
                     {
                         ESP_LOGI(TAG, "ESP timer finished, turning off device");
                         this->stop_esp_timer();

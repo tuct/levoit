@@ -1006,6 +1006,15 @@ static void test_superior_power_and_commands() {
   CHECK(rig.host.fan_power == 0);
   report({0x02, 2, 1, 0}, 6000); // invalid width
   CHECK(rig.host.fan_power == 0);
+  // Tag 0x1F (Auto Dry Water Empty): valid 0/1 toggle; invalid enum/width ignored.
+  report({0x1F, 1, 1}, 6020);
+  CHECK(rig.host.switches[SwitchType::AUTO_DRY_WATER_EMPTY] == true);
+  report({0x1F, 1, 2}, 6040); // invalid enum
+  CHECK(rig.host.switches[SwitchType::AUTO_DRY_WATER_EMPTY] == true);
+  report({0x1F, 2, 0, 0}, 6060); // invalid width
+  CHECK(rig.host.switches[SwitchType::AUTO_DRY_WATER_EMPTY] == true);
+  report({0x1F, 1, 0}, 6080);
+  CHECK(rig.host.switches[SwitchType::AUTO_DRY_WATER_EMPTY] == false);
 
   // A level preference while inactive must survive subsequent MCU reports.
   report({0x14, 5, 0x1F, 0x1C, 1, 2, 1}, 6100);
@@ -1165,6 +1174,85 @@ static void test_superior_mcu_filter() {
   core.device.set_filter_percent(80);
   core.device.publish_filter_stats_now();
   CHECK(core.host.binaries[BinarySensorType::FILTER_LOW] == false);
+}
+
+// Superior 6000S timer expiry: minute updates while remaining > 0, then 5
+// zero-timer updates at 1-second intervals followed by setDeviceOFF (~5 s
+// after expiry, not 5 minutes late).
+static void test_superior_timer_expiry() {
+  Rig rig("SUPERIOR6000S");
+  // Settle initial Wi-Fi LED state before recording timer TX frames.
+  rig.platform.now = 1000;
+  rig.device.tick(rig.platform.now);
+  rig.platform.tx.clear();
+
+  rig.device.on_number_command(NumberType::TIMER, 1.0f); // 3600 s
+  CHECK(rig.platform.tx.size() == 1);
+  rig.platform.tx.clear();
+
+  // Before 60 s: no timer update sent.
+  rig.platform.now = 59000;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.empty());
+
+  // At 60 s: minute update pushes 3540 s (0x00000DD4).
+  rig.platform.now = 61000;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.size() == 1);
+  if (rig.platform.tx.size() == 1)
+    CHECK(Bytes(rig.platform.tx[0].begin() + 6, rig.platform.tx[0].end()) ==
+          Bytes({2, 0x19, 0x50, 0, 1, 4, 0xD4, 0x0D, 0, 0}));
+  rig.platform.tx.clear();
+
+  // At 59 min: pushes 60 s (0x0000003C).
+  rig.platform.now = 1000 + 59u * 60000u;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.size() == 1);
+  if (rig.platform.tx.size() == 1)
+    CHECK(Bytes(rig.platform.tx[0].begin() + 6, rig.platform.tx[0].end()) ==
+          Bytes({2, 0x19, 0x50, 0, 1, 4, 0x3C, 0, 0, 0}));
+  rig.platform.tx.clear();
+
+  // At 60 min (expiry): sends 5 zero-timer updates at 1-second intervals.
+  const Bytes zero_cmd = {2, 0x19, 0x50, 0, 1, 4, 0, 0, 0, 0};
+  const uint32_t expiry = 1000 + 3600u * 1000u;
+  for (uint32_t i = 0; i < 5; i++)
+  {
+    if (i > 0)
+    {
+      // Sub-second tick must not send early.
+      rig.platform.now = expiry + i * 1000u - 100u;
+      rig.device.tick(rig.platform.now);
+      CHECK(rig.platform.tx.empty());
+    }
+    rig.platform.now = expiry + i * 1000u;
+    rig.device.tick(rig.platform.now);
+    CHECK(rig.platform.tx.size() == 1);
+    if (rig.platform.tx.size() == 1)
+      CHECK(Bytes(rig.platform.tx[0].begin() + 6, rig.platform.tx[0].end()) == zero_cmd);
+    rig.platform.tx.clear();
+  }
+
+  // 1 s after the 5th zero: timer clears and sends setDeviceOFF.
+  rig.platform.now = expiry + 4500u;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.empty());
+
+  rig.platform.now = expiry + 5000u;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.size() == 1);
+  if (rig.platform.tx.size() == 1)
+    CHECK(Bytes(rig.platform.tx[0].begin() + 6, rig.platform.tx[0].end()) ==
+          Bytes({2, 0x00, 0x50, 0, 1, 1, 0}));
+  CHECK(rig.host.numbers[NumberType::TIMER] == 0.0f);
+  CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 0.0f);
+  CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "Off");
+  rig.platform.tx.clear();
+
+  // Subsequent ticks do nothing once stopped.
+  rig.platform.now = expiry + 70000u;
+  rig.device.tick(rig.platform.now);
+  CHECK(rig.platform.tx.empty());
 }
 
 // Status and panel-timer reports from
@@ -1337,6 +1425,63 @@ static void test_superior_sheet_commands() {
     if (!rig.platform.tx.empty())
       CHECK(rig.platform.tx.front() == want);
   }
+}
+
+// Replay LEH-S601S-WCA / MCU 2.0.11 frames from
+// devices/levoit-superior-6000s/uart/capture_2.0.11.txt: tag 0x1F toggles
+// AUTO_DRY_WATER_EMPTY on 02 46 55 / 03 01 <0|1>, plus 0x08 target readback
+// and 0x21 Humidity subtype (Smart / Fan) on the 107-byte (0x6F) status frame.
+static void test_superior_mcu_2_0_11_capture() {
+  Rig rig("SUPERIOR6000S");
+  auto near = [](float a, float b) { return a > b - 0.01f && a < b + 0.01f; };
+  uint32_t idx = 9;
+
+  // 01-auto-dry-water-empty-off, 2026-12-16T01:10:09.004+00:00 (1F=01) -> 01:10:11.794 (1F=00)
+  rig.feed(hex("A5 22 F3 6F 00 B0 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 28 09 01 24 0A 01 13 0B 01 01 0C 01 09 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 09 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 02 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 BE 00 1F 01 01 20 01 00 21 01 02 27 04 00 00 41 00 2C 01 24"), 1000);
+  CHECK(rig.host.texts[TextSensorType::MCU_VERSION] == "2.0.11");
+  CHECK(rig.host.switches[SwitchType::AUTO_DRY_WATER_EMPTY] == true);
+  CHECK(rig.host.switches[SwitchType::AUTO_DRY_POWER_OFF] == true);
+  CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 9 && rig.host.fan_mode == 0);
+  CHECK(rig.host.sensors[SensorType::HUMIDITY] == 36);
+  CHECK(near(rig.host.sensors[SensorType::TEMPERATURE], 19.0f));
+  CHECK(rig.host.sensors[SensorType::FILTER_LIFE_MCU] == 81);
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 40);
+
+  rig.feed(hex("A5 22 F4 6F 00 B0 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 28 09 01 24 0A 01 13 0B 01 01 0C 01 09 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 09 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 02 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 BE 00 1F 01 00 20 01 00 21 01 02 27 04 00 00 41 00 2C 01 24"), 2000);
+  CHECK(rig.host.switches[SwitchType::AUTO_DRY_WATER_EMPTY] == false);
+
+  // 02-auto-dry-water-empty-on, 2026-12-16T01:12:26.824+00:00 (1F=01)
+  rig.feed(hex("A5 22 06 6F 00 9F 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 28 09 01 25 0A 01 12 0B 01 01 0C 01 09 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 09 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 02 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 BB 00 1F 01 01 20 01 00 21 01 02 27 04 00 00 41 00 2C 01 25"), 3000);
+  CHECK(rig.host.switches[SwitchType::AUTO_DRY_WATER_EMPTY] == true);
+
+  // Captured TX frames for AUTO_DRY_WATER_EMPTY OFF (01:10:11.679) and ON (01:12:26.672)
+  Rig cmd_rig("SUPERIOR6000S");
+  messageUpCounter = 0x32;
+  cmd_rig.device.on_switch_command(SwitchType::AUTO_DRY_WATER_EMPTY, false);
+  CHECK(cmd_rig.platform.tx.size() == 1 &&
+        cmd_rig.platform.tx.front() == hex("A5 22 32 07 00 5E 02 46 55 00 03 01 00"));
+  cmd_rig.platform.tx.clear();
+  messageUpCounter = 0x45;
+  cmd_rig.device.on_switch_command(SwitchType::AUTO_DRY_WATER_EMPTY, true);
+  CHECK(cmd_rig.platform.tx.size() == 1 &&
+        cmd_rig.platform.tx.front() == hex("A5 22 45 07 00 4A 02 46 55 00 03 01 01"));
+
+  // 03-humidity-mode-and-target: 01:17:43.246 (target 50) -> 01:18:08.105 (target 35)
+  rig.feed(hex("A5 22 43 6F 00 63 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 32 09 01 25 0A 01 12 0B 01 03 0C 01 05 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 07 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 01 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 B5 00 1F 01 01 20 01 00 21 01 02 27 04 00 00 41 00 2C 01 25"), 4000);
+  CHECK(rig.host.fan_mode == 3 && rig.host.numbers[NumberType::HUMIDITY_TARGET] == 50);
+  rig.feed(hex("A5 22 49 6F 00 6A 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 23 09 01 27 0A 01 12 0B 01 03 0C 01 05 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 07 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 01 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 B4 00 1F 01 01 20 01 00 21 01 02 27 04 00 00 41 00 2C 01 26"), 5000);
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 35);
+
+  // 04-humidity-subtype-smart-fan: Smart (21=01, 0C=1) -> Fan (21=02, 0C=5) -> Smart idle (0C=0, 07=0)
+  rig.feed(hex("A5 22 4C 6F 00 6F 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 23 09 01 26 0A 01 11 0B 01 03 0C 01 01 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 07 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 01 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 B3 00 1F 01 01 20 01 00 21 01 01 27 04 00 00 41 00 2C 01 26"), 6000);
+  CHECK(rig.device.state().get_select(SelectType::HUMIDITY_SUBTYPE, idx) && idx == 0);
+  CHECK(rig.host.fan_speed == 1 && rig.host.binaries[BinarySensorType::HUMIDIFYING] == true);
+  rig.feed(hex("A5 22 4E 6F 00 67 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 23 09 01 27 0A 01 11 0B 01 03 0C 01 05 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 07 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 00 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 B3 00 1F 01 01 20 01 00 21 01 02 27 04 00 00 41 00 2C 01 27"), 7000);
+  CHECK(rig.device.state().get_select(SelectType::HUMIDITY_SUBTYPE, idx) && idx == 1);
+  CHECK(rig.host.fan_speed == 5);
+  rig.feed(hex("A5 22 54 6F 00 65 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 00 08 01 23 09 01 2A 0A 01 11 0B 01 03 0C 01 00 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 07 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 00 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 B0 00 1F 01 01 20 01 00 21 01 01 27 04 00 00 41 00 2C 01 2A"), 8000);
+  CHECK(rig.device.state().get_select(SelectType::HUMIDITY_SUBTYPE, idx) && idx == 0);
+  CHECK(rig.host.fan_speed == 0 && rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
 }
 
 // OasisMist 450S, MCU 1.0.21: frames from devices/levoit-oasismist-450s/uart/,
@@ -2287,8 +2432,10 @@ int main() {
   test_superior_power_and_commands();
   test_superior_humidity_selects_timer();
   test_superior_mcu_filter();
+  test_superior_timer_expiry();
   test_superior_sheet_status();
   test_superior_sheet_commands();
+  test_superior_mcu_2_0_11_capture();
   test_core300s_capture();
   test_command();
   test_dedup();
