@@ -111,10 +111,6 @@ number:
     name: "Humidity Target"
     type: humidity_target
     icon: mdi:water-percent
-  - platform: levoit
-    levoit: levoitsuperior6000
-    name: "Filter Months"
-    type: filter_lifetime_months
 
 sensor:
   - platform: levoit
@@ -129,10 +125,6 @@ sensor:
     levoit: levoitsuperior6000
     name: "Filter Life (MCU)"
     type: filter_life_mcu
-  - platform: levoit
-    levoit: levoitsuperior6000
-    name: "Filter Life %"
-    type: filter_life_left
   - platform: levoit
     levoit: levoitsuperior6000
     name: "Timer Remaining"
