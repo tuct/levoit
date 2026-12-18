@@ -2,15 +2,16 @@
 
 # Philips / MUJI 600-series Air Purifier — hardware and protocol notes
 
-> This unit is **not** a Levoit and does not use the Levoit protocol — it's a
-> Philips-made (Versuni) air purifier sold under the MUJI brand. The `FE FF`
-> protocol is fully reverse-engineered and there's a **working ESPHome
-> component** ([`components/philips`](../../components/philips)); these are the
-> protocol notes behind it. Models **AC0650/10** and **AC0651/10** (with PM2.5).
+> This unit is **not** a Levoit and does not use the Levoit protocol. It is a
+> Philips-made (Versuni) air purifier, sold with the MUJI brand name. The
+> `FE FF` protocol is fully reverse-engineered. A **working ESPHome
+> component** ([`components/philips`](../../components/philips)) is available.
+> This page gives the protocol notes for that component. Models **AC0650/10**
+> and **AC0651/10** (with PM2.5).
 
 ## Device Identity
 
-From the boot-time device-info report on the MCU↔Wi-Fi UART (see Protocol below):
+From the boot-time device-info report on the MCU↔Wi-Fi UART (refer to Protocol below):
 
 | Field | Value |
 |-------|-------|
@@ -30,8 +31,9 @@ The `AC0650/10` model number and the `FE FF` UART protocol indicate this is a
 | **AC0650/10** | base — fan (Sleep/Medium/Turbo), filters, no air-quality sensor |
 | **AC0651/10** | same protocol **+ PM1003 PM2.5 sensor**, allergen/AQI index, **Auto** fan mode, "standby sensor monitoring" |
 
-Both speak the identical `FE FF` protocol; the 651 just adds extra datapoints in
-group `0x03` (see below). The component recognises them via the `model:` option.
+Both use the identical `FE FF` protocol. The 651 adds more datapoints in group
+`0x03` (refer to below). The component identifies the model from the `model:`
+option.
 
 ## Hardware
 
@@ -43,13 +45,13 @@ group `0x03` (see below). The component recognises them via the `model:` option.
 | Secure boot | **Enabled & enforced** ("Valid secure boot key blocks: 0 1 2", "secure boot verification succeeded") |
 
 > 🔒 **Secure boot is the blocker.** The ESP32-C3 verifies the app signature at
-> boot, so **custom/unsigned firmware cannot be flashed** onto the stock module.
-> Options are to **replace the ESP module** with our own, or to sit between the
-> MCU and the module and speak its UART protocol.
+> boot. Thus you **cannot flash custom/unsigned firmware** onto the original
+> module. There are two options: **replace the ESP module** with our own, or
+> sit between the MCU and the module and speak its UART protocol.
 
 ### Serial interfaces
 
-There are **two** separate serials — don't confuse them:
+There are **two** separate serial interfaces. Do not confuse them:
 
 1. **ESP debug console (SIP4 header)** — 3.3 V / GND / TX / RX. This is the
    ESP32-C3 boot/log console (the `ESP-ROM:…` log below). **Not** the MCU link.
@@ -77,9 +79,10 @@ CUSTOM MAC Address: e4:bc:96:16:6c:d7
 
 ## ESPHome Component
 
-A working `philips` external component drives the MCU over its UART. Since the
-stock ESP32-C3 is locked by secure boot, **replace it with your own C3** wired to
-the MCU link (hold the stock module's `EN` low — via a ~10k to GND — to park it).
+A working `philips` external component controls the MCU through its UART. Secure
+boot locks the original ESP32-C3. Thus, **replace it with your own C3** and
+connect it to the MCU link. To park the original module, hold its `EN` low
+(through a ~10k to GND).
 Source: [`components/philips`](../../components/philips). Example configs:
 [`philips-ac0650.yaml`](./philips-ac0650.yaml) (650) and
 [`philips-ac0651-c3_dev.yaml`](./philips-ac0651-c3_dev.yaml) (651).
@@ -93,10 +96,11 @@ Source: [`components/philips`](../../components/philips). Example configs:
 | Allergen Index | `sensor` | 651 | `allergen_index`, 1–12 (group `0x03` DP `0x20`) |
 | Standby Sensor Monitoring | `switch` | 651 | `standby_sensor` (group `0x03` DP `0x34`) |
 
-The component is **lock-step** (one frame out, wait for the reply) like the stock
-module — essential, or async SETs collide with the MCU's status traffic and get
-dropped. It polls group `0x03` every 1 s and `0x05` every 10 s, handles the boot
-handshake, and reports Wi-Fi `(4,1)`=connected to the panel.
+The component is **lock-step** (one frame out, wait for the reply), the same as
+the original module. This is essential. Without it, async SETs collide with the
+MCU's status traffic and are lost. It polls group `0x03` every 1 s and `0x05`
+every 10 s. It also does the boot handshake and reports Wi-Fi `(4,1)`=connected
+to the panel.
 
 ## Protocol (MCU ↔ Wi-Fi module UART)
 
@@ -109,9 +113,9 @@ FE FF | cmd(LE16) | len(1) | data[len] | crc(BE16)
 ```
 
 `len` is a **single byte** (the data length). `crc` is **CRC-16/CCITT-FALSE**
-(poly `0x1021`, init `0xFFFF`, no reflection, no final XOR) computed over the
-**`data` bytes only** (not the sync/cmd/len), transmitted **big-endian** (high
-byte first).
+(poly `0x1021`, init `0xFFFF`, no reflection, no final XOR). It covers the
+**`data` bytes only** (not the sync/cmd/len). The frame carries it
+**big-endian** (high byte first).
 
 ```python
 def crc16(data):              # CRC-16/CCITT-FALSE over the data payload
@@ -130,14 +134,15 @@ def crc16(data):              # CRC-16/CCITT-FALSE over the data payload
 | `0x0004` | module → MCU | `<group> 00` | **query** a datapoint group |
 | `0x0007` | MCU → module | `00 <group> 01 02 00 00 <TLVs…> 00` | **status report** |
 
-**Datapoints are addressed per group `(group, dpid)`** — the same `dpid` means
-different things in different groups (e.g. `DP 0x02` is Wi-Fi status in group
-`0x02` but power in group `0x03`). Inside `data`, datapoints are TLV tuples
-`<dpid> <len> <value…>`; string fields use `len`-type `0x73` then ASCII.
+**The address of a datapoint is per group: `(group, dpid)`.** The same `dpid`
+has different meanings in different groups. For example, `DP 0x02` is Wi-Fi
+status in group `0x02` but power in group `0x03`. Inside `data`, datapoints are
+TLV tuples `<dpid> <len> <value…>`. String fields use `len`-type `0x73`, then
+ASCII.
 
 The module **polls** groups `0x0C`, `0x02`, `0x04`, `0x03` (and `0x05` for air
-quality) ~5×/second; the MCU answers with `cmd 0x0007` reports. **App** changes
-arrive as `cmd 0x03` SETs; **physical-button** changes appear only in the status
+quality) ~5×/second. The MCU answers with `cmd 0x0007` reports. **App** changes
+arrive as `cmd 0x03` SETs. **Physical-button** changes show only in the status
 reports (the MCU updates its own state, no SET).
 
 ### Example frames
@@ -160,7 +165,7 @@ Addressed as `(group, dpid)`:
 | `0x03` | `0x0C` | **Fan mode request** (app-written) | **`0x00` = Auto (651)**, Sleep `0x11`, Medium `0x01`, Turbo `0x12` |
 | `0x03` | `0x0D` | **Fan level** (MCU-set from `0x0C`; → `0` when powered off) | Sleep → `1`, Medium → `2`, Turbo → `0x12` |
 | `0x03` | `0x20` | **Allergen / AQI index** (651) | `1`–`12` (tracks PM2.5, caps at 12) |
-| `0x03` | `0x21` | **PM2.5** (651, PM1003 sensor) | 2-byte µg/m³, direct (e.g. `0x00AB` = 171) |
+| `0x03` | `0x21` | **PM2.5** (651, PM1003 sensor) | 2-byte µg/m³, direct (for example `0x00AB` = 171) |
 | `0x03` | `0x34` | **Standby sensor monitoring** (651, app SET) | `0` = off, `1` = on |
 | `0x03` | `0x0A` / `0x2A`–`0x2C` / `0x40` | unknown (651 config? all constant) | — |
 | `0x05` | `0x07` | **Pre-filter total** | `0x02D0` = 720 (≈30 days) |
@@ -169,31 +174,31 @@ Addressed as `(group, dpid)`:
 | `0x05` | `0x0E` | **HEPA remaining** (4-byte) → `filter_lifetime %` = `0x0E / 0x08` | counts down; reset SET → 4800 |
 | `0x01` | `0x0F` | module SW version (string) | module writes `"0.0.0"` at boot |
 
-> Filters are **MCU-managed**: the MCU stores & decrements the remaining
-> counters and reports them in group `0x05`; the app **resets** by writing the
-> total back (`cmd 0x03` SET to DP `0x0D` / `0x0E`). Units appear to be runtime
-> hours (720 / 4800).
+> Filters are **MCU-managed**. The MCU stores and decrements the remaining
+> counters and reports them in group `0x05`. To **reset** a counter, the app
+> writes the total back (`cmd 0x03` SET to DP `0x0D` / `0x0E`). The units appear
+> to be runtime hours (720 / 4800).
 
 ### Datapoint groups
 
 | Group | Contents |
 |-------|----------|
 | `0x01` | **Device info** — `AirPurifier` / `MUJI` / `AC0650/10` / fw strings |
-| `0x02` | **Wi-Fi state** — link (DP `0x02`) + colour/command (DP `0x03`); **bidirectional** (see note) |
+| `0x02` | **Wi-Fi state** — link (DP `0x02`) + colour/command (DP `0x03`); **bidirectional** (refer to the note) |
 | `0x03` | **Operating state** — power (`0x02`), fan mode (`0x0C`), level (`0x0D`); 651 adds allergen (`0x20`), PM2.5 (`0x21`), standby-sensor (`0x34`). LEN=20 on 650, **LEN=42 on 651** |
 | `0x04` | small flags (DP `0x02`/`0x03`/`0x04`, all `0`) |
 | `0x05` | **Filters** — pre-filter (`0x07` total / `0x0D` remaining) + HEPA (`0x08` total / `0x0E` remaining) |
 | `0x08` | **network/Wi-Fi info** — fw string `0.1.9` + counters DP `0x04`/`0x05`/`0x07` |
 
-> The module **polls** groups `0x0C`, `0x02`, `0x04`, `0x03`, and `0x05` ~5×/second;
-> the MCU answers with `cmd 0x0007` status reports. App fan changes arrive as
-> `cmd 0x03` writes to DP `0x0C`; the module reports its own Wi-Fi state via
+> The module **polls** groups `0x0C`, `0x02`, `0x04`, `0x03`, and `0x05` ~5×/second.
+> The MCU answers with `cmd 0x0007` status reports. App fan changes arrive as
+> `cmd 0x03` writes to DP `0x0C`. The module reports its own Wi-Fi state with
 > `cmd 0x03` writes to DP `0x02`.
 >
-> **Group `0x02` is bidirectional:** the module writes its Wi-Fi state, but the
-> MCU pushes commands back by changing what it *reports* — a power-button
-> **long-press** flips group `0x02` to `(DP02=1, DP03=2)`, and the module reads
-> that as a "reset Wi-Fi" request and reboots into pairing.
+> **Group `0x02` is bidirectional.** The module writes its Wi-Fi state. But the
+> MCU pushes commands back when it changes what it *reports*. A power-button
+> **long-press** flips group `0x02` to `(DP02=1, DP03=2)`. The module reads that
+> as a "reset Wi-Fi" request and reboots into pairing.
 
 ### Boot handshake
 
