@@ -2,11 +2,12 @@
 
 # Levoit Core 600S - Custom Firmware (ESPHome)
 
-ESPHome on the Core 600S, through the `levoit` component, in Home Assistant
-without the cloud. Supported. Adding your own ESP32 is the recommended route;
-check which module your unit has before flashing the original. The steps
-shared by all devices are in the [install guide](../../docs/installing.md);
-this page has what is particular to the Core 600S.
+This page shows how to put ESPHome on the Core 600S. The `levoit` component
+connects the unit to Home Assistant without the cloud. This model is
+supported. The recommended route is to add your own ESP32. Before you flash
+the original ESP32, check which module your unit has. The
+[install guide](../../docs/installing.md) has the steps that are the same for
+all devices. This page has the steps that are particular to the Core 600S.
 
 ## Quick Facts
 
@@ -14,7 +15,7 @@ this page has what is particular to the Core 600S.
 |------|-------|
 | Model | Core 600S |
 | Tested MCU FW | 2.0.1 |
-| ESP Module | ESP32-SOLO-1C or ESP32-C3-SOLO-1: both found in retail units, check yours |
+| ESP Module | ESP32-SOLO-1C or ESP32-C3-SOLO-1. Both found in retail units. Check yours |
 | Fan Speeds | 4 |
 | CADR (spec) | 641 m³/h |
 | Noise | 26–54 dB |
@@ -49,8 +50,8 @@ this page has what is particular to the Core 600S.
 → *Add device* → **Core 600S** → the original ESP (ESP32-SOLO-1C only), Seeed XIAO ESP32-C3 or
 ESP32-S3. [Step by step](../../docs/installing.md#with-home-assistant-recommended).
 
-**Manually:** the files in this folder, built with the ESPHome CLI or pasted
-into the Device Builder; choose the config matching your module.
+**Manually:** Use the files in this folder. Build them with the ESPHome CLI or
+paste them into the Device Builder. Select the config that matches your module.
 [Step by step](../../docs/installing.md#manually).
 
 | Board | ESPHome CLI | Device Builder / web builder |
@@ -69,57 +70,63 @@ esphome run levoit-core600s-s3.yaml
 
 ## 2. Disassembly
 
-Remove the base and filter from the upper assembly. Turn upside down.
+1. Remove the base and the filter from the upper assembly.
+2. Turn the upper assembly upside down.
 
 <img src="images/C600S_underside_annotated.jpg" width="420" alt="Levoit Core 600S Underside">
 
-Remove the screws highlighted in green. You can also remove the screws highlighted in blue to remove the fan grille and gasket piece to make removing the fan less unwieldy. In that case, the PM2.5 sensor will be lose so be careful.
+3. Remove the screws highlighted in green.
+4. Optional: Remove the screws highlighted in blue. Then you can remove the fan grille and the gasket piece. This makes it easier to remove the fan. Be careful: the PM2.5 sensor is then loose.
 
 <img src="images/C600S_inside_upper_assembly.jpg" width="420" alt="Levoit Core 600S Upper Inside">
 
-To release the fan, remove the screws hidden behind plastic plugs in each of the handle.
+5. To release the fan, remove the screws behind the plastic plugs in each handle.
 
 <img src="images/C600S_handle_screws.jpg" width="420" alt="Levoit Core 600S Handle Screws">
 
-Then pop the handles out and carefully slide the fan assembly out slightly. There are a couple of cables connecting to the control board which is clipped into the top fan grille. Luckily the holes left by the handles make it relatively easy to unplug these from the connectors on the control board.
+6. Remove the handles.
+7. Carefully slide the fan assembly out a small distance.
+
+Some cables connect to the control board. The control board is clipped into the top fan grille. The holes from the handles make it relatively easy to disconnect these cables from the control board.
 
 <img src="images/C600S_handle_access_hole.jpg" width="420" alt="Levoit 600S Access Hole">
 
-Carefully unplug these cables before pulling the fan assembly out.
+8. Carefully disconnect these cables.
+9. Pull the fan assembly out.
 
 <img src="images/C600S_unplugging_cables.jpg" width="420" alt="Levoit 600S Unplugging Cables">
 
-That will get you access to flash the ESP32.
+You now have access to the ESP32 for flashing.
 
 <img src="images/C600S_top_case.jpg" width="420" alt="Levoit 600S Top Case">
 
 ## 3. Flash the original ESP32
 
-They were nice enough to silkscreen the ESP32 programming header on both sides so you don't even need to remove the board from the case if you don't want to. Make note of which ESP32 you have if you're not going to replace it. **ESP32-C3-SOLO-1** and **ESP32-SOLO-1C** have been found so far.
+The board has the labels of the ESP32 programming header on both sides. Thus you do not have to remove the board from the case. If you do not replace the ESP32, write down which ESP32 your unit has. So far, units with **ESP32-C3-SOLO-1** and units with **ESP32-SOLO-1C** are known.
 
-The header for the ESP32 is highlighted in blue. Connect your UART adapter here, making sure you get TX and RX the right way around. TX and RX on this board are TX and RX of the ESP32. Sometimes they're labeled to match your adapter. Note that it's **3V3** *not 5V*.
+The header for the ESP32 is highlighted in blue. Connect your UART adapter to this header. Make sure that TX and RX are the right way around. TX and RX on this board are the TX and RX of the ESP32. Sometimes, labels match your adapter instead. Note: The header uses **3V3**, *not 5V*.
 
-The header for the microvontroller is highlighted in yellow. This is not what you're looking for if you're looking to flash esphome.
+The header for the microcontroller is highlighted in yellow. Do not use this header to flash ESPHome.
 
 <img src="images/C600S_control_board_annotated.jpg" width="420" alt="Levoit 600S Control Board">
 
-It is recommended to replace the original module with a new ESP module.
+The recommended route is to replace the original module with a new ESP module.
 
-**Recommended modules:** see [Add your own ESP32](#4-add-your-own-esp32-recommended).
+**Recommended modules:** refer to [Add your own ESP32](#4-add-your-own-esp32-recommended).
 
 `levoit-core600s.yaml`, its builder file and the Home Assistant *original*
 template are for the **ESP32-SOLO-1C** (`esp32dev`, UART on GPIO16/17). There
-is no config for an original **ESP32-C3-SOLO-1** yet; on a unit with that
+is no config for an original **ESP32-C3-SOLO-1** yet. On a unit with that
 module, [add your own ESP32](#4-add-your-own-esp32-recommended).
 
-Back up first, then [flash and, if needed, restore](../../docs/installing.md#3-flash-the-original-esp32):
+Make a backup first. Then [flash and, if needed, restore](../../docs/installing.md#3-flash-the-original-esp32):
 
 ```bash
 esptool read_flash 0 ALL levoit-core600s-backup.bin
 esphome run levoit-core600s.yaml
 ```
 
-The wiring at a glance, on the board photo:
+The board photo shows the wiring:
 
 ![Wiring diagram for backing up or flashing the original module: a 3.3 V USB-UART adapter with GND on header GND, 3V3 on header 3V3, its RX on TXD and its TX on RXD; IO0 held and EN tapped against the module shield (GND) by hand](images/wiring-flash.jpg)
 
@@ -129,8 +136,9 @@ The wiring at a glance, on the board photo:
 - [Seeed XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 - [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 
-Each board from the top, and under it the pins this model's configs use, seen
-from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
+The table shows each board from the top. Under each board are the pins that
+this model's configs use, seen from below. RX (from the MCU's TX) is green. TX
+(to the MCU's RX) is purple.
 
 <table>
 <tr><th><a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-S3</a></th><th><a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-C3</a></th></tr>
@@ -146,34 +154,38 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 
 > TODO: add wiring photos and pin mapping
 
-The wiring on the board, for each XIAO config:
+The diagrams show the wiring on the board for each XIAO config:
 
 ![Wiring diagram for a Seeed XIAO ESP32-C3: 3.3 V from J1 3V3 to 3V3, J1 GND to GND, TP36 (MCU TX) to D3 (RX), D2 (TX) to TP31 (MCU RX), and EN to J1 GND](images/wiring-xiao-c3.jpg)
 
 ![Wiring diagram for a Seeed XIAO ESP32-S3: 3.3 V from J1 3V3 to 3V3, J1 GND to GND, TP36 (MCU TX) to D4 (RX), D3 (TX) to TP31 (MCU RX), and EN to J1 GND](images/wiring-xiao-s3.jpg)
 
-The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
-from [`wiring.json`](wiring.json); each names the board revision it was drawn on.
+[`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py) makes the
+diagrams from [`wiring.json`](wiring.json). Each diagram names the board
+revision that it shows.
 
-[Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
+Refer to [Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
 in the install guide.
 
 ## 5. Assembly
 
-Reverse the disassembly:
+Do the disassembly steps in the opposite order:
 
-* Slide the fan assembly back in and plug the cables back into the control
-  board, through the holes left by the handles
-* Pop the handles back in and refit the screws behind their plastic plugs
-* If you removed the screws highlighted in blue, refit the fan grille and
-  gasket piece; mind the loose PM2.5 sensor
-* Refit the screws highlighted in green
-* Base and filter back on
+1. Slide the fan assembly back in.
+2. Connect the cables to the control board again, through the holes from the
+   handles.
+3. Install the handles again.
+4. Install the screws behind their plastic plugs again.
+5. If you removed the screws highlighted in blue, install the fan grille and
+   the gasket piece again. Be careful with the loose PM2.5 sensor.
+6. Install the screws highlighted in green again.
+7. Install the base and the filter.
 
-[What to check](../../docs/installing.md#5-assembly) once it is powered.
+When the unit has power again, refer to
+[What to check](../../docs/installing.md#5-assembly).
 
 ## Hardware & protocol notes
 
-How the Core 600S's UART protocol differs from the Core 300S/400S (status
-push, ACK, Light Detect, status byte layout, room size encoding) is in
-[PROTOCOL.md](./PROTOCOL.md).
+[PROTOCOL.md](./PROTOCOL.md) describes how the UART protocol of the Core 600S
+differs from the Core 300S/400S. It covers status push, ACK, Light Detect, the
+status byte layout and the room size encoding.
