@@ -4,16 +4,16 @@
 
 Air purifier with 4 fan speeds. Unlike other Levoit models, the Sprout has two unique hardware features:
 
-- **White noise** — plays one of 15 built-in sounds stored as MP3s on the ESP32 flash (SPIFFS `assets` partition). Volume and sound selection are controlled by the ESP32, not the MCU.
-- **LED ring** — decorative RGB light ring on the front, controllable in nightlight (static color + brightness) or breathing (pulsing) mode.
+- **White noise** — plays one of 15 built-in sounds stored as MP3s on the ESP32 flash (SPIFFS `assets` partition). The ESP32, not the MCU, controls the volume and the sound selection.
+- **LED ring** — decorative RGB light ring on the front, with two modes: nightlight (static color + brightness) and breathing (pulsing).
 
-Uses the Vital flat-TLV protocol (`CMD=02 00 55`) as a base, with Sprout-specific extensions for the LED ring, white noise, PM sensors, and MCU async events.
+The Sprout uses the Vital flat-TLV protocol (`CMD=02 00 55`) as a base. It adds Sprout-specific extensions for the LED ring, white noise, PM sensors and MCU async events.
 
-Flashing the original ESP32 is the route tested here. Adding your own ESP32
-has a config and a wiring table but has not been run on hardware yet; the
-teardown and the debug header are still TODO. The steps
-shared by all devices are in the [install guide](../../docs/installing.md);
-this page has what is particular to the Sprout.
+The tested route is to flash the original ESP32. For your own added ESP32,
+there is a config and a wiring table, but nobody has run them on hardware yet.
+The teardown and the debug header are still TODO. The steps for all devices
+are in the [install guide](../../docs/installing.md). This page gives the
+steps that are particular to the Sprout.
 
 ## Quick Facts
 
@@ -58,12 +58,12 @@ this page has what is particular to the Sprout.
 
 | Sensor | Chip | Interface | Measures |
 |--------|------|-----------|----------|
-| Temperature + Humidity | Sensirion SHT4x | I2C | °C / %RH. Also used to compensate SGP40 readings |
+| Temperature + Humidity | Sensirion SHT4x | I2C | °C / %RH. Also compensates the SGP40 readings |
 | VOC Index | Sensirion SGP40 | I2C | 1–500 VOC index |
-| CO2 | Winsen MH-Z1911A | UART or PWM | True NDIR CO2, 400–5000 ppm. Mounted on carrier board "Baymax-CO2-Senser-V1.1SP2" |
+| CO2 | Winsen MH-Z1911A | UART or PWM | True NDIR CO2, 400–5000 ppm. On the carrier board "Baymax-CO2-Senser-V1.1SP2" |
 
 
-MCU - Fan / etc
+MCU - Fan and other functions
 RX: GPIO23
 TX: GPIO22
 
@@ -107,40 +107,42 @@ or reverse?
 | LED Brightness Min | number | Breathing mode minimum brightness (0–255) |
 | LED Breathing Time | number | Breathing cycle duration in seconds (1–10) |
 | White Noise | switch | Enable / disable white noise playback |
-| White Noise Sound | select | Off / sound 1–6 (MP3 files from `data/`, played by ESP32 via I2S) |
-| White Noise Volume | number | Playback volume (0–255). Handled by ESP32, not MCU |
+| White Noise Sound | select | Off / sound 1–6 (MP3 files from `data/`, the ESP32 plays them through I2S) |
+| White Noise Volume | number | Playback volume (0–255). The ESP32 controls it, not the MCU |
 | Last MCU Event | text_sensor | Last async event from MCU (button press, white noise state change, cover) |
 | Cover Open | binary_sensor | Filter cover/door open sensor |
 
 ## 1. Build the firmware
 
-**With Home Assistant (recommended):** No Home Assistant template yet: build it
-manually.
+**With Home Assistant (recommended):** There is no Home Assistant template yet.
+Build the firmware manually.
 
-**Manually:** the files in this folder, built with the ESPHome CLI or pasted
-into the Device Builder. [Step by step](../../docs/installing.md#manually).
+**Manually:** build the files in this folder with the ESPHome CLI, or paste
+them into the Device Builder. [Step by step](../../docs/installing.md#manually).
 
 | Board | ESPHome CLI | Device Builder / web builder |
 |-------|-------------|------------------------------|
 | original ESP32 | `levoit-sprout.yaml` | `levoit-sprout-builder.yaml` (no sound) |
 | Seeed XIAO ESP32-S3, [added](#4-add-your-own-esp32-recommended) (untested) | `levoit-sprout-s3.yaml` | — |
 
-The builder file is **kept by hand and has no sound**: the full config needs the local `levoit_audio` component and asset build script, which the Device Builder cannot use, so `make-builder-yaml.ps1` skips the Sprout.
+The builder file is **edited by hand and has no sound**. The full config needs the local `levoit_audio` component and the asset build script. The Device Builder cannot use them, so `make-builder-yaml.ps1` skips the Sprout.
 
-Before building `levoit-sprout.yaml` or `levoit-sprout-s3.yaml`:
+Before you build `levoit-sprout.yaml` or `levoit-sprout-s3.yaml`:
 
-1. Download the vendored MP3 decoder header (required once per checkout, gitignored — without it the build fails with `fatal error: dr_mp3.h: No such file or directory`):
+1. Download the vendored MP3 decoder header. Do this one time for each checkout. The file is gitignored:
    ```bash
    curl -L https://raw.githubusercontent.com/mackron/dr_libs/master/dr_mp3.h \
      -o ../../components/levoit_audio/vendor/dr_mp3.h
    ```
-   See the [levoit_audio README](../../components/levoit_audio/README.md) for details.
-2. Check and update the UART pin assignments in `levoit-sprout.yaml`
-3. Check the [component README](../../components/levoit/README.md) for UART pin mapping per board
+   Without this header, the build fails with `fatal error: dr_mp3.h: No such file or directory`.
+   Refer to the [levoit_audio README](../../components/levoit_audio/README.md) for details.
+2. Check the UART pin assignments in `levoit-sprout.yaml`.
+3. Update the UART pin assignments in `levoit-sprout.yaml`.
+4. Refer to the [component README](../../components/levoit/README.md) for the UART pin mapping for each board.
 
 ### Audio Files
 
-Up to 6 MP3 files are supported (`100001.mp3` – `100006.mp3`). Place them in `devices/levoit-sprout/data/` before building.
+The firmware supports up to 6 MP3 files (`100001.mp3` – `100006.mp3`). Put them in `devices/levoit-sprout/data/` before you build.
 
 | File | 
 |------|
@@ -151,18 +153,24 @@ Up to 6 MP3 files are supported (`100001.mp3` – `100006.mp3`). Place them in `
 | `100005.mp3` | 
 | `100006.mp3` |
 
-> Only MP3 files are supported. Any `.ogg` files in `data/` are skipped with a warning during build.
+> The firmware supports only MP3 files. The build skips each `.ogg` file in `data/` and shows a warning.
 
 ### Partition Table
 
-Two partition tables are provided — choose based on your flash size:
+There are two partition tables. Select the one for your flash size:
 
 | File | Flash | App slots | Assets partition |
 |------|-------|-----------|-----------------|
 | `partitions_4mb.csv` | 4 MB | 2 × 1.25 MB | ~1.44 MB at `0x290000` |
 | `partitions_custom.csv` | 8 MB | 2 × 1.5 MB | 2 MB at `0x320000` |
 
-`levoit-sprout.yaml` defaults to `partitions_4mb.csv` + `flash_size: 4MB`. To use the 8 MB table, change both values in the yaml and update the offsets in `build_assets.py` (PlatformIO builds, before ESPHome 2026.11; the native build reads the size from the csv) and `SPIFFS_OFFSET` in `flash_assets.py`:
+`levoit-sprout.yaml` uses `partitions_4mb.csv` and `flash_size: 4MB` by default.
+To use the 8 MB table:
+
+1. Change both values in the yaml.
+2. Update the offsets in `build_assets.py`. This applies to PlatformIO builds,
+   before ESPHome 2026.11. The native build reads the size from the csv.
+3. Update `SPIFFS_OFFSET` in `flash_assets.py`.
 
 ```yaml
 esp32:
@@ -180,7 +188,7 @@ ASSETS_PARTITION_SIZE   = 0x200000   # 2 MB
 
 > TODO: add teardown steps and photos
 
-Twist open the top head counter clockwize
+Twist the top head counterclockwise to open it.
 
 ### Debug Header Pinout
 
@@ -188,13 +196,13 @@ Twist open the top head counter clockwize
 
 ## 3. Flash the original ESP32
 
-Connect to the [debug header](#debug-header-pinout) with a USB-UART adapter (3.3V TTL), crossing TX/RX:
-- Adapter TX → MCU RX
-- Adapter RX → MCU TX
+1. Connect a USB-UART adapter (3.3V TTL) to the [debug header](#debug-header-pinout). Cross TX and RX:
+   - Adapter TX → MCU RX
+   - Adapter RX → MCU TX
+2. Connect **IO0 to GND before you power on** the unit. This starts bootloader mode.
 
-Connect **IO0 to GND before powering on** to enter bootloader mode. The
-generic procedure, and how to restore the backup, is in the
-[install guide](../../docs/installing.md#3-flash-the-original-esp32).
+The [install guide](../../docs/installing.md#3-flash-the-original-esp32) gives
+the generic procedure, and how to restore the backup.
 
 ### Backup Existing Firmware
 
@@ -202,36 +210,40 @@ generic procedure, and how to restore the backup, is in the
 esptool.py --no-stub --chip esp32 -b 460800 read_flash 0 0x800000 firmware-backup.bin
 ```
 
-Extract audio assets (MP3s from SPIFFS `assets` partition):
+Extract the audio assets (the MP3s from the SPIFFS `assets` partition):
 ```bash
 python extract_assets.py firmware-backup.bin
 # output written to assets_extracted/
 ```
 
-> **Important:** Only 5 of the 15 white noise sounds are pre-loaded in flash. The rest must be downloaded via the original app before flashing. **Before replacing the firmware:**
-> 1. Open the original Levoit app → White Noise
-> 2. Add sounds **1–5** to the playlist and tap **Save** — the ESP32 will start downloading them
-> 3. Wait for the upload to finish, then add sounds **6–10** → **Save**
-> 4. Wait, then add sounds **11–15** → **Save**
->
-> Then re-dump the flash (`read_flash 0 0x800000`) — all 15 sounds will now be stored in the `assets` partition.
+> **Important:** The flash holds only 5 of the 15 white noise sounds. Download the other sounds with the original app before you flash. **Before you replace the firmware:**
+> 1. Open the original Levoit app → White Noise.
+> 2. Add sounds **1–5** to the playlist.
+> 3. Tap **Save**. The ESP32 starts to download the sounds.
+> 4. Wait for the download to finish.
+> 5. Add sounds **6–10** to the playlist.
+> 6. Tap **Save**.
+> 7. Wait for the download to finish.
+> 8. Add sounds **11–15** to the playlist.
+> 9. Tap **Save**.
+> 10. Dump the flash again (`read_flash 0 0x800000`). The `assets` partition now holds all 15 sounds.
 
 ### Flash Audio Assets
 
-The SPIFFS image is built automatically during `esphome compile` and placed at:
+`esphome compile` builds the SPIFFS image automatically and puts it at:
 ```
 .esphome/build/levoit-sprout/build/assets.bin                         # ESPHome 2026.11 and later
 .esphome/build/levoit-sprout/.pioenvs/levoit-sprout/assets_spiffs.bin # earlier (PlatformIO)
 ```
 
-From ESPHome 2026.11 the build uses the native ESP-IDF toolchain, which does
-not run `build_assets.py`; `levoit_audio` then has ESP-IDF build the image from
-the MP3s in `data/` that fit the `assets` partition of the partitions csv, and
-warns about each one it leaves out.
+From ESPHome 2026.11, the build uses the native ESP-IDF toolchain. This
+toolchain does not run `build_assets.py`. Instead, `levoit_audio` has ESP-IDF
+build the image from the MP3s in `data/` that fit the `assets` partition of the
+partitions csv. `levoit_audio` shows a warning for each MP3 that it leaves out.
 
-**OTA does not flash the assets partition** — it only transfers the firmware binary. A **full wired USB flash is required the first time** to write the new partition table (which adds the `assets` entry) together with the firmware and SPIFFS image. After that, firmware updates can be done via OTA, and audio-only updates via the assets-only mode.
+**OTA does not flash the assets partition.** OTA transfers only the firmware binary. **The first time, a full wired USB flash is necessary.** This flash writes the new partition table, the firmware and the SPIFFS image together. The new partition table adds the `assets` entry. After that, you can do firmware updates with OTA. You can do audio-only updates with the assets-only mode.
 
-Use the helper script `flash_assets.py` (auto-detects COM port, prompts if multiple):
+Use the helper script `flash_assets.py`. It finds the COM port automatically. If there is more than one COM port, it asks you:
 
 ```bash
 # first time — flashes partition table + firmware + SPIFFS
@@ -244,10 +256,10 @@ python flash_assets.py assets
 python flash_assets.py full COM3
 ```
 
-If no mode is given the script will ask interactively.
+If you give no mode, the script asks you for one.
 
-Or manually with esptool (assets only, ESPHome 2026.11 path; for the earlier
-one see above):
+Or flash manually with esptool (assets only, with the ESPHome 2026.11 path; for
+the earlier path, refer to the paths above):
 ```bash
 python -m esptool --chip esp32 --port COMx --baud 460800 write_flash \
   0x290000 .esphome/build/levoit-sprout/build/assets.bin
@@ -265,8 +277,9 @@ esphome run levoit-sprout.yaml
 - [Seeed XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 - [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link)
 
-Each board from the top, and under it the pins this model's config uses, seen
-from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
+The table shows each board from the top. Under it are the pins that this
+model's config uses, seen from below. RX (from the MCU's TX) is green. TX (to
+the MCU's RX) is purple.
 
 <table>
 <tr><th><a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-S3</a></th><th><a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-C3</a></th></tr>
@@ -281,45 +294,47 @@ from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
 </table>
 
 Config: [`levoit-sprout-s3.yaml`](./levoit-sprout-s3.yaml), for a XIAO
-ESP32-S3. **Untested on hardware**: the pads and the original's GPIOs come from
-the photos below and the logic-analyzer capture, the XIAO pins are a choice
-made in the config. The S3 is the one with a config here: the Sprout needs six
+ESP32-S3. **Untested on hardware.** The pads and the GPIOs of the original
+ESP32 come from the photos below and the logic-analyzer capture. The XIAO pins
+are a choice in the config. Only the S3 has a config here. The Sprout needs six
 signals (UART and four I2S lines) and plays MP3s.
 
-Flash it [over USB first](../../docs/installing.md#flash-it-first). The XIAO
-starts empty, so the first flash writes the partition table with the firmware;
-then write the audio assets, [built with the firmware](#flash-audio-assets),
-with the S3's chip and build folder (`flash_assets.py` is for the original
-ESP32). With ESPHome 2026.11 and later:
+1. Flash it [over USB first](../../docs/installing.md#flash-it-first). The XIAO
+   starts empty, so this first flash writes the partition table with the
+   firmware.
+2. Write the audio assets ([built with the firmware](#flash-audio-assets)).
+   Use the chip and the build folder of the S3. `flash_assets.py` is for the
+   original ESP32. With ESPHome 2026.11 and later:
 
 ```bash
 python -m esptool --chip esp32s3 --port COMx --baud 460800 write_flash \
   0x290000 .esphome/build/levoit-sprout-s3/build/assets.bin
 ```
 
-(Before 2026.11 the image is
+(Before 2026.11, the image is
 `.esphome/build/levoit-sprout-s3/.pioenvs/levoit-sprout-s3/assets_spiffs.bin`.)
 
-**Wiring.** Every signal is taken at the pad the original ESP32 drives, and
-the original is parked:
+**Wiring.** Take each signal at the pad that the original ESP32 drives. Park
+the original ESP32:
 
 | Signal | Original ESP32 | Where on the board | XIAO ESP32-S3 |
 |--------|----------------|--------------------|---------------|
-| MCU TX → ESP RX | GPIO23 | pad marked RX/GPIO23 next to J3 | D4 (GPIO5) |
-| ESP TX → MCU RX | GPIO22 | pad marked TX/GPIO22 next to J3 | D5 (GPIO6) |
-| I2S BCLK | GPIO5 | audio pads, see photos | D8 (GPIO7) |
+| MCU TX → ESP RX | GPIO23 | pad marked RX/GPIO23 adjacent to J3 | D4 (GPIO5) |
+| ESP TX → MCU RX | GPIO22 | pad marked TX/GPIO22 adjacent to J3 | D5 (GPIO6) |
+| I2S BCLK | GPIO5 | audio pads, refer to the photos | D8 (GPIO7) |
 | I2S LRCLK / WS | GPIO18 | audio pads | D9 (GPIO8) |
 | I2S SD | GPIO17 | audio pads | D10 (GPIO9) |
 | Amp ENABLE / MUTE | GPIO19 | audio pads | D0 (GPIO1) |
 | +5 V, GND | — | marked +5V POWER / GND in the module-pins photo | 5V, GND |
 | Park the original | EN | J3 `EN` → J3 `GND` | — |
 
-J3 is the 6-pin header next to the module: `IO0`, `RXD0`, `TXD0`, `+3V3_W`,
+J3 is the 6-pin header adjacent to the module: `IO0`, `RXD0`, `TXD0`, `+3V3_W`,
 `GND`, `EN`.
 
-The I2C sensors (SHT4x and SGP40: GPIO14 SCL, GPIO27 SDA) and the CO2 sensor's
-UART (GPIO2 / GPIO15) also go to the original ESP32, but no config here reads
-them yet, so they need no wire for this config.
+The I2C sensors (SHT4x and SGP40: GPIO14 SCL, GPIO27 SDA) also go to the
+original ESP32. The UART of the CO2 sensor (GPIO2 / GPIO15) also goes to the
+original ESP32. No config here reads these sensors yet, so they need no wire
+for this config.
 
 <img src="./images/mcu_uart_audio.jpg" width="420" alt="MCU UART and audio pads, J3">
 
@@ -327,13 +342,13 @@ them yet, so they need no wire for this config.
 
 <img src="./images/uart_2_i2c.jpg" width="420" alt="Module pins: MCU UART, I2C sensors, CO2 UART, audio, +5 V and GND">
 
-[Wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32)
-in the install guide.
+The install guide has more on [wiring, parking the original, strapping pins](../../docs/installing.md#4-add-your-own-esp32).
 
 ## 5. Assembly
 
-Reverse the disassembly: twist the top head back on clockwise. No other notes
-specific to this model yet; [what to check once it is powered](../../docs/installing.md#5-assembly).
+Reverse the disassembly: twist the top head back on clockwise. There are no
+other notes for this model yet. The install guide tells you
+[what to check when the unit has power](../../docs/installing.md#5-assembly).
 
 ## Hardware & protocol notes
 
