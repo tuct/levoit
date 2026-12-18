@@ -2,13 +2,13 @@
 
 # LV-PUR131S — hardware and protocol notes
 
-How the original board works, as read out while reverse engineering it for
-this project. The wiring for the hack is in the README,
+How the original board works. I read this out when I reverse engineered it for
+this project. For the wiring of the hack, refer to the README,
 [step 3](./README.md#3-modify-the-pcb).
 
 ## Hardware
 
-Not like the other Levoits i have, only uses one ESP12F and no 2nd MCU
+Not like the other Levoits I have: it uses only one ESP12F and no 2nd MCU.
 
 MCU: ESP12F 
 
@@ -25,7 +25,7 @@ PCB: 5V
 ![pcb side](./images/pcp_side.png)
 
 
-TODO add fried version!
+TODO add damaged version!
 
 
 #### ESP12F Pinout
@@ -61,8 +61,8 @@ RX -> GPIO10
 
 Start cmd: 0x1A 
 2 bytes Btn idx
-2nd byte differs on release! sometime -> ignore!
-15 ms between sends while presses
+2nd byte is different on release! Sometimes -> ignore!
+15 ms between sends during a button press
 
 | Button | B1    |  B2    | What |
 |--------:|:------:|:-------:|:-----|
@@ -75,13 +75,13 @@ Start cmd: 0x1A
     
 #### PM1003
 PWM/AQI -> GPIO03
-Reset -> GPIO02 (pulled high? oin press connect to gnd)
+Reset -> GPIO02 (pulled high? On press, connect to gnd)
 
 #### Fan - PWM out 
 GPIO04
 3Khz, 2.976Khz
 
-| Speed  | Duty cylce    | 
+| Speed  | Duty cycle    | 
 |--------:|:------|
 | LOW   | 40%  |
 | MID   | 60%  |
@@ -91,7 +91,7 @@ GPIO04
 
 #### Beep
 
-uses 2 pins, one sends short on sig, 2nd provides freq => nice after hall effect ;)
+Uses 2 pins. One sends a short pulse on sig, the 2nd supplies the frequency => nice after hall effect ;)
 
 
 
@@ -103,7 +103,7 @@ uses 2 pins, one sends short on sig, 2nd provides freq => nice after hall effect
 
 
 GPIO16 -> high 1.25s,low 220us, high 50ms
-GPIO12 -> PWM 2.975MHZ, 50%, starts after 220us low to high, contiunes for 5sec after start
+GPIO12 -> PWM 2.975MHZ, 50%, starts after 220us low to high, continues for 5sec after start
 
 
 
@@ -163,11 +163,11 @@ b13.0x02
 | 8     | A B C D E F G | 01111111 | 0x7F |
 | 9     | A B C D F G   | 01101111 | 0x6F |
 
-1(only 2 segs), 2, 3, 4 (7 segs)
+Digit 1 (only 2 segs), digits 2, 3, 4 (7 segs)
 
 #### Digit 1
 
-only F and E!
+Only F and E!
 ```
 F: b0.0x80
 E: b1.0x01
@@ -224,7 +224,7 @@ b10.0x20
 
 ### Color:
 
-3 colors, 8 leds in 2 rows per color
+3 colors, 8 LEDs in 2 rows for each color
 
 ```
 b6.01 r  [x   ]

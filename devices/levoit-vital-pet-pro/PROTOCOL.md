@@ -3,16 +3,16 @@
 # Levoit Vital Pet Pro — hardware and protocol notes
 
 One EU unit, `LAP-P501S-WEU`, photographed open on 2026-12-03. The board points
-are read off the board; the UART levels are measured, and the stock firmware
-was read over `J10` on 2026-12-04.
+are read off the board. The UART levels are measured. The stock firmware was
+read over `J10` on 2026-12-04.
 
 ## Hardware
 
 ### Board points
 
 One main board, `VK-6159AW-MAIN_V1.6` / `HT-PCB-500043-B2414A-C-V05`, carries
-the keys and LEDs on the front and the ESP32-C3-SOLO-1 (U8), the MCU (U5) and
-the supply on the back. The labelled pads and headers on the front
+the keys and LEDs on the front. On the back, it carries the ESP32-C3-SOLO-1
+(U8), the MCU (U5) and the supply. The labelled pads and headers on the front
 ([Figures 7–9](#figure-7--main-board-front)):
 
 | Point | Silkscreen | Likely use (not checked) |
@@ -24,59 +24,61 @@ the supply on the back. The labelled pads and headers on the front
 | Pads | `+24V`, `O4`, `O3`, `O2`, `O1` | Four outputs on +24 V, likely the geared motor in the base ([Figure 5](#figure-5--base-with-the-geared-motor)) |
 | Pads | `SDA-RX`, `GND`, `SCL-TX`, `VDD` | A sensor port, I²C or UART |
 | Pads | `COVER`, `GND`, `GM`, `+5V` | A cover input |
-| Pads | `GND`, `DIN`, `VDD` | An LED strip (`灯带` on the back, next to Q6) |
-| Keys | `KEY4 POWER`, `KEY3 SPEED`, `KEY2 PET`, `KEY6 LOCK` | Panel keys; `KEY2 PET` is the Auto key on the unit (tuct), there is no Pet key |
+| Pads | `GND`, `DIN`, `VDD` | An LED strip (`灯带` on the back, adjacent to Q6) |
+| Keys | `KEY4 POWER`, `KEY3 SPEED`, `KEY2 PET`, `KEY6 LOCK` | Panel keys. `KEY2 PET` is the Auto key on the unit (tuct). There is no Pet key |
 | LEDs | `D1 wifi`, `D4 FILTER`, `D10 LOCK`, D6–D8, RGB D11 and D12 | Panel indicators |
 | Sticker | `VK-6159BW`, `EU`, `U5:1.0.01`, `U8:1.0.00`, `500043-B2414E` | U5 is the MCU, U8 the module |
 
-On the back ([Figures 10–15](#figure-10--module)): the J10 holes sit
-above the module with R94 and R95 (`101`) below them; Q6 with R45–R50 and DD3
-is next to them. The main motor connector is marked `主电机`, the supply input
-`+24V`. U2 is a 16-pin SOIC and U6 an 8-pin SOIC, markings not legible; U1 with
-L1 (`330`) looks like the 5 V buck, U7 the 3.3 V regulator.
+On the back ([Figures 10–15](#figure-10--module)), the J10 holes sit
+above the module, with R94 and R95 (`101`) below them. Q6 with R45–R50 and DD3
+is adjacent to them. The main motor connector is marked `主电机`, and the supply
+input `+24V`. U2 is a 16-pin SOIC and U6 an 8-pin SOIC. Their markings are not
+legible. U1 with L1 (`330`) looks like the 5 V buck, and U7 like the 3.3 V
+regulator.
 
 ### MCU link
 
-The link between U8 and U5 runs over the two pads tuct marked in
-[Figure 11](#figure-11--module-traced), from the module's top row to the
-resistors near Q6. tuct's analyzer probes sat on these pads for all captures:
+The link between U8 and U5 runs over the two pads that tuct marked in
+[Figure 11](#figure-11--module-traced). It goes from the module's top row to
+the resistors near Q6. tuct's analyzer probes sat on these pads for all
+captures:
 
 | Pad | Analyzer | Signal | Module pin |
 |-----|----------|--------|------------|
 | above C38 | channel 0 | MCU TX → ESP RX | 27, `IO18` |
-| next to it, by the C of `C38` | channel 1 | ESP TX → MCU RX | 28, `IO19` |
+| adjacent to it, by the C of `C38` | channel 1 | ESP TX → MCU RX | 28, `IO19` |
 
 Channel 0 carries the MCU's `02 00 55` status and channel 1 the ESP's ACKs
-([Figure 16](#uart-levels)). The module has the ESP32-WROOM footprint with the
-antenna to the left in Figure 11, so its top row runs from pin 38 on the left
-to pin 25 on the right; the traces end on the 11th and 12th pads from the
+([Figure 16](#uart-levels)). The module has the ESP32-WROOM footprint, with the
+antenna to the left in Figure 11. So its top row runs from pin 38 on the left
+to pin 25 on the right. The traces end on the 11th and 12th pads from the
 left, pins 28 and 27. That is the pairing of the Vital 100S (TP64 is pin 27,
 the MCU's TX; TP57 pin 28, its RX), the Vital 200S and the Eleva 300X.
 
 The stock firmware agrees. Its UART settings in the app (`ota_0`) are
 115200 followed by 18 and 19. That is the order of its own log line
 `idx:%d, rx_pin:%d, tx_pin:%d, rate:%d`, which puts RX on GPIO18 and TX on
-GPIO19; the Eleva's app passes the same `rx = 18`, `tx = 19` to
+GPIO19. The Eleva's app passes the same `rx = 18`, `tx = 19` to
 `uart_set_pin()`. An added ESP on these two pads runs the unit (tuct, XIAO
-ESP32-C3, 2026-12-04); the wiring diagrams are in
+ESP32-C3, 2026-12-04). For the wiring diagrams, refer to
 [the guide](README.md#4-add-your-own-esp32-recommended).
 
 ### UART levels
 
-Both lines are 3.3 V logic, measured by tuct with the stock module running
-(Logic 2, analog channels): MCU TX → ESP RX idles at 3.28 V, ESP TX → MCU RX
-at about 3.2 V, lows near 0 V. An added ESP can take both lines directly, no
-divider. The probes sat on the pads marked in Figure 11: A0 / D0 on the
-pad above C38, A1 / D1 on the one by the C.
+Both lines are 3.3 V logic. tuct measured them with the original module running
+(Logic 2, analog channels). MCU TX → ESP RX idles at 3.28 V, and ESP TX → MCU
+RX at approximately 3.2 V. The lows are near 0 V. An added ESP can take both
+lines directly, with no divider. The probes sat on the pads marked in Figure 11:
+A0 / D0 on the pad above C38, A1 / D1 on the one by the C.
 
 ![Logic 2: an MCU status frame (A5 22, 02 00 55) on A0, idle 3.28 V, and the ESP's ACK on A1, idle about 3.2 V; both swing to about 0 V](images/16-uart-levels.png)
 
 ## Stock firmware
 
-`J10` reaches the module: a 3.3 V USB-UART adapter on `TXD` / `RXD` / `GND`,
-with `IO0` held to GND while `EN` is tapped, brings up the ROM loader, and
-`esptool read-flash 0 ALL` reads the 4 MB in about two minutes at 460800 baud
-(tuct, 2026-12-04). What the backup shows:
+`J10` reaches the module. A 3.3 V USB-UART adapter on `TXD` / `RXD` / `GND`
+brings up the ROM loader, with `IO0` held to GND when `EN` is tapped. Then
+`esptool read-flash 0 ALL` reads the 4 MB in approximately two minutes at
+460800 baud (tuct, 2026-12-04). What the backup shows:
 
 | Item | Value |
 |------|-------|
@@ -96,28 +98,29 @@ the whole flash erased ([the guide](README.md#3-flash-the-original-esp32)).
 
 The Vital link: 115200 8N1, `A5 22` / `A5 12` frames, the status `02 00 55` as
 flat TLVs from frame byte 10, as in [LEVOIT_UART.md](../../LEVOIT_UART.md).
-The status carries tags the Vital table does not list (`15`, `28`, `2E`–`37`), and fan
-mode `03` reads `09` ([session1](uart/session1.txt), decode at the top). The
+The status carries tags that the Vital table does not list (`15`, `28`, `2E`–`37`).
+Fan mode `03` reads `09` ([session1](uart/session1.txt), decode at the top). The
 decode grows with the captures in [uart/](uart/README.md).
 
 ### Auto clean
 
-The app's auto clean (off, a daily time, or at that time once the filter has
-worn by a set %) is the stock ESP's: across all 25 sessions the ESP sends the
-MCU only start and pause for cleaning (`02 07 55` + `01 01 01` / `01 01 02`),
-and no command carries a time of day or a %. The stock ESP also keeps the
-timer ([session11](uart/session11.txt)), the display schedule
-([session12](uart/session12.txt)) and the filter life
+The app's auto clean has three settings: off, a daily time, or that time after
+the filter has worn by a set %. Auto clean is a function of the stock ESP.
+Across all 25 sessions, the ESP sends the MCU only start and pause for cleaning
+(`02 07 55` + `01 01 01` / `01 01 02`). No command carries a time of day or a
+%. The stock ESP also keeps the timer ([session11](uart/session11.txt)), the
+display schedule ([session12](uart/session12.txt)) and the filter life
 ([session20](uart/session20.txt)). So the component runs auto clean on the
-ESP: at the set time it sends the same start the app does
-([session14](uart/session14.txt), 9.052). Not captured yet: the app changing
-the auto clean setting, which would show whether anything reaches the MCU.
+ESP. At the set time, it sends the same start as the app
+([session14](uart/session14.txt), 9.052). Not captured yet: a change of the
+auto clean setting in the app. That capture would show if anything reaches the
+MCU.
 
 ## Other work
 
 - FCC filing [`2AB22-LAPP501S`](https://fccid.io/2AB22-LAPP501S), *Vital Pet
   Pro Air Purifier*, Vesync (US), granted 2026-01-30. The internal photos are
-  public from 2026-03-31; the block diagram and schematics are confidential.
+  public from 2026-03-31. The block diagram and schematics are confidential.
 
 ## Board photos
 
