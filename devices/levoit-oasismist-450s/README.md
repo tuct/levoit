@@ -4,10 +4,10 @@
 
 Local ESPHome support for the OasisMist 450S warm/cool-mist humidifier, as
 `model: OASISMIST450S` on the [`levoit`](../../components/levoit/README.md)
-component. **Tested on hardware with an added Seeed XIAO ESP32-C3**; the
-XIAO ESP32-S3 config and the original ESP are untested. The steps shared by all
-devices are in the [install guide](../../docs/installing.md); this page has
-what is particular to the 450S.
+component. **Tested on hardware with an added Seeed XIAO ESP32-C3**. The
+XIAO ESP32-S3 config and the original ESP are untested. The
+[install guide](../../docs/installing.md) has the steps that all devices share.
+This page has the information that is particular to the 450S.
 
 ## Quick Facts
 
@@ -22,44 +22,48 @@ what is particular to the 450S.
 
 ## Features
 
-One fan entity for power, mist level 1–9 and the presets Manual and Auto (the
-unit has no sleep mode); an RGB night light; target humidity 40–80 %; warm
-mist 0–3; display; auto-off; a timer; humidity, temperature, the running mist
-level, tank removed, water tank empty, humidifying and target reached.
+One fan entity controls power, mist level 1–9 and the presets Manual and Auto.
+The unit has no sleep mode. The other controls are an RGB night light, target
+humidity 40–80 %, warm mist 0–3, display, auto-off and a timer. The sensors
+show humidity, temperature, the running mist level, tank removed, water tank
+empty, humidifying and target reached.
 
-- **Auto** sends the current target with it. In Auto the MCU picks the mist
-  level itself. Selecting Auto resets warm mist to 0; warm can be set again
-  while in Auto.
-- **Auto off**: an Auto setting, as in the app. With it on, Auto stops misting
-  once the humidity reaches the target, with the unit still on: *Target
-  Reached* turns on, as the app shows "Target reached", until the humidity
-  drops or the target is raised. With it off, the unit keeps misting at the
-  target. Outside Auto the component sends nothing and the switch goes back.
-  The MCU does not report the setting; the switch shows what was last sent,
-  and turns on by itself when *Target Reached* does.
-- **Timer**: the MCU keeps none. Like the stock ESP, the component counts down
-  and sends power off at the end; switching the unit off clears it.
-- **Empty tank**: the MCU reports a water shortage and switches the unit off
-  itself about 9 s later. After a refill the first start reports a short
-  shortage before it mists.
-- **Cleaning reminder**: with *Cleaning Reminder* on, *Cleaning Due* turns on
-  *Cleaning Interval* days (7 by default) after *Cleaning Done* was last
-  pressed, if the tank had water the last time the unit ran. It runs on the ESP
-  with Home Assistant's clock, so the time also counts while the ESP is off.
-- **Status**: the MCU pushes it on a change and about once a minute. The
-  component asks once at boot and after each target change, as the stock ESP
-  does.
+- **Auto** sends the current target with it. In Auto, the MCU selects the mist
+  level itself. Selecting Auto resets warm mist to 0. You can set warm mist
+  again in Auto.
+- **Auto off**: an Auto setting, as in the app. When it is on, Auto stops
+  misting when the humidity reaches the target, but the unit stays on. *Target
+  Reached* then turns on, as the app shows "Target reached". It stays on until
+  the humidity drops or you raise the target. When auto-off is off, the unit
+  continues to mist at the target. Outside Auto, the component sends nothing
+  and the switch goes back. The MCU does not report the setting. The switch
+  shows the last value that the component sent. The switch turns on by itself
+  when *Target Reached* turns on.
+- **Timer**: the MCU does not keep a timer. Like the stock firmware, the
+  component counts down and sends power off at the end. When you switch the
+  unit off, the timer clears.
+- **Empty tank**: the MCU reports a water shortage. Approximately 9 s later, it
+  switches the unit off itself. After a refill, the first start reports a short
+  shortage before the unit mists.
+- **Cleaning reminder**: when *Cleaning Reminder* is on, *Cleaning Due* turns
+  on *Cleaning Interval* days (7 by default) after the last push of *Cleaning
+  Done*. This occurs only if the tank had water the last time the unit ran. The
+  reminder runs on the ESP with the Home Assistant clock. Thus the time also
+  counts when the ESP is off.
+- **Status**: the MCU sends it on a change and approximately one time each
+  minute. The component asks for it one time at boot and after each target
+  change, as the stock firmware does.
 
 ## Verification
 
 The decode comes from [UART captures](uart/) of one EU `LUH-O451S-WEU` with
-the stock ESP firmware and MCU 1.0.21; every command the component sends is
-one the stock ESP sent in those captures, checked byte for byte in the host
-tests. The firmware compiles on the minimum and the newest ESPHome. On the
-unit, the board points in [PROTOCOL.md](PROTOCOL.md#board-points) were
-measured and the stock firmware was read back twice over UART0. ESPHome runs
-on the unit with an added Seeed XIAO ESP32-C3; it has not been flashed to the
-original module.
+the stock ESP firmware and MCU 1.0.21. Every command that the component sends
+is a command that the stock firmware sent in those captures. The host tests
+check each command byte for byte. The firmware compiles on the minimum and the
+newest ESPHome. The board points in [PROTOCOL.md](PROTOCOL.md#board-points)
+are measurements on the unit. The stock firmware was read back twice from the
+unit over UART0. ESPHome runs on the unit with an added Seeed XIAO ESP32-C3.
+ESPHome is not flashed to the original module yet.
 
 ## 1. Build the firmware
 
@@ -68,8 +72,8 @@ original module.
 ESP32-S3, or your own ESP with its board and pins.
 [Step by step](../../docs/installing.md#with-home-assistant-recommended).
 
-**Manually:** the files in this folder, built with the ESPHome CLI or pasted
-into the Device Builder. [Step by step](../../docs/installing.md#manually).
+**Manually:** build the files in this folder with the ESPHome CLI, or paste
+them into the Device Builder. [Step by step](../../docs/installing.md#manually).
 
 | File | Use |
 |------|-----|
@@ -81,27 +85,33 @@ into the Device Builder. [Step by step](../../docs/installing.md#manually).
 | `network.yaml` | Logger, API, OTA and Wi-Fi |
 | `secrets-example.yaml` | Copy to `secrets.yaml` and fill in |
 
-The `-builder` files are self-contained for the Device Builder and pull the
-component from the `stable` channel; they are generated by
-[`make-builder-yaml.ps1`](../make-builder-yaml.ps1), edit the others.
+The `-builder` files are self-contained for the Device Builder. They pull the
+component from the `stable` channel.
+[`make-builder-yaml.ps1`](../make-builder-yaml.ps1) generates them, so edit the others.
 
 ## 2. Disassembly
 
-The housing is easy to open: a few screws, the front cover and two clips
-holding the control board. Unplug the mains cord first, and empty and dry the
-appliance before opening it.
+The housing is easy to open: a few screws, the front cover and two clips that
+hold the control board.
 
-1. On the underside, lift off the two **front** rubber feet, at the end away
-   from the cord, and remove the screw under each (Figures 1 and 2).
-2. Take out the water tank. Behind it, remove the four screws (Figure 3);
-   the lower right one sits deep in its hole and hardly shows in the photo.
-3. Take off the front cover, carefully: pull its top outward, away from the
-   tank bay, then lift it up (Figure 4).
-4. The control board is clipped into the front cover, one clip on the left
-   and one on the right. Release both clips and take the board out.
+1. Unplug the mains cord.
+2. Empty the appliance.
+3. Dry the appliance.
+4. On the underside, lift off the two **front** rubber feet (Figures 1 and 2).
+   They are at the end away from the cord.
+5. Remove the screw under each foot.
+6. Take out the water tank.
+7. Behind the tank, remove the four screws (Figure 3). The lower right screw
+   sits deep in its hole and is hard to see in the photo.
+8. Carefully pull the top of the front cover outward, away from the tank bay
+   (Figure 4).
+9. Lift the front cover up and remove it.
+10. Release the two clips that hold the control board in the front cover. One
+    clip is on the left and one is on the right.
+11. Take the control board out.
 
-The control board carries the ESP32-SOLO-1C on one side (Figure 5) and the
-display, buttons and connectors on the other (Figure 6).
+The control board has the ESP32-SOLO-1C on one side (Figure 5). The display,
+buttons and connectors are on the other side (Figure 6).
 
 ### Figure 1 — Underside, front feet
 
@@ -129,20 +139,28 @@ display, buttons and connectors on the other (Figure 6).
 
 ## 3. Flash the original ESP32
 
-UART0 is on two round test pads beside the module, with IO0 and EN on pads of
-their own (Figure 7): adapter TX to the **RXD0** pad, adapter RX to the
-**TXD0** pad, GND to `JR3` or the module shield, and 3.3 V to `JR6`, with the
-unit unplugged from mains. Use a 3.3 V adapter. To enter the ROM bootloader,
-hold the **IO0** pad to GND and pulse the **EN** pad to GND; the boot message
-on UART0 then reads `boot:0x3 (DOWNLOAD_BOOT…) waiting for download` instead
-of `boot:0x13 (SPI_FAST_FLASH_BOOT)`. Figure 8 shows the wiring that read the
-stock firmware. With the adapter powering the board it dropped off USB on some
-EN pulses; an external 3.3 V or 5 V supply (`JR6` or `JR2`) avoids that before
-writing. The generic procedure is in the
-[install guide](../../docs/installing.md#3-flash-the-original-esp32).
+UART0 is on two round test pads adjacent to the module. IO0 and EN have pads of
+their own (Figure 7).
 
-The wiring at a glance: the adapter on `JR3`, `JR6` and the UART0 pads; IO0
-and EN are touched to the module shield by hand.
+1. Unplug the unit from mains.
+2. Use a 3.3 V adapter.
+3. Connect the adapter TX to the **RXD0** pad.
+4. Connect the adapter RX to the **TXD0** pad.
+5. Connect GND to `JR3` or the module shield.
+6. Connect 3.3 V to `JR6`.
+7. To enter the ROM bootloader, hold the **IO0** pad to GND.
+8. Pulse the **EN** pad to GND.
+
+The boot message on UART0 then reads `boot:0x3 (DOWNLOAD_BOOT…) waiting for download`
+instead of `boot:0x13 (SPI_FAST_FLASH_BOOT)`. Figure 8 shows the wiring that
+read the stock firmware. When the adapter supplied power to the board, the
+adapter dropped off USB on some EN pulses. An external 3.3 V or 5 V supply
+(`JR6` or `JR2`) prevents that before writing. Refer to the
+[install guide](../../docs/installing.md#3-flash-the-original-esp32) for the
+generic procedure.
+
+The wiring at a glance: the adapter is on `JR3`, `JR6` and the UART0 pads. You
+touch IO0 and EN to the module shield by hand.
 
 ![Wiring diagram on the module-side photo: a 3.3 V USB-UART adapter with GND on JR3, 3V3 on JR6, its RX on the TXD0 pad and its TX on the RXD0 pad; IO0 held and EN tapped against the module shield](images/wiring-flash.jpg)
 
@@ -156,30 +174,38 @@ and EN are touched to the module shield by hand.
 
 ### Back up the stock firmware
 
-On this unit the whole 4 MB flash read in about two minutes:
+On this unit, the read of the full 4 MB flash took approximately two minutes:
 
 ```
 esptool --chip esp32 --port COMx --baud 460800 --before no-reset --after no-reset read-flash 0 ALL stock.bin
 ```
 
-Read it twice and compare. Between two reads with the stock firmware booting
-in between, only the `nvs` partition (0x9000–0xD000) differed; the bootloader,
-partition table and both app slots were identical. Keep the files in
-`stock-firmware/` here, which git ignores: they hold the Wi-Fi credentials and
-the unit's cloud keys, so never commit or share them. Writing the backup back
-with `write-flash 0 stock.bin` restores the stock firmware.
+1. Read the flash two times.
+2. Compare the two files.
+
+Between two reads, with the stock firmware booting in between, only the `nvs`
+partition (0x9000–0xD000) was different. The bootloader, partition table and
+both app slots were identical. Keep the files in `stock-firmware/` here, which
+git ignores.
+
+Do not commit or share the backup files. They hold the Wi-Fi credentials and
+the cloud keys of the unit.
+
+To restore the stock firmware, write the backup back with
+`write-flash 0 stock.bin`.
 
 ## 4. Add your own ESP32 (recommended)
 
 Configs: [`levoit-oasismist-450s-c3.yaml`](levoit-oasismist-450s-c3.yaml) (Seeed
 XIAO ESP32-C3) and [`levoit-oasismist-450s-s3.yaml`](levoit-oasismist-450s-s3.yaml)
-(Seeed XIAO ESP32-S3); another ESP is the *own ESP* choice in Add device.
-**Tested with the XIAO ESP32-C3**; the S3 config is untested. The points below
-are measured ([PROTOCOL.md](PROTOCOL.md#board-points), Figure 7), and the photos
-show one unit wired for a Seeed XIAO.
+(Seeed XIAO ESP32-S3). For another ESP, use the *own ESP* choice in Add device.
+**Tested with the XIAO ESP32-C3**. The S3 config is untested. The points below
+are measurements ([PROTOCOL.md](PROTOCOL.md#board-points), Figure 7). The photos
+show one unit with the wiring for a Seeed XIAO.
 
-Each board from the top, and under it the pins this model's configs use, seen
-from below: RX (from the MCU's TX) in green, TX (to the MCU's RX) in purple.
+The table shows each board from the top. Under it are the pins that the configs
+for this model use, seen from below. RX (from the MCU's TX) is green. TX (to
+the MCU's RX) is purple.
 
 <table>
 <tr><th><a href="https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-S3</a></th><th><a href="https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html?sensecap_affiliate=3gGMlPv&referring_service=link">Seeed XIAO ESP32-C3</a></th></tr>
@@ -207,23 +233,23 @@ The same on the board, for each XIAO config:
 
 ![Wiring diagram for a Seeed XIAO ESP32-S3: JR6 3.3 V to 3V3 (or JR2 5 V to 5V), JR3 to GND, the GPIO16 tap to D4 (RX), D5 (TX) to the GPIO17 tap, and EN to the GND test pad below JR3](images/wiring-xiao-s3.jpg)
 
-The diagrams are made by [`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py)
+[`tools/wiring_diagrams.py`](../../tools/wiring_diagrams.py) makes the diagrams
 from [`wiring.json`](wiring.json) and the measured points.
 
-- Hold the original module in reset by tying its **EN** pad to GND.
-- Feed the added ESP from `JR6` (3.3 V) into its 3V3 pin. The 3.3 V rail
-  powers the original module, so an ESP that replaces it stays within what
-  the board already supplies; how much more the 5 V rail (`JR2`) can deliver
-  is not known. Do not plug the ESP's USB in while it is fed from `JR6`.
-- The four wires leave the housing at the bottom (Figure 9). A XIAO ESP32-C3
-  or ESP32-S3 with its external antenna can be pushed into the opening at the
-  front corner of the base (Figures 10 and 11). To mount a board properly
-  rather than only push it in, or to fit a bigger one, remove all six screws
-  on the underside and open the base from below: that leaves more room to work
-  (Figure 12). The base holds the heater and the mains-side
-  wiring, so keep the unit unplugged while it is open.
+- Hold the original module in reset: connect its **EN** pad to GND.
+- Supply the added ESP from `JR6` (3.3 V) into its 3V3 pin. The 3.3 V rail
+  supplies the original module. Thus an ESP that replaces it stays within what
+  the board already supplies. It is not known how much more the 5 V rail
+  (`JR2`) can supply. Do not connect the USB of the ESP when `JR6` supplies it.
+- The four wires leave the housing at the bottom (Figure 9). You can push a
+  XIAO ESP32-C3 or ESP32-S3 into the opening at the front corner of the base.
+  This also works with its external antenna (Figures 10 and 11). You can also
+  mount a board correctly instead of only pushing it in, or fit a bigger board. For this,
+  remove all six screws on the underside and open the base from below. This
+  gives more room to work (Figure 12). Keep the unit unplugged when the base is
+  open, because the base holds the heater and the mains-side wiring.
 
-The generic steps are in the [install guide](../../docs/installing.md#4-add-your-own-esp32).
+Refer to the [install guide](../../docs/installing.md#4-add-your-own-esp32) for the generic steps.
 
 ### Figure 9 — Wires for an added ESP
 
@@ -244,16 +270,17 @@ The generic steps are in the [install guide](../../docs/installing.md#4-add-your
 ## 5. Assembly
 
 1. Tape the added wires to the back of the control board with electrical
-   tape, so they stay clear of the screw posts. Place the board in the front
-   cover (Figure 13) and press it in until the clips on the left and right
-   hold it; check the board does not pinch the wires against its mounting
+   tape. This keeps them clear of the screw posts.
+2. Put the board in the front cover (Figure 13).
+3. Push the board in until the clips on the left and right hold it.
+4. Make sure that the board does not pinch the wires against its mounting
    posts (Figure 14).
-2. Slide the front cover back on from the top, the reverse of taking it off.
-3. Refit the screws on the underside and the four behind the tank, then the
-   feet and the tank.
+5. Slide the front cover back on from the top, the reverse of the removal.
+6. Install the screws on the underside and the four screws behind the tank.
+7. Install the feet and the tank.
 
-Reconnect mains only with the housing closed.
-[What to check](../../docs/installing.md#5-assembly) once it is powered.
+Reconnect mains only when the housing is closed.
+Refer to [What to check](../../docs/installing.md#5-assembly) when the unit has power.
 
 ### Figure 13 — Control board in the front cover
 
@@ -270,10 +297,10 @@ showed](PROTOCOL.md). The captures themselves: [uart/](uart/).
 
 Not covered yet:
 
-- Writing ESPHome to the original module: the UART0 wiring was used to read
-  the stock firmware, nothing has been written yet.
-- With auto-off on, whether Auto resumes by itself once the humidity has
-  dropped well below the target.
+- Writing ESPHome to the original module. The UART0 wiring only read the
+  stock firmware. Nothing is written to the module yet.
+- With auto-off on, if Auto resumes by itself after the humidity drops well
+  below the target.
 
 ## Credits
 

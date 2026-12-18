@@ -1,9 +1,9 @@
 # LEH-S602S-WUS stock firmware notes
 
-Read-only analysis of a 4 MiB ESP32-C3 flash backup supplied by jasongill.
+Read-only analysis of a 4 MiB ESP32-C3 flash backup from jasongill.
 SHA-256: `df81c80f3edb0fc86f6e667bebe2af2b319783c79f1ea654c51ccbf18d3678ef`.
 Both app images have valid ESP checksums and validation hashes. Their app-version
-fields are empty; both contain `LEH-S602S-WUS` and ESP-IDF `dc489539`.
+fields are empty. Both contain `LEH-S602S-WUS` and ESP-IDF `dc489539`.
 
 | Slot | Flash offset | Build time |
 |---|---|---|
@@ -11,19 +11,19 @@ fields are empty; both contain `LEH-S602S-WUS` and ESP-IDF `dc489539`.
 | ota_1 | `0x190000` | 2026-05-12 10:26:29 |
 
 These are Wi-Fi-module builds, not different MCU versions. The dates do not
-identify the active slot. The full backup includes provisioning partitions
-and is not included here.
+identify the active slot. The full backup includes provisioning partitions.
+This repo does not include the full backup.
 
 ## Status fields
 
 Addresses below are in ota_1. Its IROM segment maps flash `0x1c0020` to
-`0x42000020`; DROM maps flash `0x190020` to `0x3c0f0020`. Function names
-come from diagnostic strings referenced by the code, not ELF symbols.
+`0x42000020`. DROM maps flash `0x190020` to `0x3c0f0020`. Function names
+come from diagnostic strings that the code references, not from ELF symbols.
 
 - `humidifier_update_dev_status` (`0x4200719a`) extracts one byte from tag
   `02` at `0x42007256–0x42007260`, then logs it as `enabled` at
-  `0x42007348–0x42007360`. Tag `00` participates in version/registration
-  handling; its exact meaning was not established. This supports the
+  `0x42007348–0x42007360`. Tag `00` is part of the version/registration
+  handling. This analysis did not establish its exact meaning. This supports the
   [power captures](uart/power.txt), but not other models/MCU versions.
 - `humidifier_update_dev_private_status` extracts tag `14` at
   `0x4200993e–0x42009948`. The unpack helper (`0x4200de32`) zero-fills
@@ -44,8 +44,8 @@ auto-dry flag from time and reports it through the existing switch.
 
 ## Command builders and untested leads
 
-Commands use the framing described in [LEVOIT_UART.md](../../LEVOIT_UART.md).
-The pack helper is `0x4200dca6`; the send helper is `0x4200767e`.
+Commands use the framing that [LEVOIT_UART.md](../../LEVOIT_UART.md) describes.
+The pack helper is `0x4200dca6`. The send helper is `0x4200767e`.
 
 | Builder | Address | Command and payload |
 |---|---|---|
@@ -56,27 +56,28 @@ The pack helper is `0x4200dca6`; the send helper is `0x4200767e`.
 
 A stock scheduling path at `0x42005fce–0x42005fe2` calls the mode builder
 with Manual (1) and a level pointer: payload `01 01 01 02 01 <level>`.
-That is not a capture of the app leaving Humidity/Dry mode. The PR retains
-the separately captured mode-before-speed sequence in
+That is not a capture of the app leaving Humidity/Dry mode. The PR keeps
+the mode-before-speed sequence from a separate capture in
 [mode_speed.txt](uart/mode_speed.txt), section 06.
 
 The builder name alone does not establish that it only sets a preference.
-[MCU 1.0.9 captures](uart/dry_controls.txt), sections 01 and 04–06, show
-`set_dry_lvl` starts drying from Manual and changes an active cycle's level,
-restarting its countdown (High ~30 min, Low ~2 h). This is ESPHome-generated
-traffic, not a capture of the stock app.
+[MCU 1.0.9 captures](uart/dry_controls.txt), sections 01 and 04–06, show that
+`set_dry_lvl` starts drying from Manual. It also changes the level of an active
+cycle and restarts its countdown (High ~30 min, Low ~2 h). This is
+ESPHome-generated traffic, not a capture of the stock app.
 
-The force-power command might bypass drying; it has not been exercised and
-is not used by this PR. Stock-app Pet availability was not established.
+The force-power command possibly bypasses drying. This analysis did not exercise
+it, and this PR does not use it. This analysis did not establish the Pet
+availability in the stock app.
 Additional leads include completed/interrupted drying events, filter wet-time
 tracking, and a humidity-compensation setter in the newer image. A wet-time
-path compares against 259,199, consistent with a three-day threshold, but
-units and state semantics need further tracing before drawing conclusions.
+path compares against 259,199, which is consistent with a three-day threshold.
+But the units and state semantics need more tracing before any conclusions.
 
 ## Reproducing
 
 Parse the ESP partition table and application segment headers, then inspect
 application images with `esptool image-info`. Disassemble an IROM segment with
 `riscv32-esp-elf-objdump -D -b binary -m riscv:rv32 --adjust-vma=0x42000020`.
-The virtual addresses above allow checking the loads, string references and
-command-building calls without relying on guessed function boundaries.
+With the virtual addresses above, you can check the loads, string references and
+command-building calls. You do not need to rely on guessed function boundaries.
