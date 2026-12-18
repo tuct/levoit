@@ -21,7 +21,8 @@ humidifiers (Superior 6000S), enabling local control without cloud dependency.
 - ⚠️ Requires disassembly and serial access (TX, RX, GND, EN, GPIO0) initially
 - 💡 Before opening anything, the FCC filing for most Levoit models includes
   **internal photos of the bare PCB** — browse grantee
-  [`2ARBY`](https://fccid.io/2ARBY) (Arovast Corporation) to find yours and
+  [`2ARBY`](https://fccid.io/2ARBY) (Arovast Corporation) or
+  [`2AB22`](https://fccid.io/2AB22) (VeSync, newer models) to find yours and
   see the module and test pads in advance
 
 

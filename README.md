@@ -51,6 +51,8 @@ Click a model for its guide: teardown, wiring and YAML. How the firmware gets on
 
 How easy the unit is to open: 🟩🟩🟩 Easy · 🟧🟧⬜ Medium · 🟥⬜⬜ Hard.
 
+💡 Before you open or buy a unit, look at its FCC filing. Most filings have internal photos of the bare board. Levoit uses the grantees [`2ARBY`](https://fccid.io/2ARBY) and [`2AB22`](https://fccid.io/2AB22). Refer to [Check the PCB before you open anything](./docs/adding-a-new-device.md#check-the-pcb-before-you-open-anything).
+
 ### Levoit air purifiers
 
 All on the <a href="./components/levoit/README.md"><code>levoit</code></a> component.

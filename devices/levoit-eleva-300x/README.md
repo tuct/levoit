@@ -17,7 +17,7 @@ the Eleva 300X.
 
 | Item | Value |
 |------|-------|
-| Model | Eleva 300X (EU: LAP-C341S-WEU, US: LAP-C341S-WUSZ) |
+| Model | Eleva 300X (EU: LAP-C341S-WEU, US: LAP-C341S-WUSZ). US FCC ID [`2AB22-LAPC341S`](https://fccid.io/2AB22-LAPC341S) |
 | Released | August 2026 |
 | Tested MCU FW | 1.0.06 as shipped (WiFi FW 1.0.07, VeSync SDK v1.3.1, ESP-IDF dc489539); updated via VeSync to WiFi FW 1.0.08 + new MCU FW on 2026-11-20 |
 | Internal name | Salute 300 (EU, Amazon), label 1321-B2516B-C |
