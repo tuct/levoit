@@ -1117,6 +1117,65 @@ static void test_superior_humidity_selects_timer() {
   sent({2, 0x19, 0x50, 0, 1, 4, 0x20, 0x1C, 0, 0});
 }
 
+// Superior 6000S MCU filter life (tag 0x17) drives FILTER_LOW (< 5%) and is
+// not overwritten by the ESP CADR estimator; reset_filter_stats also reaches
+// the MCU via has_mcu_filter_reset(). Other models keep CADR-driven FILTER_LOW.
+static void test_superior_mcu_filter() {
+  Rig rig("SUPERIOR6000S");
+  auto report = [&rig](Bytes payload, uint32_t now) {
+    Bytes f(10 + payload.size(), 0);
+    f[0] = 0xA5; f[1] = 0x22;
+    f[3] = static_cast<uint8_t>(payload.size() + 4);
+    f[6] = 2; f[7] = 0x30; f[8] = 0x55;
+    std::copy(payload.begin(), payload.end(), f.begin() + 10);
+    levoit_finalize_message(f, 7);
+    rig.feed(f, now);
+  };
+
+  CHECK(rig.device.has_mcu_filter_reset());
+
+  // 5% MCU filter life -> not low
+  report({0x17, 1, 5}, 1000);
+  CHECK(rig.host.sensors[SensorType::FILTER_LIFE_MCU] == 5.0f);
+  CHECK(rig.host.binaries.count(BinarySensorType::FILTER_LOW) == 1);
+  CHECK(rig.host.binaries[BinarySensorType::FILTER_LOW] == false);
+
+  // 4% MCU filter life -> low
+  report({0x17, 1, 4}, 2000);
+  CHECK(rig.host.sensors[SensorType::FILTER_LIFE_MCU] == 4.0f);
+  CHECK(rig.host.binaries[BinarySensorType::FILTER_LOW] == true);
+
+  // Periodic ESP CADR publish (at 100% ESP life) must NOT clear MCU FILTER_LOW
+  rig.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 6);
+  rig.device.publish_filter_stats_now();
+  CHECK(rig.host.binaries[BinarySensorType::FILTER_LOW] == true);
+
+  // Invalid 0x17 values (> 100 or wrong length) are ignored
+  report({0x17, 1, 101}, 3000);
+  CHECK(rig.host.sensors[SensorType::FILTER_LIFE_MCU] == 4.0f);
+  CHECK(rig.host.binaries[BinarySensorType::FILTER_LOW] == true);
+  report({0x17, 2, 50, 0}, 4000);
+  CHECK(rig.host.sensors[SensorType::FILTER_LIFE_MCU] == 4.0f);
+  CHECK(rig.host.binaries[BinarySensorType::FILTER_LOW] == true);
+
+  // After MCU filter reset brings life back to 100% -> FILTER_LOW clears
+  report({0x17, 1, 100}, 5000);
+  CHECK(rig.host.sensors[SensorType::FILTER_LIFE_MCU] == 100.0f);
+  CHECK(rig.host.binaries[BinarySensorType::FILTER_LOW] == false);
+
+  // Other models keep ESP CADR-driven FILTER_LOW unchanged
+  Rig core("CORE300S");
+  core.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 6);
+  core.device.begin();
+  core.device.set_filter_percent(3);
+  core.device.publish_filter_stats_now();
+  CHECK(core.host.binaries.count(BinarySensorType::FILTER_LOW) == 1);
+  CHECK(core.host.binaries[BinarySensorType::FILTER_LOW] == true);
+  core.device.set_filter_percent(80);
+  core.device.publish_filter_stats_now();
+  CHECK(core.host.binaries[BinarySensorType::FILTER_LOW] == false);
+}
+
 // Superior 6000S timer expiry: minute updates while remaining > 0, then 5
 // zero-timer updates at 1-second intervals followed by setDeviceOFF (~5 s
 // after expiry, not 5 minutes late).
@@ -2372,6 +2431,7 @@ int main() {
   test_superior_dry_controls_capture();
   test_superior_power_and_commands();
   test_superior_humidity_selects_timer();
+  test_superior_mcu_filter();
   test_superior_timer_expiry();
   test_superior_sheet_status();
   test_superior_sheet_commands();

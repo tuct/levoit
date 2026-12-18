@@ -284,10 +284,11 @@ class LevoitDevice {
   // the stock firmware); it does not report filter life back, so the ESP
   // estimate stays authoritative for the sensor. The Eleva 300X takes
   // 02 05 55 + 03 00, the frame its stock app sends; so does the Vital Pet Pro
-  // (devices/levoit-vital-pet-pro/uart/session23.txt).
+  // (devices/levoit-vital-pet-pro/uart/session23.txt). The Superior 6000S
+  // takes 02 44 55 (devices/levoit-superior-6000s/uart/protocol_sheet_1.0.5.txt, c21).
   bool has_mcu_filter_reset() const {
     return this->model_ == ModelType::CORE200S || this->model_ == ModelType::ELEVA300X ||
-           this->model_ == ModelType::VITALPETPRO;
+           this->model_ == ModelType::VITALPETPRO || this->model_ == ModelType::SUPERIOR6000S;
   }
   // Per-model facts a consumer would otherwise keep its own table of. Each
   // says why it is here:
