@@ -36,6 +36,11 @@ async def to_code(config):
     # Tells the levoit sources this platform is in the build - see the note
     # at the top of levoit.cpp on why USE_LIGHT is not sufficient.
     cg.add_define("USE_LEVOIT_LIGHT")
+    # The Sprout light adds its Breathing effect in C++ (setup_state), not
+    # through `effects:` in the YAML. Since 2026.12 LightState only has
+    # add_effects() when USE_LIGHT_EFFECTS is set, which ESPHome sets only for
+    # a light with `effects:`. Older releases ignore the define.
+    cg.add_define("USE_LIGHT_EFFECTS")
     parent = await cg.get_variable(config[CONF_LEVOIT_ID])
     var = cg.new_Pvariable(config[CONF_OUTPUT_ID])
     await light.register_light(var, config)

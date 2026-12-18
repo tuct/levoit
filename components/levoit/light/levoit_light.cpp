@@ -15,7 +15,8 @@ void LevoitSproutLight::setup_state(light::LightState *state) {
   state_ = state;
   effects_[0] = new LevoitSproutBreathingEffect("Breathing", &breathing_active_);
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
-  // 2026.11 replaced add_effects(std::initializer_list) with (pointer, count)
+  // 2026.11 replaced add_effects(std::initializer_list) with (pointer, count).
+  // 2026.12 declares it only with USE_LIGHT_EFFECTS, set in light/__init__.py.
   state->add_effects(effects_, 1);
 #else
   state->add_effects({effects_[0]});
