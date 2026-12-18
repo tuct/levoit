@@ -1,17 +1,17 @@
 # Philips UART Extractor — Saleae Logic 2 HLA
 
-A High-Level Analyzer (HLA) for Saleae Logic 2 that decodes the `FE FF`-framed
-UART protocol used by Philips / MUJI (Versuni) air purifiers — e.g. the MUJI
-`AC0650/10`. See [`devices/philips-600-series`](../../devices/philips-600-series)
+A High-Level Analyzer (HLA) for Saleae Logic 2. It decodes the `FE FF`-framed
+UART protocol of Philips / MUJI (Versuni) air purifiers, for example the MUJI
+`AC0650/10`. Refer to [`devices/philips-600-series`](../../devices/philips-600-series)
 for the protocol reverse-engineering notes.
 
-> This is a **different protocol** from Levoit — use the
-> [`levoit_uart`](../levoit_uart) HLA for Levoit devices.
+> This is a **different protocol** from Levoit. For Levoit devices, use the
+> [`levoit_uart`](../levoit_uart) HLA.
 
 ## Protocol
 
-Frames start with the sync bytes `FE FF`, then a little-endian command, a
-single length byte, the data, and a 2-byte checksum:
+Frames start with the sync bytes `FE FF`. A little-endian command, a single
+length byte, the data, and a 2-byte checksum follow:
 
 ```
 FE FF  <cmd LE16>  <len>  [data...]  <checksum LE16>
@@ -24,7 +24,7 @@ FE FF  <cmd LE16>  <len>  [data...]  <checksum LE16>
 | `0x0004` | QUERY | module → MCU | `<group> 00` — read a datapoint group |
 | `0x0007` | STATUS | MCU → module | `00 <group> … TLVs …` — status report |
 
-Decoded frames are displayed as:
+The HLA shows decoded frames as:
 
 ```
 [module->MCU] QUERY(0x0004)  GROUP=02  |  LEN=2  |  DATA=02 00  |  CRC=7B 6D
@@ -34,9 +34,10 @@ Decoded frames are displayed as:
 
 ## Installation
 
-1. Open **Logic 2**
-2. Go to **Extensions** (puzzle piece icon) → **Load Existing Extension**
-3. Select the `philips_uart` folder (the one containing `extension.json`)
+1. Open **Logic 2**.
+2. Open **Extensions** (puzzle piece icon).
+3. Click **Load Existing Extension**.
+4. Select the `philips_uart` folder (the folder that contains `extension.json`).
 
 ## Settings
 
@@ -47,29 +48,30 @@ Decoded frames are displayed as:
 
 ## Usage
 
-1. Tap the **MCU ↔ Wi-Fi-module UART** (not the ESP debug console / flash header).
+1. Connect to the **MCU ↔ Wi-Fi-module UART** (not the ESP debug console / flash header).
 2. Capture at **115200 baud, 8N1**, on both TX lines with shared GND.
-3. Add an **Async Serial** analyzer on the **module TX** channel, then a
-   **Philips UART Extractor** HLA on top with **Channel** = `module->MCU`.
-4. Add a second **Async Serial** on the **MCU TX** channel, then a second
-   **Philips UART Extractor** HLA with **Channel** = `MCU->module`.
+3. Add an **Async Serial** analyzer on the **module TX** channel.
+4. Add a **Philips UART Extractor** HLA on top of it, with **Channel** = `module->MCU`.
+5. Add a second **Async Serial** on the **MCU TX** channel.
+6. Add a second **Philips UART Extractor** HLA on top of it, with
+   **Channel** = `MCU->module`.
 
-Both HLAs run side by side to show the full request/response exchange.
+The two HLAs run side by side and show the full request/response exchange.
 
 ## What to Capture
 
-Control events are sparse and the module polls ~5×/second, so **capture one
-action per dump** (a short window around each button press). The frames that
-matter are the **`SET (0x0003)`** commands and the **`STATUS (0x0007)`** report
-that immediately follows.
+Control events are sparse, and the module polls approximately 5×/second.
+Thus, **capture one action in each dump** (a short window around each button
+press). The important frames are the **`SET (0x0003)`** commands and the
+**`STATUS (0x0007)`** report that immediately follows.
 
 | Dump | Action |
 |------|--------|
-| `bootup` | Power on → wait for the device-info report (`AirPurifier` / model / fw) |
-| `speed_app` | One capture per fan speed change via the app |
-| `mode_sleep` / `mode_med` / `mode_turbo` | One capture per fan mode (Sleep / Medium / Turbo) |
+| `bootup` | Power on. Wait for the device-info report (`AirPurifier` / model / fw) |
+| `speed_app` | One capture for each fan speed change with the app |
+| `mode_sleep` / `mode_med` / `mode_turbo` | One capture for each fan mode (Sleep / Medium / Turbo) |
 | `power_on_off` | Toggle power |
-| `air_quality` | Let it idle so PM/air-quality reports (group `0x05`) stream |
+| `air_quality` | Let the device idle, so that PM/air-quality reports (group `0x05`) stream |
 
-Use **Export Data** in Logic 2 to export the HLA results as text/CSV. Trim out
-the repeating idle poll frames so the actual control events aren't lost.
+Use **Export Data** in Logic 2 to export the HLA results as text/CSV. Remove
+the repeating idle poll frames, so that the actual control events stay visible.

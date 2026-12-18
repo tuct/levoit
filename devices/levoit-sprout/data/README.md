@@ -1,8 +1,8 @@
 # Sprout audio files
 
-Files in this folder are built into the `assets` SPIFFS partition when you run `esphome run`.
+When you run `esphome run`, the build puts the files in this folder into the `assets` SPIFFS partition.
 
-Up to 6 MP3 files are supported. Place the files you want here before building — missing files are silently skipped.
+The build supports up to 6 MP3 files. Put the files that you want here before you build. The build silently skips missing files.
 
 | File | Sound |
 |------|-------|
@@ -13,13 +13,13 @@ Up to 6 MP3 files are supported. Place the files you want here before building �
 | `100005.mp3` | Sound 05 |
 | `100006.mp3` | Insects chirp by the stream |
 
-Only MP3 files are supported. Any `.ogg` files are skipped with a warning during build.
+The build supports only MP3 files. It skips all `.ogg` files and shows a warning.
 
 ## File size
 
-Keep files small — the `assets` partition is **~1.44 MB** total (4 MB flash) or **2 MB** (8 MB flash).
+Keep files small. The `assets` partition is approximately **1.44 MB** total (4 MB flash) or **2 MB** (8 MB flash).
 
-Re-encode if needed:
+If necessary, re-encode the files:
 ```bash
 ffmpeg -i input.mp3 -b:a 32k -ar 32000 -ac 1 output.mp3
 ```
