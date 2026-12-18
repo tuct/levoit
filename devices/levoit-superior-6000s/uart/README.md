@@ -88,3 +88,21 @@ Compared with MCU 1.0.9 above: the status length is `5A` instead of `5D` (no
 tag 2C). Tag 14 byte 2 is 0 in every 1.0.5 frame, and no status follows the
 auto-dry commands c17–c20. Tags 06, 11, 16, 1F, 20 and 27 never change here.
 s15 repeats s14 byte for byte, as in the sheet.
+
+## MCU 2.0.11 capture (LEH-S601S-WCA)
+
+[capture_2.0.11.txt](capture_2.0.11.txt) was captured on 2026-12-16 on an
+LEH-S601S-WCA with stock ESP32-C3-SOLO-1 (rev 0.4), MCU **2.0.11**, RX GPIO18 /
+TX GPIO19, 115200 8N1, running ESPHome 2026.11.3 with Home Assistant commands
+(not stock-app traffic). All 69 frames pass the length and checksum checks in
+[LEVOIT_UART.md](../../../LEVOIT_UART.md); timestamps are UTC log-receipt times.
+
+| Sections | What to check |
+|---|---|
+| 01–02 | Tag `1F` tracks *Auto Dry (Water Empty)*: `02 46 55 / 03 01 00` flips tag `1F` `01 → 00`, and `02 46 55 / 03 01 01` flips it `00 → 01` |
+| 03 | Humidity mode (`0B` = 3): `02 36 55` target updates (`50 → 51 → 52 → 35`) read back in tag `08` |
+| 04 | Humidity subtype (`02 37 55 / 02 01 <1|2>`): tag `21` follows Smart (1) / Fan (2); in Smart mode above the 35 % target, running speed (`0C`) drops `5 → 1 → 0` and tag `07` becomes `0`, while Fan mode raises `0C` back to `5` |
+
+Compared with MCU 1.0.9 (`5D`), the MCU 2.0.11 status payload length is `6F`
+(107 bytes), adding tags `19` (3 bytes), `1B` (1 byte), `1C` (3 bytes), and
+`1D` (3 bytes) between `18` and `1E`. Existing tags decode identically.

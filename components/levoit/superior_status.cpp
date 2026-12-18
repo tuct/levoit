@@ -215,6 +215,14 @@ namespace levoit
           break;
         }
 
+        case 0x1F:
+          // Auto-dry when water tank empties: 00=off, 01=on
+          // Capture: devices/levoit-superior-6000s/uart/capture_2.0.11.txt
+          ESP_LOGV(TAG_SUP, "AutoDryWaterEmpty=%u", (unsigned)t.value_u32);
+          if (t.value_len == 1 && t.value_u32 <= 1)
+            self->publish_switch(SwitchType::AUTO_DRY_WATER_EMPTY, t.value_u32 == 1);
+          break;
+
         case 0x21:
         {
           // Humidity subtype: 01=Smart, 02=Fan -> select index 0=Smart, 1=Fan
@@ -228,7 +236,6 @@ namespace levoit
         case 0x06:
         case 0x11:
         case 0x16:
-        case 0x1F:
         case 0x20:
         case 0x27:
           ESP_LOGV(TAG_SUP, "ReservedField=0x%02X val=%u", t.tag, (unsigned)t.value_u32);
