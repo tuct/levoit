@@ -2,14 +2,15 @@
 
 # Levoit LV-PUR131 - Custom Firmware (ESPHome)
 
-The LV-PUR131 model is very similar to the [LV-PUR131S](../levoit-lv131s/README.md) (later called the S board / model) except it doesn't have the wireless capabilities.
+The LV-PUR131 model is very similar to the [LV-PUR131S](../levoit-lv131s/README.md) (later called the S board / model).
+The difference is that the LV-PUR131 does not have the wireless capabilities.
 They look identical and have mostly the same components.
 
-A hardware hack: the old UC is desoldered and an ESP32 takes its place. Why
-this works? Because we replace the old UC with one that can do wireless and
-levoit reused the same components between this and the wireless model. The steps
-shared by all devices are in the [install guide](../../docs/installing.md);
-this page has what is particular to the LV-PUR131.
+This is a hardware hack. You desolder the old UC, and an ESP32 takes its place.
+Why does this work? We replace the old UC with one that can do wireless. Also,
+Levoit used the same components in this model and in the wireless model. The
+[install guide](../../docs/installing.md) has the steps that are the same for all devices.
+This page has the steps that are particular to the LV-PUR131.
 
 <img src="./images/whole.jpg" width="420" alt="Whole mod">
 
@@ -23,27 +24,27 @@ this page has what is particular to the LV-PUR131.
 
 ### Required Parts
 - Broken or working Levoit LV-PUR131
-- Any cheap ESP32 board really. A chinese C3 Super Mini works fine.
+- Any cheap ESP32 board. A Chinese C3 Super Mini works fine.
 - Wires
 - 1x 10k ohm resistor
 - 1x 4.7k ohm resistor
 - PMS5003
-- DHT22 (and the things necessary to make it work if your module doesn't have them on board)
+- DHT22 (and the parts necessary to make it work, if your module does not have them on board)
 
 ### Required Tools
-- Something to cut a trace with
+- A tool to cut a trace
 - Soldering iron
 
 ## Features
-- WiFi on a machine that never was supposed to have it!!
+- Wi-Fi on a machine that was never supposed to have it.
 - A temperature sensor.
-- Everything available on the S model.
+- All the features of the S model.
 
 ## 1. Build the firmware
 
-**With [Home Assistant](../../docs/installing.md#with-home-assistant-recommended):** No Home Assistant template yet: build it manually.
+**With [Home Assistant](../../docs/installing.md#with-home-assistant-recommended):** There is no Home Assistant template yet. Build the firmware manually.
 
-**Manually:** the file in this folder, built with the ESPHome CLI or pasted
+**Manually:** Use the file in this folder. Build it with the ESPHome CLI, or paste it
 into the Device Builder. [Step by step](../../docs/installing.md#manually).
 
 | Board | ESPHome CLI / Device Builder |
@@ -56,33 +57,33 @@ Same as the S model: [LV-PUR131S disassembly](../levoit-lv131s/README.md#2-disas
 
 ## 3. Modify the PCB
 
-We need to force the board to behave like the S model so the S mod works here as well. To acomplish this we need to add a voltage divider, cut a trace, and desolder the old UC.
+We must make the board behave like the S model, so that the S mod also works here. To do this, we add a voltage divider, cut a trace and desolder the old UC.
 
 This is what the board looks like:
 <img src="./images/board.gif" width="420" alt="Board">
 
-This is what the mod schematics look like. Only the parts interesting us are laid down, I did not copy the whole board. The mod parts are marked in red:
+This is what the mod schematics look like. They show only the parts that are important for the mod. I did not copy the whole board. The mod parts are in red:
 <img src="./images/schematics.png" width="600" alt="Schematics">
 
 This is what example solder points look like:
 <img src="./images/solder_points.jpg" width="420" alt="Solder points">
 
-This is what the finished board looks like. Sorry for the flux, I ran out of IPA: 
+This is what the finished board looks like (sorry for the flux, I had no more IPA):
 <img src="./images/mod.png" width="600" alt="Mod">
 
 #### Important?
-- The original UC is stuck in place with some kind of glue. You might have to apply a bit of force to get it to move.
-- The PMS5003 placement is the same as on the S model, but it does not seem to be the most optimal. I think my module has airflow issues.
-- I glued the DHT22 to the outside wall of the space between the air quality sensor and the fan. The temperature readings seem correct, there's only around a .2C difference compared to a sensor I have hanging on a wall which is more than good enough for this kind of sensors. I'll think about getting a more precise one and messing around with the placement as the humidity reading are way off.
+- A type of glue holds the original UC in place. Possibly, you must apply a small force to move it.
+- The PMS5003 position is the same as on the S model. But this position does not seem to be the best. I think that my module has airflow problems.
+- I glued the DHT22 to the outside wall of the space between the air quality sensor and the fan. The temperature readings seem correct. The difference to a sensor on a wall in my home is only approximately 0.2C. For this type of sensor, this is more than sufficient. The humidity readings are far from correct. Because of this, I will consider a more precise sensor and try different positions.
 
 ### How, why, etc.
-The board is designed to work on 5V only. Our ESP32 runs on 3.3V and if we feed it's GPIO 5V it's gonna blow up. Every time there is a risk of 5V going into out new controller we need to somehow convert it to ~3.3V. This is why the voltage divider is needed, and this is also why we need to cut the trace pulling up the TM1628's lines to 5V and replace it with a 3.3V pullup as well.
+The original board works on 5V only. Our ESP32 runs on 3.3V. 5V on its GPIO damages the ESP32. Where 5V can go into our new controller, we must convert it to approximately 3.3V. This is why the voltage divider is necessary. This is also why we cut the trace that pulls up the TM1628 lines to 5V. In its place, we add a 3.3V pullup.
 
 ## 5. Assembly
 
 Reverse the disassembly, as on the [LV-PUR131S](../levoit-lv131s/README.md#5-assembly).
-Where the PMS5003 and the DHT22 go is under [Important?](#important).
-[What to check](../../docs/installing.md#5-assembly) once it is powered.
+For the positions of the PMS5003 and the DHT22, refer to [Important?](#important).
+[What to check](../../docs/installing.md#5-assembly) after you power on the device.
 
 ## Interesting findings
-The main differences between the models are the ones related to the microcontroller and the voltage it uses. The S board uses an ESP32 and runs on 3.3V whereas this model runs on a microcontroller that works fully on 5V - even the display is the same, thanks to which this mod is able to use the wifi icon which normally is not (I think?) used by the machine at all. The routing also changes a bit between the boards but not by much.
+The main differences between the models are the microcontroller and the voltage it uses. The S board uses an ESP32 and runs on 3.3V. This model uses a microcontroller that works fully on 5V. But the display is the same on both boards. Because of this, this mod can use the Wi-Fi icon. I think that the machine usually does not use this icon at all, but I am not sure. The routing between the boards is also a little different, but not by much.
