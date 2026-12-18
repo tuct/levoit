@@ -1,10 +1,10 @@
 # Levoit UART Extractor — Saleae Logic 2 HLA
 
-A High-Level Analyzer (HLA) for Saleae Logic 2 that decodes the Levoit flat-TLV UART protocol used by Core 300S / 400S / 600S and Vital 100S / 200S air purifiers.
+A High-Level Analyzer (HLA) for Saleae Logic 2. It decodes the Levoit flat-TLV UART protocol of the Core 300S / 400S / 600S and Vital 100S / 200S air purifiers.
 
 ## Protocol
 
-Packets start with `0xA5`, followed by a message type byte, command bytes, a length byte, and a payload:
+Packets start with `0xA5`. A message type byte, command bytes, a length byte, and a payload follow:
 
 ```
 A5  <type>  <cmd0> <cmd1> <cmd2>  <len>  [payload...]  <checksum>
@@ -16,7 +16,7 @@ A5  <type>  <cmd0> <cmd1> <cmd2>  <len>  [payload...]  <checksum>
 | `0x12`    | ACKN (MCU→ESP, Core/Vital) |
 | `0x52`    | RESP (MCU→ESP, Core 600S) |
 
-Decoded frames are displayed as:
+The HLA shows decoded frames as:
 
 ```
 [ESP->MCU] SEND(0x22) |  CMD=01 40 B0  |  PAY=01
@@ -24,9 +24,10 @@ Decoded frames are displayed as:
 
 ## Installation
 
-1. Open **Logic 2**
-2. Go to **Extensions** (puzzle piece icon) → **Load Existing Extension**
-3. Select the `levoit_uart` folder (the one containing `extension.json`)
+1. Open **Logic 2**.
+2. Open **Extensions** (puzzle piece icon).
+3. Click **Load Existing Extension**.
+4. Select the `levoit_uart` folder (the folder that contains `extension.json`).
 
 ## Settings
 
@@ -37,36 +38,39 @@ Decoded frames are displayed as:
 
 ## Usage
 
-1. Locate the correct solder points on the PCB — see the individual device README for the exact pads
-   > **Note:** The debug pin header RX/TX pins are used to flash the ESP32. They are **not** the UART line between the ESP32 and the MCU. Tap into the dedicated ESP↔MCU communication pads (test points or vias near the ESP32), not the header.
-2. Capture UART traffic at **115200 baud, 8N1** — connect a logic analyzer to both the **ESP TX** and **MCU TX** lines with shared GND
-2. Add an **Async Serial** analyzer on the **ESP TX** channel (115200 baud, 8N1)
-3. Add a second **Async Serial** analyzer on the **MCU TX** channel
-4. Add a **Levoit UART Extractor** HLA on top of the first Async Serial, set **Channel** to `ESP->MCU`
-5. Add a second **Levoit UART Extractor** HLA on top of the second Async Serial, set **Channel** to `MCU->ESP`
+1. Find the correct solder points on the PCB. Refer to the device README for the exact pads.
+   > **Note:** The RX/TX pins of the debug pin header are for flashing the ESP32. They are **not** the UART line between the ESP32 and the MCU. Connect to the dedicated ESP↔MCU communication pads (test points or vias near the ESP32), not to the header.
+2. Connect a logic analyzer to the **ESP TX** and **MCU TX** lines, with shared GND.
+3. Capture UART traffic at **115200 baud, 8N1**.
+4. Add an **Async Serial** analyzer on the **ESP TX** channel (115200 baud, 8N1).
+5. Add a second **Async Serial** analyzer on the **MCU TX** channel.
+6. Add a **Levoit UART Extractor** HLA on top of the first Async Serial.
+7. Set its **Channel** to `ESP->MCU`.
+8. Add a second **Levoit UART Extractor** HLA on top of the second Async Serial.
+9. Set its **Channel** to `MCU->ESP`.
 
-Both HLAs run side by side so you can see the full request/response exchange in one view.
+The two HLAs run side by side. Thus you can see the full request/response exchange in one view.
 
 ## What to Capture
 
-Capture separate, clearly labelled dumps for each action — one action per capture makes it much easier to identify which bytes correspond to which command:
+Capture a separate dump with a clear label for each action. With one action in each capture, it is much easier to find which bytes belong to which command:
 
 | Dump | Action |
 |------|--------|
-| `bootup` | Power on → wait until Wi-Fi connected and app shows online |
-| `speed_1-4_app` | Switch through fan speeds 1 → 2 → 3 → 4 via the **app** |
-| `speed_1-4_device` | Switch through fan speeds 1 → 2 → 3 → 4 via the **physical buttons** |
-| `mode_app` | Switch through all modes (Manual / Auto / Sleep / Pet) via the **app** |
-| `mode_device` | Switch through all modes via the **physical buttons** |
-| `auto_mode` | Switch through all auto mode sub-options (Default / Quiet / Room Size / etc.) |
+| `bootup` | Power on. Wait until Wi-Fi is connected and the app shows online |
+| `speed_1-4_app` | Switch through fan speeds 1 → 2 → 3 → 4 with the **app** |
+| `speed_1-4_device` | Switch through fan speeds 1 → 2 → 3 → 4 with the **physical buttons** |
+| `mode_app` | Switch through all modes (Manual / Auto / Sleep / Pet) with the **app** |
+| `mode_device` | Switch through all modes with the **physical buttons** |
+| `auto_mode` | Switch through all auto mode sub-options (for example Default / Quiet / Room Size) |
 | `display_on_off` | Toggle the display on and off |
 | `child_lock` | Enable and disable child lock |
-| `timer` | Set a timer via the app |
+| `timer` | Set a timer with the app |
 | `filter_reset` | Reset filter stats |
-| *(model-specific)* | Any unique features: lights, white noise, CO₂ sensor, etc. |
+| *(model-specific)* | All unique features, for example lights, white noise, CO₂ sensor |
 
-Label each file clearly (e.g. `core300s_2.0.11_speed_app.txt`).
+Give each file a clear label (for example `core300s_2.0.11_speed_app.txt`).
 
-Use **Export Data** in Logic 2 to export the analyzer results as a text/CSV file. A plain text file with the decoded HLA output is all that's needed — no `.sal` session files.
+Use **Export Data** in Logic 2 to export the analyzer results as a text/CSV file. We need only a plain text file with the decoded HLA output. We do not need `.sal` session files.
 
-> **Example:** See [`devices/levoit-sprout/uart/uart_dumps`](../../devices/levoit-sprout/uart/uart_dumps) for a real Sprout dump covering boot, speed switching, light modes, and white noise — each section labelled with the action performed.
+> **Example:** Refer to [`devices/levoit-sprout/uart/uart_dumps`](../../devices/levoit-sprout/uart/uart_dumps) for a real Sprout dump. It covers boot, speed switching, light modes, and white noise. Each section has a label with the action performed.

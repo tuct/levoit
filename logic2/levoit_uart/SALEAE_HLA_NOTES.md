@@ -2,7 +2,7 @@
 
 ## AnalyzerFrame + result_types
 
-The format string in `result_types` requires the `data.` prefix to access frame fields:
+The format string in `result_types` needs the `data.` prefix to access frame fields:
 
 ```python
 result_types = {
@@ -21,7 +21,7 @@ Pass fields as a plain dict to `AnalyzerFrame`:
 return AnalyzerFrame("packet", start_time, end_time, {"text": "your string here"})
 ```
 
-Multiple fields work too:
+More than one field also works:
 
 ```python
 result_types = {
@@ -48,9 +48,9 @@ class MyHLA(HighLevelAnalyzer):
     my_setting = ChoicesSetting(label="My Setting", choices=("Option A", "Option B", "-"))
 ```
 
-- Settings are class-level attributes
-- Access at runtime via `self.my_setting` (returns the selected string)
-- **Avoid Unicode** in choice strings (e.g. `→`) — use ASCII (`->`) to avoid silent load errors
+- Settings are class-level attributes.
+- At runtime, read a setting with `self.my_setting`. It returns the selected string.
+- **Do not use Unicode** in choice strings (for example `→`). Unicode can cause silent load errors. Use ASCII (`->`).
 
 ## Restrict input analyzer
 
@@ -59,7 +59,7 @@ class MyHLA(HighLevelAnalyzer):
     supported_analyzers = ["Async Serial"]
 ```
 
-This filters the HLA to only appear when an Async Serial analyzer is selected as input.
+With this filter, the HLA appears only when you select an Async Serial analyzer as input.
 
 ## Receiving frames
 
@@ -73,7 +73,7 @@ def decode(self, frame):
 
 ## Reserved / conflicting field names
 
-Avoid these as data dict keys — they conflict with Logic 2 internals:
+Do not use these keys in the data dict. They conflict with Logic 2 internals:
 
 | Key      | Result            |
 |----------|-------------------|
@@ -85,7 +85,7 @@ Safe pattern: always use `{{data.fieldname}}` in format and `{"fieldname": ...}`
 
 ## Extension display name
 
-Set in `extension.json` — the `"name"` field is what shows in Logic 2's analyzer list:
+Set the display name in `extension.json`. Logic 2 shows the `"name"` field in its analyzer list:
 
 ```json
 {

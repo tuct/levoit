@@ -2,38 +2,38 @@
 
 # Levoit ESPHome Component
 
-Custom ESPHome component for Levoit air purifiers (Core and Vital series) and
-humidifiers (Superior 6000S), enabling local control without cloud dependency.
+This is a custom ESPHome component for Levoit air purifiers (Core and Vital series)
+and humidifiers (Superior 6000S). It gives local control without a cloud dependency.
 
-> The **Superior 6000S** is a humidifier rather than a purifier, but it speaks
-> the same MCU protocol, so it is just another `model:` here. It is ported from
+> The **Superior 6000S** is a humidifier, not a purifier. But it speaks the same
+> MCU protocol, so it is one more `model:` here. It is ported from
 > [Jyers/esphome-projects](https://github.com/Jyers/esphome-projects) and
-> **has not been verified on hardware** — see
+> **has not been verified on hardware**. Refer to
 > [devices/levoit-superior-6000s](../../devices/levoit-superior-6000s).
 
-[See Supported Models and Feature Matrix and Changelog](../../README.md)
+[Refer to the Supported Models, the Feature Matrix and the Changelog](../../README.md)
 
 
 ## Installation
 
 ### Hardware Setup
 
-- ⚠️ Requires disassembly and serial access (TX, RX, GND, EN, GPIO0) initially
-- 💡 Before opening anything, the FCC filing for most Levoit models includes
-  **internal photos of the bare PCB** — browse grantee
+- ⚠️ The first flash requires disassembly and serial access (TX, RX, GND, EN, GPIO0)
+- 💡 The FCC filing for most Levoit models includes **internal photos of the
+  bare PCB**. Look at them before you open the unit. Browse grantee
   [`2ARBY`](https://fccid.io/2ARBY) (Arovast Corporation) or
-  [`2AB22`](https://fccid.io/2AB22) (VeSync, newer models) to find yours and
-  see the module and test pads in advance
+  [`2AB22`](https://fccid.io/2AB22) (VeSync, newer models) to find your model.
+  The photos show the module and the test pads in advance
 
 
 #### Option 1: Flash Original ESP32 Directly
-Flash ESPHome directly onto the factory ESP32-Solo-1 module using serial connection.
+Flash ESPHome directly onto the original ESP32-Solo-1 module with a serial connection.
 
 #### Option 2: Dual ESP Setup (Preserve Original)
-Keep the original ESP32 functional while adding a custom ESP32 for ESPHome control. This approach allows switching between firmware versions and enables MCU firmware updates.
+Keep the original ESP32 functional and add a custom ESP32 for ESPHome control. With this setup, you can switch between firmware versions and do MCU firmware updates.
 
 **Hardware Setup:**
-1. Install a **2-position switch** to select which ESP32 is active, only use during power down!
+1. Install a **2-position switch** to select the active ESP32. Do not operate the switch when the unit has power.
 2. Wire the switch:
    - **Common (middle)**: Connect to GND
    - **Position A**: Connect to EN pin of original ESP32
@@ -44,7 +44,7 @@ Keep the original ESP32 functional while adding a custom ESP32 for ESPHome contr
    - TX/RX to MCU UART pins (parallel to original ESP32)
 
 **Benefits:**
-- ✅ Revert to factory firmware anytime
+- ✅ Revert to factory firmware at any time
 - ✅ Perform official MCU firmware updates when needed
 - ✅ Test ESPHome changes without risk
 - ⚠️ **Note**: New MCU firmware may require protocol updates in this component
@@ -65,7 +65,7 @@ Keep the original ESP32 functional while adding a custom ESP32 for ESPHome contr
 
 ### Hardware Access
 
-Each model requires different disassembly procedures. See model-specific guides in [projects/free-levoit](../../projects/free-levoit/) for:
+Each model has a different disassembly procedure. Refer to the model-specific guides in [projects/free-levoit](../../projects/free-levoit/) for:
 - PCB pinout diagrams
 - Disassembly instructions
 - UART pin locations
@@ -107,7 +107,7 @@ esp32:
     sdkconfig_options:
       CONFIG_FREERTOS_UNICORE: y
 
-for custom esp, set accordingly 
+For a custom ESP, set the values for its board.
 
 
 #### Step 3: Configure UART
@@ -120,7 +120,7 @@ uart:
 ```
 
 #### Step 4: Add Levoit Component
-Specify your model (must match device):
+Specify your model (it must match the device):
 ```yaml
 levoit:
   id: air_purifier
@@ -141,26 +141,26 @@ esphome run your-config.yaml
 esphome upload your-config.yaml --device your-device.local
 ```
 
-For complete working examples, see the [free-levoit project configurations](../../projects/free-levoit/).
+For complete working examples, refer to the [free-levoit project configurations](../../projects/free-levoit/).
 
 ### Troubleshooting Installation
 
 **No communication with MCU:**
-- Verify TX/RX are not swapped (common mistake)
+- Verify that TX/RX are not swapped (a common mistake)
 - Check 3.3V power supply voltage under load
 - Enable UART debugging: `uart: debug: { direction: BOTH }`
 - Confirm baud rate is 115200
 
 **Boot loops or crashes:**
-- Check `model:` matches your actual device
-- Verify GPIO pins don't conflict with ESP32 bootstrap pins
-- Try disabling PSRAM if using ESP32-S3: `psram_mode: disabled`
+- Check that `model:` matches your actual device
+- Verify that the GPIO pins do not conflict with the ESP32 bootstrap pins
+- If you use an ESP32-S3, try to disable PSRAM: `psram_mode: disabled`
 
 **Device not responding in Home Assistant:**
-- Confirm ESPHome API is enabled
+- Confirm that the ESPHome API is enabled
 - Check WiFi credentials and network connectivity
 - Review logs: `esphome logs your-config.yaml`
-- Verify model detection: Look for "Model set to: CORE300S (ModelType=2)" in logs
+- Verify model detection: Look for "Model set to: CORE300S (ModelType=2)" in the logs
 
 
 
@@ -284,26 +284,28 @@ select:
     type: nightlight  # Core200S only
 ```
 
-For complete configuration examples, see the [free-levoit project](../../projects/free-levoit/).
+For complete configuration examples, refer to the [free-levoit project](../../projects/free-levoit/).
 
 ## Filter Life Calculation
 
-The **Filter Life Left** sensor tracks filter usage as a percentage (0-100%) based on cumulative CADR consumption.
+The **Filter Life Left** sensor tracks filter usage as a percentage (0-100%). The calculation uses the cumulative CADR consumption.
 
 ### How It Works
 
 1. **Baseline Capacity**:
-   - The filter is good for its lifetime (default 12 months) of running at full CADR
+   - The filter lasts for its lifetime (default 12 months) of operation at full CADR
    - Formula: `Total Capacity = 30 days × 24 hours × 3600 s × Filter Lifetime (months)`, in seconds at full CADR
    - Example: `30 × 24 × 3600 × 12 = 31,104,000 s` at 12 months, for every model
 
 2. **Real-Time Tracking**:
-   - On every pass of the main loop, the time since the last pass is added, weighted by the CADR at the current speed over the model's full CADR: a second at full speed counts one second, a second at a speed that moves half the air counts half
-   - The result, `filter_seconds` (seconds at full CADR), is saved once per completed hour and when the firmware shuts down, so a power cut loses at most an hour; before 1.9 the counter was cubic metres saved every minute, and an existing value is converted once at the first boot
-   - `total_runtime` (minutes the fan has been on) counts once a minute
+   - On every pass of the main loop, the component adds the time from the last pass. It weights that time by the CADR at the current speed over the model's full CADR
+   - A second at full speed counts one second. A second at a speed that moves half the air counts half
+   - The component saves the result, `filter_seconds` (seconds at full CADR), one time per completed hour and when the firmware shuts down. Thus a power cut loses one hour at most
+   - Before 1.9, the counter was cubic metres, saved every minute. The firmware converts an existing value one time, at the first boot
+   - `total_runtime` (minutes that the fan is on) counts one time each minute
 
 3. **Speed-Dependent CADR**:
-   - Level 1: `CADR × 1 ÷ max_speed` (derates to ~63% in Sleep mode)
+   - Level 1: `CADR × 1 ÷ max_speed` (derates to approximately 63% in Sleep mode)
    - Level 2: `CADR × 2 ÷ max_speed`
    - Level 3: `CADR × 3 ÷ max_speed`
    - Level 4: `CADR × 4 ÷ max_speed` (Core400S/Vital series only)
@@ -313,22 +315,22 @@ The **Filter Life Left** sensor tracks filter usage as a percentage (0-100%) bas
    Filter Life % = 100 - (filter_seconds ÷ Total Capacity × 100)
    ```
    - The **Used CADR** number shows the same wear in cubic metres (`filter_seconds × CADR ÷ 3600`)
-   - Clamped to 0-100% range
-   - Published every 10 seconds as a float with one decimal place
+   - The component clamps the value to the 0-100% range
+   - The component publishes the value every 10 seconds, as a float with one decimal place
 
 5. **Binary Sensor Threshold**:
-   - **Filter Low** binary sensor activates when `Filter Life % < 5%`
-   - Useful for automations (e.g., order replacement reminders)
+   - The **Filter Low** binary sensor activates when `Filter Life % < 5%`
+   - Use it for automations (for example, reminders to order a replacement)
 
 ### Resetting Filter Stats
 
 - Use the **Reset Filter Stats** button to reset `filter_seconds` and `total_runtime` to 0
-- This resets the filter life percentage back to 100%
-- Persists immediately to device storage
+- This sets the filter life percentage back to 100%
+- The component writes the reset to device storage immediately
 
 ### Configuration
 
-Adjust filter lifetime expectancy via the **Filter Lifetime (months)** number entity:
+Adjust the expected filter lifetime with the **Filter Lifetime (months)** number entity:
 ```yaml
 number:
   - platform: levoit
@@ -340,7 +342,7 @@ number:
     step: 1
 ```
 
-Default: 12 months. Adjust based on your filter's actual rated lifespan or usage pattern.
+Default: 12 months. Adjust the value to the actual rated lifespan of your filter or to your usage pattern.
 
 ## Development Notes
 
@@ -351,13 +353,15 @@ Default: 12 months. Adjust based on your filter's actual rated lifespan or usage
 
 ### The core without ESPHome
 The protocol lives in `LevoitDevice` ([levoit_device.h](levoit_device.h)) and
-the decoders and builders around it, in namespace `levoit`, with no ESPHome in
-it. A firmware that is not ESPHome (a Matter firmware, for one) takes this
-folder as an ESP-IDF component through the component manager and implements
-two small interfaces: `LevoitPlatform` ([levoit_platform.h](levoit_platform.h)),
-the UART, clock, timeouts and saved counters, and `LevoitHost`
-([levoit_state.h](levoit_state.h)), which hears about state changes and maps
-them to whatever the firmware exposes.
+in the decoders and builders around it. They are in namespace `levoit`, with no
+ESPHome in them. A firmware that is not ESPHome (for example, a Matter firmware)
+takes this folder as an ESP-IDF component through the component manager. It
+implements two small interfaces:
+
+- `LevoitPlatform` ([levoit_platform.h](levoit_platform.h)): the UART, clock,
+  timeouts and saved counters.
+- `LevoitHost` ([levoit_state.h](levoit_state.h)): it receives the state changes
+  and maps them to whatever the firmware exposes.
 
 ```yaml
 # main/idf_component.yml
@@ -373,8 +377,8 @@ every change to this folder. The plan and the steps that led here are in
 [docs/shared-core.md](../../docs/shared-core.md).
 
 ### Adding New Commands
-1. Add enum to `CommandType` in [types.h](types.h)
-2. Implement in `build_core_command()` or `build_vital_command()` depending on model series
+1. Add an enum value to `CommandType` in [types.h](types.h)
+2. Implement the command in `build_core_command()` or `build_vital_command()`, for the model series
 3. Pattern: Define `msg_type` and `payload` vectors, return `build_levoit_message(msg_type, payload, messageUpCounter)`
 4. The `build_levoit_message()` function handles frame construction, counter insertion, and checksum calculation
 
@@ -432,8 +436,8 @@ Core300s - with Air Quality and Auto
 
 #### Fan
 
-Native Home Assistant Fan component, with preset support.
-Available speed levels and presets are based on model.
+The fan is a native Home Assistant Fan component with preset support.
+The available speed levels and presets depend on the model.
 
 | Model | Speed Levels | Preset Modes |
 |---------|------------|-------------|
@@ -450,24 +454,24 @@ Available speed levels and presets are based on model.
 | OasisMist 450S | 1–9 (mist level) | Auto, Manual |
 | Classic 300S | 1–9 (mist level) | Auto, Manual, Sleep |
 
-The `fan_operating_mode` select exposes the active fan mode as a normal ESPHome select for dashboards that do not render fan presets directly. It stays synchronized with MCU fan-mode status and uses the same Manual / Sleep / Auto / Pet / Turbo model-specific modes as the fan preset path.
+The `fan_operating_mode` select exposes the active fan mode as a normal ESPHome select. It is for dashboards that do not render fan presets directly. It stays synchronized with the MCU fan-mode status. It uses the same model-specific Manual / Sleep / Auto / Pet / Turbo modes as the fan preset path.
 
 
 #### Vent Angle & Cover (EverestAir)
 
-The Everest Air adds a **motorized vent louver** and a **cover/door sensor** not present on the other models:
+The Everest Air adds a **motorized vent louver** and a **cover/door sensor**. The other models do not have them:
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
 | Vent Angle | number | `vent_angle` | Motorized louver angle, 45–90° (CMD `02 12 55`, status TLV `0x14`) **EverestAir only** |
-| Cover Open | binary_sensor | `cover_open` | Back/filter door open — the unit powers itself off while open (TLV `0x15`) **Sprout + EverestAir** |
+| Cover Open | binary_sensor | `cover_open` | Back/filter door open. The unit powers itself off when the door is open (TLV `0x15`) **Sprout + EverestAir** |
 
-The vent angle is set as a number entity (45° = nearly closed/upward, 90° = fully open/forward). The MCU echoes the current angle back in status tag `0x14`, and it reads `0` while the unit is powered off.
+You set the vent angle with a number entity (45° = nearly closed/upward, 90° = fully open/forward). The MCU echoes the current angle back in status tag `0x14`. The angle reads `0` when the unit is powered off.
 
 
 #### Mute, AQI Ring & AQI (Eleva 300X)
 
-The Eleva 300X speaks the Vital protocol, with a few additions. Its MCU pushes status (`02 00 55`) as a REPORT frame (type `0x02`) instead of SEND (`0x22`), and every sensor report (`02 23 55`) is echoed back to the MCU, as the stock firmware does. Turbo is fan level 4, not a fan mode as on the EverestAir.
+The Eleva 300X speaks the Vital protocol, with a few additions. Its MCU pushes status (`02 00 55`) as a REPORT frame (type `0x02`) instead of SEND (`0x22`). The component echoes every sensor report (`02 23 55`) back to the MCU, as the stock firmware does. Turbo is fan level 4, not a fan mode as on the EverestAir.
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
@@ -475,7 +479,7 @@ The Eleva 300X speaks the Vital protocol, with a few additions. Its MCU pushes s
 | AQI Ring Dim | switch | `aqi_ring_dim` | Dim the AQI light ring (CMD `02 04 55` key `0x02`, status TLV `0x32`) **Eleva 300X only** |
 | AQI | sensor | `aqi_index` | Numeric AQI 0–500 (status TLV `0x2C`); `aqi` carries the 1–4 air-quality level **Eleva 300X only** |
 | Ambient Light | sensor | `ambient_light` | Raw light sensor reading (status TLV `0x34`) **Eleva 300X only** |
-| Quiet Period | switch | `quiet_period` | Quiet period on/off; lowers the fan one level while active (CMD `02 21 55` key `0x05`) **Eleva 300X only** |
+| Quiet Period | switch | `quiet_period` | Quiet period on/off. It lowers the fan one level when active (CMD `02 21 55` key `0x05`) **Eleva 300X only** |
 | Quiet Trigger | select | `quiet_trigger` | Light (darkness) / Timer (`quiet_start`–`quiet_end`) (key `0x06`) **Eleva 300X only** |
 | Quiet Start / End | number | `quiet_start`, `quiet_end` | Quiet window in hours after midnight, 22.5 = 22:30 (keys `0x07`/`0x08`) **Eleva 300X only** |
 | Quiet Active | binary_sensor | `quiet_active` | Quiet period currently active (MCU event key `0x09`: 7 start, 8 end) **Eleva 300X only** |
@@ -483,73 +487,73 @@ The Eleva 300X speaks the Vital protocol, with a few additions. Its MCU pushes s
 | Dynamic Manual | switch | `dynamic_manual` | Manual speed jumps to turbo on pollution (key `0x03`) **Eleva 300X only** |
 | Dynamic Sleep | switch | `dynamic_sleep` | Dynamic sleep (key `0x04`) **Eleva 300X only** |
 
-The MCU runs the quiet period itself. For the Timer trigger it needs the local time, which it asks for at boot (`02 22 55`): give the `levoit:` block a `time_id` (e.g. Home Assistant or SNTP time) and the component answers that request and re-sends the time after every clock sync. The timer uses the Vital `timer` number; the MCU pushes its countdown as a REPORT every second. Filter life is estimated on the ESP as for the other models: the `reset_filter_stats` button also sends the stock reset pair to the MCU (`02 05 55` + `03 00`, then `04 01 00` = not a genuine filter), and a filter reset on the unit's panel (`02 05 55` + `03 01 00` from the MCU) resets the ESP counters. At boot the component reports "not a genuine filter" (`04 01 00`), as a stock unit with an unlinked filter does. The protocol notes are in [the Eleva 300X folder](../../devices/levoit-eleva-300x/PROTOCOL.md).
+The MCU runs the quiet period itself. For the Timer trigger, it needs the local time. It asks for the time at boot (`02 22 55`). Give the `levoit:` block a `time_id` (for example, Home Assistant or SNTP time). The component then answers that request and sends the time again after every clock sync. The timer uses the Vital `timer` number. The MCU pushes its countdown as a REPORT every second. The ESP estimates the filter life, as for the other models. The `reset_filter_stats` button also sends the stock reset pair to the MCU (`02 05 55` + `03 00`, then `04 01 00` = not a genuine filter). A filter reset on the panel of the unit (`02 05 55` + `03 01 00` from the MCU) resets the ESP counters. At boot, the component reports "not a genuine filter" (`04 01 00`), as a stock unit with an unlinked filter does. The protocol notes are in [the Eleva 300X folder](../../devices/levoit-eleva-300x/PROTOCOL.md).
 
 
 #### OasisMist 450S (humidifier)
 
-`model: OASISMIST450S`, with the UART at **9600** baud. Decoded from captures of an EU LUH-O451S-WEU with MCU 1.0.21 and the stock ESP ([uart/](../../devices/levoit-oasismist-450s/uart/)); the entities are in [common.yaml](../../devices/levoit-oasismist-450s/common.yaml). Tested on hardware with an added XIAO ESP32-C3.
+Use `model: OASISMIST450S`, with the UART at **9600** baud. The decode comes from captures of an EU LUH-O451S-WEU with MCU 1.0.21 and the stock ESP ([uart/](../../devices/levoit-oasismist-450s/uart/)). The entities are in [common.yaml](../../devices/levoit-oasismist-450s/common.yaml). It is tested on hardware with an added XIAO ESP32-C3.
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
 | Humidifier | fan | — | Power, mist level 1–9 as the speed, Manual / Auto as the preset |
-| Night Light | light | `type: nightlight` | RGB night light; the brightness is carried in the colour, as the app sends it (CMD `01 C2 40`) |
-| Target Humidity | number | `humidity_target` | 40–80 %; set `min_value`/`max_value` in YAML. Also sent with Auto |
+| Night Light | light | `type: nightlight` | RGB night light. The colour carries the brightness, as the app sends it (CMD `01 C2 40`) |
+| Target Humidity | number | `humidity_target` | 40–80 %. Set `min_value`/`max_value` in YAML. The component also sends it with Auto |
 | Warm Mist Level | number | `warm_level` | 0–3 (CMD `01 12 41`) |
-| Timer | number | `timer` | Minutes. Runs on the ESP, as on the stock firmware, and ends with a power off; switching the unit off clears it |
-| Auto Off | switch | `auto_off` | The app's auto-off (CMD `01 E5 A5`), an Auto setting: on, Auto stops misting at the target; off, it keeps misting. Outside Auto nothing is sent and the switch goes back. The MCU does not report it; the switch shows what was last sent and turns on when Target Reached does |
+| Timer | number | `timer` | Minutes. The timer runs on the ESP, as on the stock firmware, and ends with a power off. A power off of the unit clears it |
+| Auto Off | switch | `auto_off` | The app's auto-off (CMD `01 E5 A5`), an Auto setting. On: Auto stops misting at the target. Off: Auto keeps misting. Outside Auto, the component sends nothing and the switch goes back. The MCU does not report it. The switch shows the last value sent and turns on when Target Reached does |
 | Display | switch | `display` | Display on/off |
-| Humidity, Temperature | sensor | `humidity`, `temperature` | Humidity reads unknown until the sensor has read after mains power |
-| Mist Level | sensor | `mist_level` | The level the mister runs at; 0 while off |
-| Water Tank Empty, Tank Removed, Humidifying | binary_sensor | `water_tank_empty`, `tank_removed`, `humidifying` | With an empty tank the MCU switches the unit off itself after about 9 s |
+| Humidity, Temperature | sensor | `humidity`, `temperature` | Humidity reads unknown until the sensor has a reading after mains power |
+| Mist Level | sensor | `mist_level` | The level the mister runs at. 0 when off |
+| Water Tank Empty, Tank Removed, Humidifying | binary_sensor | `water_tank_empty`, `tank_removed`, `humidifying` | With an empty tank, the MCU switches the unit off itself after approximately 9 s |
 | Target Reached | binary_sensor | `target_reached` | Auto-off stopped Auto at its target (status offset 22), the app's "Target reached" |
 
-The MCU pushes its status on a change and about once a minute, so the component asks once at boot and after each target change, as the stock ESP does. The light platform's `type` defaults to `sprout`, so existing Sprout configs are unchanged.
+The MCU pushes its status on a change and approximately one time each minute. Thus the component asks for the status one time at boot and after each target change, as the stock ESP does. The `type` of the light platform defaults to `sprout`, so existing Sprout configs do not change.
 
 
 #### Classic 300S (humidifier)
 
-`model: CLASSIC300S`, with the UART at **9600** baud. Decoded from captures of an EU unit with MCU 1.0.25 and the stock ESP ([uart/](../../devices/levoit-classic-300s/uart/)); the entities are in [common.yaml](../../devices/levoit-classic-300s/common.yaml). Works on an added XIAO ESP32-C3; the XIAO S3 and the original module are untested.
+Use `model: CLASSIC300S`, with the UART at **9600** baud. The decode comes from captures of an EU unit with MCU 1.0.25 and the stock ESP ([uart/](../../devices/levoit-classic-300s/uart/)). The entities are in [common.yaml](../../devices/levoit-classic-300s/common.yaml). It works on an added XIAO ESP32-C3. The XIAO S3 and the original module are untested.
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
 | Humidifier | fan | — | Power, mist level 1–9 as the speed, Manual / Sleep / Auto as the preset |
-| Target Humidity | number | `humidity_target` | 30–80 %; set `min_value`/`max_value` in YAML. Sent with Auto or Sleep (CMD `01 80 40` / `01 82 40`); in Manual or while off nothing is sent and the number goes back |
+| Target Humidity | number | `humidity_target` | 30–80 %. Set `min_value`/`max_value` in YAML. The component sends it with Auto or Sleep (CMD `01 80 40` / `01 82 40`). In Manual or when off, it sends nothing and the number goes back |
 | Night Light | select | `nightlight` | Off / Mid (50 %) / Full (100 %) (CMD `01 03 A0`) |
-| Timer | number | `timer` | Minutes. Runs on the ESP, as on the stock firmware, and ends with a power off; the MCU only shows the timer icon (CMD `01 6A A2`) |
-| Auto Off | switch | `auto_off` | CMD `01 E5 A5`: on, misting stops at the target; off, it goes on at level 1. Auto and Sleep only. The MCU does not report it; the switch turns on when Target Reached does |
+| Timer | number | `timer` | Minutes. The timer runs on the ESP, as on the stock firmware, and ends with a power off. The MCU only shows the timer icon (CMD `01 6A A2`) |
+| Auto Off | switch | `auto_off` | CMD `01 E5 A5`. On: misting stops at the target. Off: misting continues at level 1. Auto and Sleep only. The MCU does not report it. The switch turns on when Target Reached does |
 | Display | switch | `display` | Display on/off |
-| Humidity, Temperature, Mist Level | sensor | `humidity`, `temperature`, `mist_level` | Mist level is 0 while not misting |
+| Humidity, Temperature, Mist Level | sensor | `humidity`, `temperature`, `mist_level` | Mist level is 0 when the unit does not mist |
 | Water Tank Empty, Tank Removed, Humidifying, Target Reached | binary_sensor | `water_tank_empty`, `tank_removed`, `humidifying`, `target_reached` | |
 | Fault, Error Message | binary_sensor, text_sensor | `mcu_fault`, `error_message` | The MCU's error code (`E1`), from [Taxom's protocol notes](../../devices/levoit-classic-300s/PROTOCOL.md#other-work), not seen in a capture |
-| Power Button Held | binary_sensor | `power_button_held` | On about 5 s into a hold, off on release or at 15 s. The component does not reset anything at 15 s |
+| Power Button Held | binary_sensor | `power_button_held` | On at approximately 5 s into a hold. Off on release or at 15 s. The component does not reset anything at 15 s |
 
 
 #### Vital Pet Pro
 
-`model: VITALPETPRO`, UART at 115200 like the other Vital models. Decoded from 25 captures of an EU LAP-P501S-WEU with MCU 1.0.01 and the stock ESP 1.0.0 ([uart/](../../devices/levoit-vital-pet-pro/uart/README.md)); the entities are in [common.yaml](../../devices/levoit-vital-pet-pro/common.yaml). Tested on that unit, on its own ESP32-C3 module and on a XIAO ESP32-C3.
+Use `model: VITALPETPRO`, with the UART at 115200 like the other Vital models. The decode comes from 25 captures of an EU LAP-P501S-WEU with MCU 1.0.01 and the stock ESP 1.0.0 ([uart/](../../devices/levoit-vital-pet-pro/uart/README.md)). The entities are in [common.yaml](../../devices/levoit-vital-pet-pro/common.yaml). It is tested on that unit, on its original ESP32-C3 module and on a XIAO ESP32-C3.
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
-| Fan | fan | — | Power, speed 1–3, Manual / Sleep / Auto as the preset. The speed is the Manual speed (status tag `0x05`); tag `0x04` also carries the level Auto and Sleep run at |
-| Auto Mode | select | `auto_mode` | Quiet / Balanced / Performance: fan modes `08` / `09` / `0A`, each sent as the mode (CMD `02 02 55`); picking one switches to Auto. The fan's Auto preset sends the last one, Balanced at first, as the app does |
-| Display | switch | `display` | The display setting (status `0x07`). Sends `02 04 55` and, as the stock ESP, the display setting `02 19 55` with the stored schedule. The schedule itself (on from/until, status `0x35`–`0x37`) runs on the stock ESP and is not offered |
+| Fan | fan | — | Power, speed 1–3, Manual / Sleep / Auto as the preset. The speed is the Manual speed (status tag `0x05`). Tag `0x04` also carries the level that Auto and Sleep run at |
+| Auto Mode | select | `auto_mode` | Quiet / Balanced / Performance: fan modes `08` / `09` / `0A`. The component sends each one as the mode (CMD `02 02 55`). A selection switches the fan to Auto. The fan's Auto preset sends the last one (Balanced at first), as the app does |
+| Display | switch | `display` | The display setting (status `0x07`). It sends `02 04 55`. As the stock ESP does, it also sends the display setting `02 19 55` with the stored schedule. The schedule itself (on from/until, status `0x35`–`0x37`) runs on the stock ESP. The component does not offer it |
 | Mute | switch | `mute` | Panel beeps off (CMD `02 17 55`, status `0x28`) |
-| Child Lock | switch | `child_lock` | As on the Vital (CMD `02 40 51`, status `0x0E`); the LOCK key reports here too |
-| Self Clean | switch | `self_clean` | Pre-filter self clean, 720 s (status `0x2E`): on starts it (CMD `02 07 55` + `01`), off pauses it (`02`). A start within the time a paused run had left resumes it; later it starts over. A fan change pauses a running clean. The MCU runs the fan at Manual 1 while it cleans |
+| Child Lock | switch | `child_lock` | As on the Vital (CMD `02 40 51`, status `0x0E`). The LOCK key also reports here |
+| Self Clean | switch | `self_clean` | Pre-filter self clean, 720 s (status `0x2E`). On starts it (CMD `02 07 55` + `01`). Off pauses it (`02`). A start within the time that a paused run had left resumes that run. A later start starts over. A fan change pauses a running clean. The MCU runs the fan at Manual 1 during the clean |
 | Self Clean Remaining | sensor | `self_clean_remaining` | Seconds left (status `0x2F`) |
 | Self Clean Paused | binary_sensor | `self_clean_paused` | A paused run can still be resumed (status `0x16` = `0x80`) |
 | TVOC, TVOC Level | sensor | `tvoc`, `tvoc_level` | TVOC as the app shows it, 1–500, no unit (status `0x34`), and its level 1–4 (`0x31`) |
-| PM2.5, AQI | sensor | `pm25`, `aqi` | As on the Vital; AQI 1–4 is the app's four steps, and looked like the worse of PM2.5 and TVOC in one capture (session10) |
-| Timer | number | `timer` | Minutes. Runs on the ESP, as on the stock firmware, and ends with a power off |
-| Filter | sensor, button | `filter_life_left`, `reset_filter_stats` | Filter life on the ESP, its % pushed to the panel (`02 05 55` + `02 01 <pct>`). The button also sends the app's reset (`03 00`); a reset on the panel (`03 01 00` from the MCU) resets the ESP counters. Current CADR and the filter wear follow the level the fan runs at (tag `0x04`), spec 251 m³/h at level 3; Sleep (`06`) and the `0F` seen in Auto count as the lowest level, derated as Sleep |
-| Power Button Held | binary_sensor | `power_button_held` | On a few seconds into a hold of the power key, off about 2 s later (CMD `02 42 51` from the MCU, `02` / `03`); the stock ESP starts Wi-Fi pairing on it |
-| Auto Clean Mode | select | `auto_clean_mode` | Off / Schedule / Auto, run by the ESP as by the stock ESP: no capture shows the setting reaching the MCU. Schedule starts a self clean every day at Auto Clean Time; Auto does at that time only once Auto Clean After % of the filter is used since the last clean. Starts within 15 min of the set time, once a day, not while a clean runs. Needs `time_id` on the `levoit` block |
+| PM2.5, AQI | sensor | `pm25`, `aqi` | As on the Vital. AQI 1–4 is the app's four steps. In one capture (session10), it looked like the worse of PM2.5 and TVOC |
+| Timer | number | `timer` | Minutes. The timer runs on the ESP, as on the stock firmware, and ends with a power off |
+| Filter | sensor, button | `filter_life_left`, `reset_filter_stats` | Filter life on the ESP. The component pushes its % to the panel (`02 05 55` + `02 01 <pct>`). The button also sends the app's reset (`03 00`). A reset on the panel (`03 01 00` from the MCU) resets the ESP counters. Current CADR and the filter wear follow the level the fan runs at (tag `0x04`), spec 251 m³/h at level 3. Sleep (`06`) and the `0F` seen in Auto count as the lowest level, derated as Sleep |
+| Power Button Held | binary_sensor | `power_button_held` | On a few seconds into a hold of the power key. Off approximately 2 s later (CMD `02 42 51` from the MCU, `02` / `03`). The stock ESP starts Wi-Fi pairing on it |
+| Auto Clean Mode | select | `auto_clean_mode` | Off / Schedule / Auto. The ESP runs it, as the stock ESP does: no capture shows the setting reaching the MCU. Schedule starts a self clean every day at Auto Clean Time. Auto starts one at that time only after Auto Clean After % of the filter is used since the last clean. A clean starts within 15 min of the set time, one time each day, and not during a running clean. It needs `time_id` on the `levoit` block |
 | Auto Clean Time | datetime | `setting: auto_clean_time` | The time of day, 10:00 at first (`datetime` platform, type time) |
 | Auto Clean After | number | `auto_clean_after` | 5–50 % of the filter's life, 5 at first |
-| Filter Used Since Clean | sensor | `auto_clean_filter_used` | % of the filter's life used since the last self clean started, from the app, the panel or the schedule; a filter reset starts it again |
+| Filter Used Since Clean | sensor | `auto_clean_filter_used` | % of the filter's life used since the last self clean started, from the app, the panel or the schedule. A filter reset starts it again |
 
-Pet mode and the app's Auto plus scenes are not on the MCU; nothing reaches it when they change. The protocol notes are in [the Vital Pet Pro folder](../../devices/levoit-vital-pet-pro/PROTOCOL.md). The auto clean entities and the Home Assistant time they need are in [auto-clean.yaml](../../devices/levoit-vital-pet-pro/auto-clean.yaml); the auto clean settings are saved on the ESP.
+Pet mode and the app's Auto plus scenes are not on the MCU. Nothing reaches the MCU when they change. The protocol notes are in [the Vital Pet Pro folder](../../devices/levoit-vital-pet-pro/PROTOCOL.md). The auto clean entities and the Home Assistant time they need are in [auto-clean.yaml](../../devices/levoit-vital-pet-pro/auto-clean.yaml). The ESP saves the auto clean settings.
 
 
 #### Display / Light
@@ -566,37 +570,37 @@ Pet mode and the app's Auto plus scenes are not on the MCU; nothing reaches it w
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
 | Timer | number | `timer` | Run timer in minutes |
-| Timer Set | text_sensor | `timer_duration_initial` | Originally set timer as readable string (e.g. "2h 30 min") |
-| Timer Remaining | text_sensor | `timer_duration_remaining` | Time left on active timer (e.g. "1h 15 min") |
+| Timer Set | text_sensor | `timer_duration_initial` | Originally set timer as a readable string (for example "2h 30 min") |
+| Timer Remaining | text_sensor | `timer_duration_remaining` | Time left on the active timer (for example "1h 15 min") |
 
 #### Filter Lifetime
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
 | Filter Lifetime | number | `filter_lifetime_months` | Expected filter lifespan in months (1–12); used to compute Filter Life % |
-| Filter Life Left | sensor | `filter_life_left` | Remaining filter life as %, computed by the component from accumulated CADR |
+| Filter Life Left | sensor | `filter_life_left` | Remaining filter life as %. The component computes it from the accumulated CADR |
 | Filter Low | binary_sensor | `filter_low` | `on` when Filter Life % drops below 5% ⁽¹⁾ |
 | Current CADR | sensor | `current_cadr` | Calculated Clean Air Delivery Rate at current fan speed in m³/h ⁽¹⁾ |
-| Reset Filter Stats | button | `reset_filter_stats` | Reset cumulative CADR and runtime counters — restores Filter Life % to 100%. On Core200S, Eleva 300X and Vital Pet Pro it additionally sends the MCU its own filter reset |
+| Reset Filter Stats | button | `reset_filter_stats` | Reset the cumulative CADR and runtime counters. This restores Filter Life % to 100%. On Core200S, Eleva 300X and Vital Pet Pro, it also sends the MCU its own filter reset |
 
-> On every model the filter percentage is computed by the component from
-> accumulated CADR — no Levoit MCU reports it. The Core200S MCU keeps a
-> counter of its own that the stock app resets, so the button clears that as
-> well, but it is not what feeds the sensor.
+> On every model, the component computes the filter percentage from the
+> accumulated CADR. No Levoit MCU reports it. The Core200S MCU keeps a counter
+> of its own, which the stock app resets. The button clears that counter too,
+> but that counter does not feed the sensor.
 
 #### Auto Mode
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
-| Auto Mode | select | `auto_mode` | Auto mode type — options vary by model (see below) **Not for Core200S** |
-| Auto Mode Room Size | number | `efficiency_room_size` | MCU-reported room area for efficient auto mode in m² — reflects device status (`0` outside Room Size). Setting it sends it at once and switches the fan to Auto. In the Core 300S / 400S / 600S and Vital configs it is a **diagnostic** entity: set the Preset instead **Not for Core200S / EverestAir** |
-| Auto Mode Room Size Preset | number | `auto_profile_room_size_input` | The room size to use: sent when Room Size/Efficient is selected, and **at once when Room Size is already active**. Persists across reboots so Default/Quiet status resets don't wipe the target. **Not for Core200S / EverestAir** |
+| Auto Mode | select | `auto_mode` | Auto mode type. The options change with the model (refer to the table below) **Not for Core200S** |
+| Auto Mode Room Size | number | `efficiency_room_size` | MCU-reported room area for efficient auto mode in m². It shows the device status (`0` outside Room Size). A new value goes to the MCU at once and switches the fan to Auto. In the Core 300S / 400S / 600S and Vital configs, it is a **diagnostic** entity: set the Preset instead **Not for Core200S / EverestAir** |
+| Auto Mode Room Size Preset | number | `auto_profile_room_size_input` | The room size to use. The component sends it when you select Room Size/Efficient, and **at once when Room Size is already active**. It persists across reboots, so Default/Quiet status resets do not erase the target. **Not for Core200S / EverestAir** |
 | Efficiency Counter | sensor | `efficiency_counter` | Seconds remaining at high fan speed in efficient auto mode **Vital only** |
 | Auto Mode High Fan Time | text_sensor | `auto_mode_room_size_high_fan` | Time still running at high speed in efficient auto mode, human readable **Vital only** |
 
-Auto Mode configures the purifier's automatic behavior and is distinct from the active fan preset/mode. On models with fan Auto support, changing Auto Mode enters the fan's Auto preset; direct fan speed changes switch the fan preset to Manual.
+Auto Mode configures the purifier's automatic behavior. It is different from the active fan preset/mode. On models with fan Auto support, a change of Auto Mode enters the fan's Auto preset. Direct fan speed changes switch the fan preset to Manual.
 
-When Room Size/Efficient is selected, the purifier uses **Auto Mode Room Size Preset** (`auto_profile_room_size_input`) as the coverage target and sends it to the MCU automatically. Changing the Preset while Room Size is the active auto mode sends the new size right away; the fan mode stays as it is. The **Auto Mode Room Size** number (`efficiency_room_size`) still reflects what the MCU reports back in status payloads — Default and Quiet profiles report `0`, which is normal. So the Preset is the one to set; the device configs show Auto Mode Room Size under *Diagnostic* in Home Assistant (`entity_category: diagnostic`), except on the Sprout, which has no Preset.
+When you select Room Size/Efficient, the purifier uses **Auto Mode Room Size Preset** (`auto_profile_room_size_input`) as the coverage target. It sends that value to the MCU automatically. A change of the Preset when Room Size is the active auto mode sends the new size immediately. The fan mode does not change. The **Auto Mode Room Size** number (`efficiency_room_size`) still shows what the MCU reports back in status payloads. Default and Quiet profiles report `0`, which is normal. Thus, set the Preset. The device configs show Auto Mode Room Size under *Diagnostic* in Home Assistant (`entity_category: diagnostic`). The exception is the Sprout, which has no Preset.
 
 Auto mode options per model:
 
@@ -619,17 +623,17 @@ Auto mode options per model:
 | PM2.5 | sensor | `pm25` | Particulate matter concentration in µg/m³ from built-in sensor **Not for Core200S** |
 | PM1.0 | sensor | `pm1_0` | Particulate matter concentration in µg/m³ from built-in sensor **only Sprout, EverestAir and Eleva 300X** |
 | PM10 | sensor | `pm10` | Particulate matter concentration in µg/m³ from built-in sensor **only Sprout, EverestAir and Eleva 300X** |
-| AQI | sensor | `aqi` | Air Quality Index as reported by the MCU **Not for Core200S** |
+| AQI | sensor | `aqi` | Air Quality Index that the MCU reports **Not for Core200S** |
 
 #### Info and Debug
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
 | MCU Version | text_sensor | `mcu_version` | Firmware version string of the purifier MCU chip |
-| ESP Version | text_sensor | `esp_version` | Component version and the commit it was built from, e.g. `1.7.0+3fa21c4 esphome` |
-| Model | text_sensor | `model` | The configured `model:`, e.g. `CORE300S`; lets Home Assistant (the Levoit ESPHome integration) tell the device type without the config |
+| ESP Version | text_sensor | `esp_version` | Component version and the commit of the build, for example `1.7.0+3fa21c4 esphome` |
+| Model | text_sensor | `model` | The configured `model:`, for example `CORE300S`. With it, Home Assistant (the Levoit ESPHome integration) can tell the device type without the config |
 | Error | text_sensor | `error_message` | Device error status: "Ok" or "Sensor Error" **Not for Core200S** |
-| On/Off Button Held | binary_sensor | `power_button_held` | `on` from a few seconds into a hold of the On/Off button until it is released (CMD `01 02 D1`), for a long-press action such as a reset. Seen on a Core 300S **Core models** |
+| On/Off Button Held | binary_sensor | `power_button_held` | `on` from a few seconds into a hold of the On/Off button until you release it (CMD `01 02 D1`). Use it for a long-press action such as a reset. Seen on a Core 300S **Core models** |
 
 ## Change Log
 
