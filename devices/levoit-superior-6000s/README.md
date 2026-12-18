@@ -39,11 +39,9 @@ share. This page has the information that is particular to the Superior 6000S.
 | `fan` | — | on/off, speeds **1–9**, modes Manual / Sleep / Auto / Humidity / Dry |
 | `number` | `humidity_target` | target relative humidity (%) |
 | `number` | `timer` | **hours**, 0–12, 0 = off (refer to the note below) |
-| `number` | `filter_lifetime_months` | filter interval |
 | `sensor` | `humidity` | measured RH (%) |
 | `sensor` | `temperature` | measured temperature (°C) |
-| `sensor` | `filter_life_mcu` | filter life as the MCU reports it |
-| `sensor` | `filter_life_left` | filter life derived from runtime |
+| `sensor` | `filter_life_mcu` | filter (wick) life as the MCU reports it; `filter_low` is on below 5 % |
 | `sensor` | `timer_current` | hours remaining |
 | `select` | `auto_profile` | 50% / 55%: the target of the Auto mode |
 | `select` | `humidity_subtype` | Smart / Fan, in Humidity mode |
@@ -53,7 +51,7 @@ share. This page has the information that is particular to the Superior 6000S.
 | `switch` | `auto_dry_water_empty` | run a drying cycle when the tank runs dry |
 | `binary_sensor` | `water_tank_empty` · `humidifying` · `dry_active` | |
 | `binary_sensor` | `cover_open` · `filter_low` | |
-| `button` | `reset_filter_stats` | |
+| `button` | `reset_filter_stats` | also resets the MCU's filter counter (`02 44 55`) |
 | `text_sensor` | `mcu_version` · `esp_version` | |
 
 ## Two things that behave differently from the purifiers
