@@ -136,6 +136,10 @@ namespace levoit
           ESP_LOGV(TAG_SUP, "CurrentFanSpeed=%u", (unsigned)t.value_u32);
           have_speed = true;
           speed = t.value_u32;
+          // The fan entity cannot show 0 (its speeds are 1-9), so the level
+          // the MCU runs now, 0 when Humidity/Smart idles, has its own sensor
+          // (capture_2.0.11.txt 04-humidity-subtype-smart-fan).
+          self->publish_sensor(SensorType::FAN_OUTPUT, t.value_u32);
           break;
 
         case 0x13:

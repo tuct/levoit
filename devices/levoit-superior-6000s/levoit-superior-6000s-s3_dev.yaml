@@ -19,4 +19,5 @@ esp32:
 
 packages:
   common: !include common.yaml
+  fan_output: !include fan-output.yaml
   source: !include ../packages/source_local.yaml

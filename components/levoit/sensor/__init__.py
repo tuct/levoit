@@ -35,6 +35,7 @@ TYPE_MAP = {
     "temperature": SensorType.TEMPERATURE,
     "mist_level": SensorType.MIST_LEVEL,
     "filter_life_mcu": SensorType.FILTER_LIFE_MCU,
+    "fan_output": SensorType.FAN_OUTPUT,
     # Eleva 300X only below
     "aqi_index": SensorType.AQI_INDEX,
     "ambient_light": SensorType.AMBIENT_LIGHT,
@@ -114,6 +115,13 @@ TYPE_PROPS = {
     "filter_life_mcu": {
         CONF_UNIT_OF_MEASUREMENT: "%",
         CONF_ICON: "mdi:air-filter",
+        CONF_STATE_CLASS: validate_state_class("measurement"),
+    },
+    # Superior 6000S: the fan level the MCU runs now (tag 0x0C), 0 when it
+    # idles; the fan entity keeps the selected speed (1-9)
+    "fan_output": {
+        CONF_ICON: "mdi:fan",
+        CONF_ACCURACY_DECIMALS: 0,
         CONF_STATE_CLASS: validate_state_class("measurement"),
     },
     "fan_rpm": {
