@@ -121,6 +121,7 @@ number:
     levoit: levoitsuperior6000
     name: "Humidity Target"
     type: humidity_target
+    id: humidity_target_num
     icon: mdi:water-percent
 
 sensor:
@@ -128,10 +129,12 @@ sensor:
     levoit: levoitsuperior6000
     name: "Humidity"
     type: humidity
+    id: humidity_sensor
   - platform: levoit
     levoit: levoitsuperior6000
     name: "Temperature"
     type: temperature
+    id: temperature_sensor
   - platform: levoit
     levoit: levoitsuperior6000
     name: "Filter Life (MCU)"
@@ -193,11 +196,13 @@ binary_sensor:
     levoit: levoitsuperior6000
     name: "Drying"
     type: dry_active
+    id: dry_active_bs
     icon: mdi:air-filter
   - platform: levoit
     levoit: levoitsuperior6000
     name: "Humidifying"
     type: humidifying
+    id: humidifying_bs
     icon: mdi:water
 
 button:
