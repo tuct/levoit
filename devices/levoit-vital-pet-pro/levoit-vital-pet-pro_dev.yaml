@@ -32,5 +32,4 @@ esp32:
 packages:
   network: !include network.yaml
   device: !include common.yaml
-  auto_clean: !include auto-clean.yaml
   source: !include ../packages/source_local.yaml

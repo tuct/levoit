@@ -132,6 +132,12 @@ sensor:
     levoit: levoitsuperior6000
     name: "Filter Life (MCU)"
     type: filter_life_mcu
+  # The fan level the MCU runs now (status tag 0x0C), 0 when Humidity or
+  # Smart idles. The fan entity keeps the selected speed (1-9).
+  - platform: levoit
+    levoit: levoitsuperior6000
+    name: "Fan Output"
+    type: fan_output
   - platform: levoit
     levoit: levoitsuperior6000
     name: "Timer Remaining"

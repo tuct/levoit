@@ -7,9 +7,17 @@ uart:
   tx_pin: ${tx_pin}
   baud_rate: 115200
 
+# Auto clean runs on this ESP, as the stock ESP runs it: the setting never
+# reaches the MCU (PROTOCOL.md, Auto clean). It needs the local time, from
+# Home Assistant here.
+time:
+  - platform: homeassistant
+    id: ha_time
+
 levoit:
   id: purifier
   model: VITALPETPRO
+  time_id: ha_time
 
 # Power, speed 1-3 and Manual / Sleep / Auto (preset). Pet mode is in the app
 # only, the MCU has none.
@@ -29,6 +37,18 @@ select:
     levoit: purifier
     name: Auto Mode
     type: auto_mode
+  # Off; Schedule: a clean every day at Auto Clean Time; Auto: at that time,
+  # only once Auto Clean After % of the filter is used since the last clean
+  - platform: levoit
+    levoit: purifier
+    name: Auto Clean Mode
+    type: auto_clean_mode
+
+datetime:
+  - platform: levoit
+    levoit: purifier
+    name: Auto Clean Time
+    setting: auto_clean_time
 
 switch:
   - platform: levoit
@@ -61,6 +81,10 @@ number:
     levoit: purifier
     name: Filter Months
     type: filter_lifetime_months
+  - platform: levoit
+    levoit: purifier
+    name: Auto Clean After
+    type: auto_clean_after
 
 sensor:
   - platform: levoit
@@ -92,6 +116,11 @@ sensor:
     levoit: purifier
     name: Current CADR
     type: current_cadr
+  # Counts from the start of the last clean, whoever started it
+  - platform: levoit
+    levoit: purifier
+    name: Filter Used Since Clean
+    type: auto_clean_filter_used
 
 binary_sensor:
   - platform: levoit

@@ -12,6 +12,118 @@ Changes merged since the last release are collected in
 the next release. `python tools/changelog.py preview` shows them as they will
 appear.
 
+### 2026.12.23 (component 1.11.0)
+
+* **Component [1.11.0](./components/levoit/README.md#change-log)**: the component
+  builds on ESPHome 2026.12 again, the Vital Pet Pro gets auto clean, and the
+  Superior 6000S gets the fixes from discussion #78 and a Fan Output sensor;
+  the documentation site moves to Starlight, and the guides and references use
+  Simplified Technical English.
+
+**Project**
+
+* **New** · **Documentation site**:
+  [tuct.github.io/levoit](https://tuct.github.io/levoit/) is a Starlight site
+  built from the repo's markdown, with a menu by device, search and a home page
+  of the devices, in place of the Jekyll theme; plans and drafts stay on GitHub
+  ([#242](https://github.com/tuct/levoit/pull/242))
+* **Enhancement** · **Reference documents in Simplified Technical English**: the
+  MCU 2.0.0 baseline, the stock firmware findings and the shared-core and
+  humidifier plans use short sentences, active voice and STE words, with the
+  same headings, hex, offsets and evidence wording
+  ([#259](https://github.com/tuct/levoit/pull/259)); LEVOIT_UART.md and the
+  device protocol and hardware notes use short sentences, active voice and STE
+  words, with the same hex, offsets, captures and evidence wording
+  ([#260](https://github.com/tuct/levoit/pull/260)); the Philips protocol notes,
+  the CoAP page and the Philips component README use short sentences, active
+  voice and STE words, with the same datapoints, hex and evidence wording
+  ([#261](https://github.com/tuct/levoit/pull/261)); the component READMEs,
+  CONTRIBUTING.md and the Logic 2, test and site READMEs use short sentences,
+  active voice and STE words; the released change log is unchanged
+  ([#262](https://github.com/tuct/levoit/pull/262))
+* **Enhancement** · **FCC internal photos**: the README now says to check the
+  FCC filing of a unit before opening it, and names the newer Levoit grantee
+  `2AB22`, with the Eleva 300X filing
+  [`2AB22-LAPC341S`](https://fccid.io/2AB22-LAPC341S) from discussion #245
+  ([#257](https://github.com/tuct/levoit/pull/257))
+* **Enhancement** · **Device guides in Simplified Technical English**: the
+  LV-PUR131, LV-PUR131S and Mini guides and the device index use short
+  sentences, one action per numbered step and STE words, with the same headings,
+  links and facts ([#252](https://github.com/tuct/levoit/pull/252)); the Philips
+  600 and 900 series guides use short sentences, one action per numbered step
+  and STE words, with the same headings, links, test status and facts
+  ([#253](https://github.com/tuct/levoit/pull/253)); the Core 200S, 300S, 400S
+  and 600S guides use short sentences, one action per numbered step and STE
+  words, with the same headings, links, test status and facts
+  ([#254](https://github.com/tuct/levoit/pull/254)); the Superior 6000S,
+  OasisMist 450S, Classic 300S and LV600S guides use short sentences, one action
+  per numbered step and STE words, with the same headings, links, test status
+  and facts ([#255](https://github.com/tuct/levoit/pull/255)); the Vital 100S,
+  Vital 200S, Everest Air, Sprout, Eleva 300X and Vital Pet Pro guides use short
+  sentences, one action per numbered step and STE words, with the same headings,
+  links, test status and facts ([#256](https://github.com/tuct/levoit/pull/256))
+* **Enhancement** · **User guides in Simplified Technical English**: the README,
+  the install, capture, new-device and firmware-update guides use short
+  sentences, one action per numbered step and STE words, with the same headings,
+  links and facts ([#251](https://github.com/tuct/levoit/pull/251))
+* **Fix** · **Documentation site**: the "Edit page" links open the page's own
+  file on GitHub, the home page has a title that says what it is, and shared
+  links show a preview picture ([#243](https://github.com/tuct/levoit/pull/243))
+
+**Levoit component**
+
+* **Fix** · **Builds on ESPHome 2026.12**: the light platform (Sprout LED ring,
+  OasisMist night light) failed to compile on 2026.12, which declares
+  `add_effects()` only with `USE_LIGHT_EFFECTS`; the platform now sets it for
+  the Breathing effect ([#249](https://github.com/tuct/levoit/pull/249))
+
+**Levoit Core models**
+
+* **Fix** · **Core 200S original ESP32 pins**: The Core 200S configs for the
+  original ESP32 now use rx GPIO16 / tx GPIO17, which every unit flashed on its
+  own module has needed (#60, #240); the old GPIO17 / GPIO16 came from a XIAO
+  install ([#241](https://github.com/tuct/levoit/pull/241))
+
+**Levoit Vital models**
+
+* **New** · **Vital Pet Pro auto clean**: off, every day at a set time, or at
+  that time once a set % of the filter is used since the last clean, run on the
+  ESP as the stock ESP does; no capture shows the setting reaching the MCU, only
+  start and pause (session14) ([#236](https://github.com/tuct/levoit/pull/236))
+* **Fix** · **Vital 200S guide**: the RX and TX pad text uses the MCU-side names
+  of the diagrams (the pad by R18 is MCU RX, to TX of the new ESP32); the old
+  wording read as TX to TX and made a Vital 200S-P owner swap the lines (#245)
+  ([#266](https://github.com/tuct/levoit/pull/266))
+
+**Levoit humidifiers**
+
+* **Enhancement** · **Superior 6000S**: the device page lists the three units
+  from #78, with the board photos and J1 flashing steps of the LEH-S602S-WUS,
+  and notes that water_tank_empty is also on while the tank is out
+  ([#263](https://github.com/tuct/levoit/pull/263)); New Fan Output sensor
+  (`type: fan_output`, status tag 0x0C): the fan level the MCU runs now, 0 when
+  Humidity or Smart mode idles, where the fan entity shows 1
+  (capture_2.0.11.txt) ([#267](https://github.com/tuct/levoit/pull/267))
+* **Fix** · **Superior 6000S**: decode status tag `0x1F` as Auto Dry (Water
+  Empty) so the switch reflects MCU state, backed by the LEH-S601S-WCA / MCU
+  2.0.11 capture
+  ([`capture_2.0.11.txt`](./devices/levoit-superior-6000s/uart/capture_2.0.11.txt))
+  ([#246](https://github.com/tuct/levoit/pull/246)); send the five zero-timer
+  frames at 1-second intervals on expiry instead of waiting 60 seconds each, so
+  the timer clears and powers off in ~5 seconds rather than 5 minutes late
+  (discussion #78) ([#247](https://github.com/tuct/levoit/pull/247)); drive
+  `filter_low` from MCU filter life (tag `0x17` < 5%) instead of the ESP CADR
+  estimate, and send the MCU filter reset command (`02 44 55`,
+  `protocol_sheet_1.0.5.txt` c21) from the reset filter stats button
+  ([#248](https://github.com/tuct/levoit/pull/248)); the configs drop "Filter
+  Life %" and "Filter Months", an air-purifier CADR estimate that measures
+  nothing on the wick and can disagree with "Filter Life (MCU)"; delete the two
+  unavailable entities in Home Assistant after the update
+  ([#258](https://github.com/tuct/levoit/pull/258)); Humidity Target offers
+  30–80 % in 1 % steps, not 0–1000 without a unit, and five entities get an id
+  so packages such as an MQTT humidifier can extend them (#78)
+  ([#264](https://github.com/tuct/levoit/pull/264))
+
 ### 2026.12.04 (component 1.10.0)
 
 * **Component [1.10.0](./components/levoit/README.md#change-log)**: the Vital
