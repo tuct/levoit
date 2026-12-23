@@ -112,6 +112,10 @@ number:
     type: humidity_target
     id: humidity_target_num
     icon: mdi:water-percent
+    min_value: 30
+    max_value: 80
+    step: 1
+    unit_of_measurement: "%"
 
 sensor:
   - platform: levoit
