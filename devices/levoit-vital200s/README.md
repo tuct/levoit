@@ -169,10 +169,16 @@ is green. TX (to the MCU's RX) is purple.
 > [!WARNING]
 > Do not use the lower debug headers. They are 5V.
 
-- The green (upper) pads are RX to the original ESP32.
-    - Solder them to TX on the new ESP32.
-- The yellow (lower) pads are TX to the original ESP32.
-    - Solder them to RX on the new ESP32.
+Each pad has the name of its function on the MCU side, as in the diagrams below.
+- **MCU RX** is the pad adjacent to R18: the green (upper) pad in the photo, the
+  left pad in the diagrams. Solder it to **TX** on the new ESP32.
+- **MCU TX** is the other pad: the yellow (lower) pad in the photo, the right
+  pad in the diagrams. Solder it to **RX** on the new ESP32.
+
+> [!CAUTION]
+> Do not connect TX to TX. The TX of the new ESP32 goes to MCU RX, and its RX
+> goes to MCU TX. If you connect them the other way, the ESP32 receives no
+> status from the MCU.
 
 
 <img width="600" alt="image" src="https://github.com/user-attachments/assets/9d62bf89-923d-42b1-8cf9-a8a2e2b00e47" />
