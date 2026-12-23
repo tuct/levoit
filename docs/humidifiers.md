@@ -271,5 +271,14 @@ says what the report says.
   * An HA-side wrapper in levoit-esphome-ha.
   * A humidifier component upstream in ESPHome.
 
+  The upstream route is the right one, and it is in progress. The draft PR
+  [esphome/esphome#23796](https://github.com/esphome/esphome/pull/23796)
+  adds a native `humidifier` entity. The client side is
+  [esphome/aioesphomeapi#2054](https://github.com/esphome/aioesphomeapi/pull/2054),
+  and the request is
+  [esphome/feature-requests#1859](https://github.com/esphome/feature-requests/issues/1859).
+  On 2026-12-18 we offered a `levoit` platform and tests on real units in that
+  PR. Build the platform when its API is stable.
+
   The HA entity also has no slot for tank, water or fault. These stay binary
-  and text sensors. Revisit if ESPHome adds the entity.
+  and text sensors.
