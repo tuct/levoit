@@ -46,15 +46,13 @@ The function of each pad is not tested.
 The app shows PM2.5, TVOC and an air quality in four steps (very good, good,
 moderate, bad). The app also starts a cleaning run (12 minutes in
 [session2](uart/session2.txt)). The stock auto clean runs on the ESP, and the
-auto clean here also runs on the ESP ([auto-clean.yaml](auto-clean.yaml), with
+auto clean here also runs on the ESP ([common.yaml](common.yaml), with
 the time from Home Assistant; [PROTOCOL.md](PROTOCOL.md#auto-clean)). It has
 three settings:
 
 - off
 - every day at a set time
 - at that time, when a set % of the filter is used after the last clean
-
-Until the next component release, only the `_dev` configs include it.
 
 ## Verification
 

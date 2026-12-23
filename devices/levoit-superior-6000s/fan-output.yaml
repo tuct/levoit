@@ -1,9 +1,0 @@
-# Superior 6000S Fan Output: the fan level the MCU runs now (status tag 0x0C),
-# 0 when Humidity / Smart idles. The fan entity keeps the selected speed (1-9).
-# Only the _dev configs include this file until the component release that
-# has the fan_output sensor type; then it moves into common.yaml.
-sensor:
-  - platform: levoit
-    levoit: levoitsuperior6000
-    name: "Fan Output"
-    type: fan_output

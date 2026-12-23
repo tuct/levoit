@@ -369,7 +369,7 @@ dependencies:
   levoit:
     git: https://github.com/tuct/levoit.git
     path: components/levoit
-    version: "1.10.0"   # a tag of this repo
+    version: "1.11.0"   # a tag of this repo
 ```
 
 [tests/idf](../../tests/idf) is the smallest such project; CI builds it on
@@ -553,7 +553,7 @@ Use `model: VITALPETPRO`, with the UART at 115200 like the other Vital models. T
 | Auto Clean After | number | `auto_clean_after` | 5–50 % of the filter's life, 5 at first |
 | Filter Used Since Clean | sensor | `auto_clean_filter_used` | % of the filter's life used since the last self clean started, from the app, the panel or the schedule. A filter reset starts it again |
 
-Pet mode and the app's Auto plus scenes are not on the MCU. Nothing reaches the MCU when they change. The protocol notes are in [the Vital Pet Pro folder](../../devices/levoit-vital-pet-pro/PROTOCOL.md). The auto clean entities and the Home Assistant time they need are in [auto-clean.yaml](../../devices/levoit-vital-pet-pro/auto-clean.yaml). The ESP saves the auto clean settings.
+Pet mode and the app's Auto plus scenes are not on the MCU. Nothing reaches the MCU when they change. The protocol notes are in [the Vital Pet Pro folder](../../devices/levoit-vital-pet-pro/PROTOCOL.md). The auto clean entities and the Home Assistant time they need are in [common.yaml](../../devices/levoit-vital-pet-pro/common.yaml). The ESP saves the auto clean settings.
 
 
 #### Display / Light
@@ -636,6 +636,46 @@ Auto mode options per model:
 | On/Off Button Held | binary_sensor | `power_button_held` | `on` from a few seconds into a hold of the On/Off button until you release it (CMD `01 02 D1`). Use it for a long-press action such as a reset. Seen on a Core 300S **Core models** |
 
 ## Change Log
+
+#### ESP Version: 1.11.0 - 2026.12.23
+
+The component builds on ESPHome 2026.12 again. The Vital Pet Pro gets auto
+clean, run on the ESP, and the Superior 6000S gets the fixes from discussion
+#78 and a Fan Output sensor.
+
+**Levoit component**
+
+* **Fix** · **Builds on ESPHome 2026.12**: the light platform (Sprout LED ring,
+  OasisMist night light) failed to compile on 2026.12, which declares
+  `add_effects()` only with `USE_LIGHT_EFFECTS`; the platform now sets it for
+  the Breathing effect ([#249](https://github.com/tuct/levoit/pull/249))
+
+**Levoit Vital models**
+
+* **New** · **Vital Pet Pro auto clean**: Auto Clean Mode (Off / Schedule /
+  Auto), Auto Clean Time (a datetime time entity, new `datetime` platform), Auto
+  Clean After (%) and Filter Used Since Clean; runs on the ESP with `time_id`,
+  settings saved on the ESP ([#236](https://github.com/tuct/levoit/pull/236))
+
+**Levoit humidifiers**
+
+* **Enhancement** · **Superior 6000S**: New sensor type `fan_output`: the fan
+  level the MCU runs now from status tag 0x0C, 0 when the unit idles; the fan
+  entity cannot show 0
+  ([capture](../../devices/levoit-superior-6000s/uart/capture_2.0.11.txt))
+  ([#267](https://github.com/tuct/levoit/pull/267))
+* **Fix** · **Superior 6000S**: decode status tag `0x1F` as
+  `auto_dry_water_empty` so the switch reflects MCU state (LEH-S601S-WCA / MCU
+  2.0.11 capture in
+  [`capture_2.0.11.txt`](../../devices/levoit-superior-6000s/uart/capture_2.0.11.txt))
+  ([#246](https://github.com/tuct/levoit/pull/246)); send the five expiry
+  zero-timer frames at 1-second intervals instead of 60-second intervals, so the
+  timer clears and sends `setDeviceOFF` in ~5 seconds rather than 5 minutes late
+  (discussion #78) ([#247](https://github.com/tuct/levoit/pull/247)); drive
+  `BinarySensorType::FILTER_LOW` from MCU tag `0x17` (< 5%) instead of the ESP
+  CADR estimate, and enable `has_mcu_filter_reset()` so `reset_filter_stats`
+  sends `02 44 55` (`protocol_sheet_1.0.5.txt` c21)
+  ([#248](https://github.com/tuct/levoit/pull/248))
 
 #### ESP Version: 1.10.0 - 2026.12.04
 
