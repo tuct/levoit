@@ -1445,6 +1445,7 @@ static void test_superior_mcu_2_0_11_capture() {
   CHECK(rig.host.sensors[SensorType::HUMIDITY] == 36);
   CHECK(near(rig.host.sensors[SensorType::TEMPERATURE], 19.0f));
   CHECK(rig.host.sensors[SensorType::FILTER_LIFE_MCU] == 81);
+  CHECK(rig.host.sensors[SensorType::FAN_OUTPUT] == 9);
   CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 40);
 
   rig.feed(hex("A5 22 F4 6F 00 B0 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 28 09 01 24 0A 01 13 0B 01 01 0C 01 09 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 09 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 02 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 BE 00 1F 01 00 20 01 00 21 01 02 27 04 00 00 41 00 2C 01 24"), 2000);
@@ -1476,12 +1477,17 @@ static void test_superior_mcu_2_0_11_capture() {
   rig.feed(hex("A5 22 4C 6F 00 6F 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 23 09 01 26 0A 01 11 0B 01 03 0C 01 01 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 07 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 01 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 B3 00 1F 01 01 20 01 00 21 01 01 27 04 00 00 41 00 2C 01 26"), 6000);
   CHECK(rig.device.state().get_select(SelectType::HUMIDITY_SUBTYPE, idx) && idx == 0);
   CHECK(rig.host.fan_speed == 1 && rig.host.binaries[BinarySensorType::HUMIDIFYING] == true);
+  CHECK(rig.host.sensors[SensorType::FAN_OUTPUT] == 1);
   rig.feed(hex("A5 22 4E 6F 00 67 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 23 09 01 27 0A 01 11 0B 01 03 0C 01 05 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 07 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 00 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 B3 00 1F 01 01 20 01 00 21 01 02 27 04 00 00 41 00 2C 01 27"), 7000);
   CHECK(rig.device.state().get_select(SelectType::HUMIDITY_SUBTYPE, idx) && idx == 1);
   CHECK(rig.host.fan_speed == 5);
+  CHECK(rig.host.sensors[SensorType::FAN_OUTPUT] == 5);
   rig.feed(hex("A5 22 54 6F 00 65 02 30 55 00 00 01 02 01 03 0B 00 02 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 00 08 01 23 09 01 2A 0A 01 11 0B 01 03 0C 01 00 11 01 00 13 01 01 14 05 20 1C 01 02 02 15 01 07 16 01 78 17 01 51 18 01 00 19 03 65 65 65 1B 01 00 1C 03 3A 4A 35 1D 03 46 68 03 1E 02 B0 00 1F 01 01 20 01 00 21 01 01 27 04 00 00 41 00 2C 01 2A"), 8000);
   CHECK(rig.device.state().get_select(SelectType::HUMIDITY_SUBTYPE, idx) && idx == 0);
   CHECK(rig.host.fan_speed == 0 && rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
+  // The fan entity shows speed 1 for this (levoit_fan clamps below 1); the
+  // sensor shows what the MCU runs.
+  CHECK(rig.host.sensors[SensorType::FAN_OUTPUT] == 0);
 }
 
 // OasisMist 450S, MCU 1.0.21: frames from devices/levoit-oasismist-450s/uart/,

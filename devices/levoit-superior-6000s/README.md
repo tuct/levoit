@@ -59,6 +59,7 @@ component logs these tags but does not decode them yet.
 | `sensor` | `temperature` | measured temperature (°C) |
 | `sensor` | `filter_life_mcu` | filter (wick) life as the MCU reports it; `filter_low` is on below 5 % |
 | `sensor` | `timer_current` | hours remaining |
+| `sensor` | `fan_output` | the fan level the MCU runs now, 0 when the unit idles. The `fan` entity shows the selected speed, 1–9. In the `_dev` configs until the next release ([`fan-output.yaml`](./fan-output.yaml)) |
 | `select` | `auto_profile` | 50% / 55%: the target of the Auto mode |
 | `select` | `humidity_subtype` | Smart / Fan, in Humidity mode |
 | `select` | `dry_level` | Low / High — refer to the note below |

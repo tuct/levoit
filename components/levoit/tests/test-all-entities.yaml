@@ -169,6 +169,10 @@ sensor:
     type: filter_life_mcu
   - platform: levoit
     levoit: dev
+    name: "fan_output"
+    type: fan_output
+  - platform: levoit
+    levoit: dev
     name: "aqi_index"
     type: aqi_index
   - platform: levoit
