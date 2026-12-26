@@ -41,9 +41,9 @@ at 115200 baud.
 |---|---|---|---|---|---|
 | LEH-S601S-WUS | CB-6000S V1.2 | — | Programming UART pads; the pad with the label *IO0* is GPIO9 | Humidity, temperature, target, filter life (MCU), Sleep and Auto | egoleos |
 | LEH-S601S-WCA | — | 2.0.11 | — | Humidity target readback, Humidity Mode Smart / Fan, Auto Dry (Water Empty), 1 h timer, filter reset | baudneo |
-| LEH-S602S-WUS | HT-PCB-1321-B2509A-C-V03, dated 2025-07-17, on the display board | 1.0.9 | Header J1, refer to [J1 on the LEH-S602S-WUS](#j1-on-the-leh-s602s-wus) | Humidity, temperature, fan modes and speeds, target, filter life, display, child lock, cover open, tank empty, Auto Dry (Water Empty) | fisherbln; captures by jasongill |
+| LEH-S602S-WUS | HT-PCB-1321-B2509A-C-V03, dated 2025-07-17, on the front side of the board | 1.0.9 | Header J1, refer to [J1 on the LEH-S602S-WUS](#j1-on-the-leh-s602s-wus) | Humidity, temperature, fan modes and speeds, target, filter life, display, child lock, cover open, tank empty, Auto Dry (Water Empty) | fisherbln; captures by jasongill |
 
-The label on the display board of the LEH-S602S-WUS says *MCU1 1.0.05* and
+The label on the front side of the LEH-S602S-WUS board says *MCU1 1.0.05* and
 *WIFI1 1.0.02*. Over UART, its MCU reports 1.0.9. MCU 2.0.11 sends a longer
 status (107 bytes) with the extra tags `19`, `1B`, `1C`, `1D` and `2C`. The
 component logs these tags but does not decode them yet.
@@ -120,15 +120,16 @@ them into the Device Builder. [Step by step](../../docs/installing.md#manually).
 There are no disassembly steps yet. Refer to the [general notes](../../docs/installing.md#2-disassembly)
 in the install guide.
 
-The photos show the two boards of an LEH-S602S-WUS. The main board has the MCU,
-the ESP32-C3-SOLO-1 and the header J1. The display board has the keys, the
-display and the label with the firmware versions.
+The LEH-S602S-WUS has one control board. The photos show its two sides. The
+back side has the MCU, the ESP32-C3-SOLO-1 and the header J1. The front side has
+the display, the key springs, the connectors, the board marking and the label
+with the firmware versions.
 
 <table>
-<tr><th>Main board</th><th>Display board</th></tr>
+<tr><th>Back side</th><th>Front side</th></tr>
 <tr>
-<td align="center"><img src="images/s602s-main-board.jpg" width="400" alt="Superior 6000S LEH-S602S-WUS main board with the MCU, the ESP32-C3-SOLO-1 and header J1"></td>
-<td align="center"><img src="images/s602s-display-board.jpg" width="400" alt="Superior 6000S LEH-S602S-WUS display board, HT-PCB-1321-B2509A-C-V03"></td>
+<td align="center"><img src="images/s602s-main-board.jpg" width="400" alt="Superior 6000S LEH-S602S-WUS board, back side, with the MCU, the ESP32-C3-SOLO-1 and header J1"></td>
+<td align="center"><img src="images/s602s-display-board.jpg" width="400" alt="Superior 6000S LEH-S602S-WUS board, front side, with the display and the marking HT-PCB-1321-B2509A-C-V03"></td>
 </tr>
 </table>
 
@@ -154,8 +155,8 @@ for the generic procedure.
 
 ### J1 on the LEH-S602S-WUS
 
-The main board of the LEH-S602S-WUS has a 6-pad header with the label **J1**.
-It is on the back, adjacent to the lower edge of the module. The pin order, as
+The board of the LEH-S602S-WUS has a 6-pad header with the label **J1**.
+It is on the back side, adjacent to the lower edge of the module. The pin order, as
 printed, is **IO0, RXD0, TXD0, GND, +3V3, EN**. IO0 is GPIO9. A right-angle
 1×6 pin header fits, and the case closes over it.
 
@@ -178,7 +179,7 @@ printed, is **IO0, RXD0, TXD0, GND, +3V3, EN**. IO0 is GPIO9. A right-angle
 <table>
 <tr><th>J1, before the header</th><th>J1 with a right-angle header</th></tr>
 <tr>
-<td align="center"><img src="images/s602s-j1-closeup.jpg" width="400" alt="Header J1 on the LEH-S602S-WUS main board: IO0, RXD0, TXD0, GND, +3V3, EN"></td>
+<td align="center"><img src="images/s602s-j1-closeup.jpg" width="400" alt="Header J1 on the back side of the LEH-S602S-WUS board: IO0, RXD0, TXD0, GND, +3V3, EN"></td>
 <td align="center"><img src="images/s602s-j1-header-fitted.jpg" width="300" alt="Right-angle 1x6 pin header soldered to J1, adjacent to the ESP32-C3-SOLO-1"></td>
 </tr>
 </table>

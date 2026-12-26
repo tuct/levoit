@@ -180,6 +180,12 @@ Each pad has the name of its function on the MCU side, as in the diagrams below.
 > goes to MCU TX. If you connect them the other way, the ESP32 receives no
 > status from the MCU.
 
+> [!NOTE]
+> On one Vital 200S-P (LAP-V201S-WUS), the two pads are the other way around:
+> MCU TX is the pad adjacent to R18. If the ESP32 receives no status from the
+> MCU, swap the two wires. Refer to
+> [discussion #245](https://github.com/tuct/levoit/discussions/245).
+
 
 <img width="600" alt="image" src="https://github.com/user-attachments/assets/9d62bf89-923d-42b1-8cf9-a8a2e2b00e47" />
 
