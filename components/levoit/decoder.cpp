@@ -240,7 +240,10 @@ namespace levoit
         if (model == ModelType::CORE200S)
         {
           // Core200S status: frame bytes {0x01, 0x60, 0x40} → ptype0=0x60, ptype1=0x40
-          if (msg_type == 0x22 && ptype0 == 0x60 && ptype1 == 0x40)
+          // The answer to a 01 61 40 query is an ACK with the same payload. The MCU pushes only on
+          // a change, so for a command it never got this answer is the only correction.
+          if ((msg_type == 0x22 && ptype0 == 0x60 && ptype1 == 0x40) ||
+              (msg_type == 0x12 && ptype0 == 0x61 && ptype1 == 0x40 && payload_len >= 12))
           {
             decode_core_status(self, model, payload, payload_len);
           }
