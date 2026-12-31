@@ -74,6 +74,9 @@ PROJECTS = [
     ("Room Climate", "Rooms, device pages and dashboard cards for purifiers, humidifiers and heating, of any brand.",
      "https://raw.githubusercontent.com/tuct/room-climate-ha/main/custom_components/room_climate/brand/icon.png",
      "https://github.com/tuct/room-climate-ha"),
+    ("Group Manager", "See what controls your lights, and put Zigbee, Matter and Wi-Fi lights in one group.",
+     "https://raw.githubusercontent.com/tuct/group-manager-ha/main/custom_components/group_manager/brand/icon.png",
+     "https://github.com/tuct/group-manager-ha"),
     ("Tessera Room Climate", "A screen for a room's climate. Coming soon.", None,
      "https://github.com/tuct/tessera-room-climate"),
 ]
