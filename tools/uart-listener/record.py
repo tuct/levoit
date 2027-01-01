@@ -15,8 +15,9 @@ then one frame on each line, time (s), direction, raw bytes. Times are
 seconds since the listener started. A line that is not a valid frame has a
 note after the bytes. The listener sends its history again to each new log
 client; the lines the recorder already has are dropped.
-When recording live, the raw log is also written to <capture>.log, so the
-capture can be made again with --log.
+When recording live, the raw log is also written to <capture>.log (or to
+--raw-log), so the capture can be made again with --log. The raw log holds
+the host name and IP address of the listener: do not commit it.
 """
 
 import argparse
@@ -30,6 +31,7 @@ LINE = re.compile(
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 WARN = re.compile(r"\[uart_listener(?::\d+)?\]:\s+(Line queue full.*|.*receive errors)")
 DIRECTION = {"M": "MCU->ESP", "E": "ESP->MCU"}
+TEXT = re.compile(rb"[ -~]{6,}")
 
 
 def checksum_ok(b):
@@ -88,6 +90,14 @@ class Capture:
         row = (t, DIRECTION[d], hexs, note)
         self.rows.append(row)
         return row
+
+    def text_rows(self):
+        """Lines whose payload holds 6 or more printable characters in a row."""
+        found = []
+        for i, (t, d, hexs, note) in enumerate(self.rows):
+            for m in TEXT.finditer(bytes.fromhex(hexs)[10:]):
+                found.append((t, d, m.group().decode("ascii")))
+        return found
 
     def write(self, path, title):
         c = self.counts
@@ -175,15 +185,17 @@ def main():
     ap.add_argument("--device", default="OTA",
                     help="with --esphome: the listener's IP address or host name (default: its name)")
     ap.add_argument("--baud", type=int, default=115200, help="serial speed of the logger (USB ignores it)")
+    ap.add_argument("--raw-log", help="where to write the raw log when recording live (default: <out>.log)")
     ap.add_argument("--title", help="first header line, for example 'Vital 200S cold_boot'")
     ap.add_argument("out", help="the capture file to write, for example cold_boot.txt")
     a = ap.parse_args()
 
     cap = Capture()
+    raw_log = a.raw_log or a.out + ".log"
     if a.esphome:
-        from_esphome(cap, a.esphome, a.device, a.out + ".log")
+        from_esphome(cap, a.esphome, a.device, raw_log)
     elif a.port:
-        from_port(cap, a.port, a.baud, a.out + ".log")
+        from_port(cap, a.port, a.baud, raw_log)
     else:
         with open(a.log, encoding="utf-8", errors="replace") as f:
             for line in f:
@@ -192,6 +204,12 @@ def main():
         sys.exit("No listener lines found.")
     summary = cap.write(a.out, a.title or a.out.rsplit(".", 1)[0])
     print(f"{a.out}: {summary}", file=sys.stderr)
+    text = cap.text_rows()
+    if text:
+        print(f"WARNING: {len(text)} frames hold text. Look at them before you commit the capture:",
+              file=sys.stderr)
+        for t, d, txt in text[:10]:
+            print(f"  {t:9.4f}  {d}  {txt!r}", file=sys.stderr)
 
 
 if __name__ == "__main__":

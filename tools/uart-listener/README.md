@@ -81,6 +81,30 @@ Over USB, with USB as the only supply: connect only the two lines and GND.
 In step 5, use `--port COM5` (or `/dev/ttyACM0` on Linux) instead of
 `--esphome ...`.
 
+### Record helpers
+
+`record.ps1` (Windows PowerShell) and `record.sh` (bash) run `record.py` for
+one capture of one device:
+
+```
+.\tools\uart-listener\record.ps1 -Model levoit-vital200s -Name cold_boot
+tools/uart-listener/record.sh levoit-vital200s cold_boot
+```
+
+- The capture goes to `devices/<model>/uart/listener/<name>.txt`.
+- The raw log goes to `tools/uart-listener/logs/`. Git ignores this folder,
+  because the raw log holds the host name and IP address of the listener.
+- The helpers do not overwrite a capture or a log. Use a new name for each
+  capture.
+- Add `-Device <IP address>` (`--device` in bash) if the recorder cannot find
+  the listener by name. Add `-Port COM5` (`--port`) to record over USB.
+- The Python must have ESPHome. The helpers use `ESPHOME_PYTHON` if it is
+  set. Else `record.ps1` uses the installed Python with the newest ESPHome,
+  and `record.sh` uses `python3` or `python`.
+
+Before you commit a capture, read the recorder output. The recorder gives a
+warning if a frame holds text, for example a Wi-Fi name.
+
 ### History
 
 The listener keeps the last 64 kB of lines (`history_size`), which is
