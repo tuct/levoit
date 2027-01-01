@@ -80,15 +80,24 @@ when it is due, and an added ESP32.
 
 ## 1. Build the firmware
 
-Build the files in this folder with the ESPHome CLI.
-[Step by step](../../docs/installing.md#manually).
+**With Home Assistant (recommended):** [Levoit ESPHome](https://github.com/tuct/levoit-esphome-ha)
+→ *Add device* → **NeoClassic 650S** → the original ESP32.
+[Step by step](../../docs/installing.md#with-home-assistant-recommended).
+
+**Manually:** build the files in this folder with the ESPHome CLI, or paste the
+builder file into the Device Builder. [Step by step](../../docs/installing.md#manually).
 
 | File | Use |
 |------|-----|
-| [`levoit-neoclassic-650s_dev.yaml`](levoit-neoclassic-650s_dev.yaml) | The original ESP32-C3-SOLO-1, GPIO18/19, built from this checkout's component; only as a `_dev` file until a release has the model |
+| [`levoit-neoclassic-650s.yaml`](levoit-neoclassic-650s.yaml), [`…-builder.yaml`](levoit-neoclassic-650s-builder.yaml) | The original ESP32-C3-SOLO-1, GPIO18/19 |
+| [`levoit-neoclassic-650s_dev.yaml`](levoit-neoclassic-650s_dev.yaml) | The same, built from this checkout's component |
 | [`common.yaml`](common.yaml) | `levoit:` with `model: NEOCLASSIC650S` and its entities |
 | `network.yaml` | Logger, API, OTA and Wi-Fi |
 | `secrets-example.yaml` | Copy to `secrets.yaml` and fill in |
+
+The `-builder` file is self-contained for the Device Builder. It pulls the
+component from the `stable` channel.
+[`make-builder-yaml.ps1`](../make-builder-yaml.ps1) generates it, so edit the others.
 
 The stock firmware switches the unit off before it updates itself. To do the
 same, add this to the `ota:` entry:

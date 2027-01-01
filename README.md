@@ -220,7 +220,7 @@ component. The status of each humidifier: [docs/humidifiers.md](./docs/humidifie
 <b><a href="./devices/levoit-neoclassic-650s">NeoClassic 650S</a></b><br>
 <sub>✅ Tested on the original module · 6.2 L</sub><br>
 <sub>Cool mist, white night light, two US units, one on MCU 1.0.05</sub><br>
-<sub>On <a href="./devices/levoit-neoclassic-650s/levoit-neoclassic-650s_dev.yaml"><code>levoit</code>, <code>model: NEOCLASSIC650S</code></a></sub><br>
+<sub>On <a href="./devices/levoit-neoclassic-650s/levoit-neoclassic-650s.yaml"><code>levoit</code>, <code>model: NEOCLASSIC650S</code></a></sub><br>
 <sub>🟩🟩🟩 Easy to open</sub><br>
 <sub>🟢 Flash original ESP</sub><br>
 <sub><a href="./devices/levoit-neoclassic-650s">Guide</a></sub>

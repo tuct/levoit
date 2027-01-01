@@ -226,6 +226,23 @@
       }
     },
     {
+      "id": "levoit-neoclassic-650s",
+      "models": ["NEOCLASSIC650S"],
+      "title": "NeoClassic 650S",
+      "photo": "docs/images/devices/levoit-neoclassic-650s.jpg",
+      "guide": "devices/levoit-neoclassic-650s",
+      "status": "tested",
+      "status_note": "Tested on the original module",
+      "spec": "6.2 L",
+      "summary": "Cool mist, white night light, two US units, one on MCU 1.0.05",
+      "open": "easy",
+      "sections": {"disassembly": "2-disassembly", "flash": "3-flash-the-original-esp32", "add_esp": "4-add-your-own-esp32", "assembly": "5-assembly"},
+      "routes": ["flash"],
+      "wiring": {
+        "original": "devices/levoit-neoclassic-650s/images/wiring-flash.jpg"
+      }
+    },
+    {
       "id": "levoit-vital-pet-pro",
       "models": ["VITALPETPRO"],
       "title": "Vital Pet Pro",
