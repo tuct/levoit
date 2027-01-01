@@ -47,6 +47,11 @@ the Vital 200S.
 | Filter Lifetime | number | Configurable in months |
 | Reset Filter Stats | button | Resets CADR/runtime counters |
 | Timer | number | Run timer in minutes |
+| Sleep Mode Type | select | Default / Custom1 / Custom2. The sleep settings below need a custom type |
+| Quick Clean | switch, number, select | On/off, minutes, fan speed Minimum / 1–4 |
+| White Noise | switch, number, select | On/off, minutes, fan speed Minimum / 1–4. It is fan noise, not a speaker |
+| Sleep | number, select | Minutes, fan speed Minimum / 1–4 / Auto |
+| Daytime | switch, select | On or off after sleep, work mode Auto / 1–4 / Pet |
 | MCU Version | text_sensor | |
 | Error | text_sensor | "Ok" or "Sensor Error" |
 

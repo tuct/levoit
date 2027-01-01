@@ -242,9 +242,15 @@ namespace levoit
         { bool b; if (self->try_get_switch_state(SwitchType::DAYTIME_ENABLED, b)) dt_enabled = b ? 1 : 0; }
         { size_t i; if (self->try_get_select_index(SelectType::DAYTIME_FAN_MODE, i)) dt_mode = (uint8_t)i; }
         { float v; if (self->try_get_number_state(NumberType::DAYTIME_FAN_LEVEL, v)) dt_level = (uint8_t)v; }
-        // WN cluster is cache-only by design — Vital 200S Pro has no WN
-        // hardware, but the MCU still requires those 3 fields in every
-        // bulk write or the parser silently drops the whole frame.
+        // White noise: a fan stage between quick clean and sleep, like quick
+        // clean (devices/levoit-vital200s/uart/listener/cmd_from_app_2.txt
+        // 102.1319). Only the Vital 200S publishes it; elsewhere these stay
+        // at the cached values.
+        if (self->get_model() == ModelType::VITAL200S) {
+          { bool b; if (self->try_get_switch_state(SwitchType::WHITE_NOISE, b)) wn_enabled = b ? 1 : 0; }
+          { float v; if (self->try_get_number_state(NumberType::WHITE_NOISE_MIN, v)) wn_min = (uint16_t)v; }
+          { size_t i; if (self->try_get_select_index(SelectType::WHITE_NOISE_FAN_SPEED, i)) wn_fan = (uint8_t)i; }
+        }
 
         ESP_LOGD(TAG_VITAL_CMD,
                  "setBulkPrefs: sleep[type=%u fan=%u min=%u] "

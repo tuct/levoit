@@ -259,6 +259,12 @@ namespace levoit
             QUIET_TRIGGER = 14,     // Eleva 300X: quiet period trigger, Light (0) / Timer (1) (CMD 02 21 55 key 06)
             AUTO_CLEAN_MODE = 15,   // Vital Pet Pro: auto clean Off (0) / Schedule (1) / Auto (2), run by the ESP
             SCENE = 16,             // NeoClassic 650S: Off (0) / Wake Up (1) / Sleep Aid (2) / Rhythm (3), ended by the ESP
+            // Vital 200S custom sleep mode, with the options of the VeSync app
+            // (devices/levoit-vital200s/uart/listener/cmd_from_app_2.txt):
+            QUICK_CLEAN_FAN_SPEED = 17, // Minimum (0), 1-4; TLV 0x1B, the same byte as NumberType::QUICK_CLEAN_FAN_LEVEL
+            WHITE_NOISE_FAN_SPEED = 18, // Minimum (0), 1-4; TLV 0x1E
+            SLEEP_FAN_SPEED = 19,       // Minimum (0), 1-4, Auto (5); TLV 0x1F, the same byte as NumberType::SLEEP_FAN_LEVEL
+            DAYTIME_WORK_MODE = 20,     // Auto, 1-4, Pet; TLV 0x22 (mode) and 0x23 (speed)
         };
         static constexpr SelectType AUTO_MODE = SelectType::AUTO_MODE;
         static constexpr SelectType SLEEP_MODE = SelectType::SLEEP_MODE;
@@ -278,6 +284,10 @@ namespace levoit
         static constexpr SelectType QUIET_TRIGGER = SelectType::QUIET_TRIGGER;
         static constexpr SelectType AUTO_CLEAN_MODE = SelectType::AUTO_CLEAN_MODE;
         static constexpr SelectType SCENE = SelectType::SCENE;
+        static constexpr SelectType QUICK_CLEAN_FAN_SPEED = SelectType::QUICK_CLEAN_FAN_SPEED;
+        static constexpr SelectType WHITE_NOISE_FAN_SPEED = SelectType::WHITE_NOISE_FAN_SPEED;
+        static constexpr SelectType SLEEP_FAN_SPEED = SelectType::SLEEP_FAN_SPEED;
+        static constexpr SelectType DAYTIME_WORK_MODE = SelectType::DAYTIME_WORK_MODE;
 
 
 
