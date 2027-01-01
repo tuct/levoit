@@ -543,7 +543,7 @@ Use `model: NEOCLASSIC650S`, with the UART at 115200 baud. The commands and the 
 | Target Humidity | number | `humidity_target` | 20–90 % (CMD `02 36 55`). Set `min_value`/`max_value` in YAML. Auto and Sleep only. In Manual or when off, the component sends nothing and the number goes back |
 | Auto Preference | select | `auto_mode` | Smart / Turbo / Moderate / Gentle (CMD `02 37 55`). It does not change the mode. Refused when off |
 | Timer | number | `timer` | Minutes. The timer runs on the ESP, as on the stock firmware, and ends with a power off. The MCU shows it (CMD `02 19 50`) |
-| Scene | select | `scene` | Off / Wake Up / Sleep Aid / Rhythm (CMD `02 60 55`, `02 66 55`, `02 61 55`). The MCU changes the light, the mist goes on as it is. At the end, the state from before comes back. From the stock firmware. The status does not show what the light does |
+| Scene | select | `scene` | Off / Wake Up / Sleep Aid / Rhythm (CMD `02 60 55`, `02 66 55`, `02 61 55`). The MCU brightens the light gradually, dims it gradually, or pulses it; the mist goes on as it is. At the end, the state from before comes back. From the stock firmware. The status does not show what the light does |
 | Scene Length | number | `scene_minutes` | 1–240 minutes, 15 at first. For the next scene. The ESP counts and saves it |
 | Display | switch | `display` | The display setting (CMD `02 0F 50`). Refused when off and in Sleep |
 | Humidity, Temperature, Mist Level | sensor | `humidity`, `temperature`, `mist_level` | Mist level is 0 when the unit does not mist |

@@ -87,7 +87,8 @@ part), which shows:
 - With the unit on in Auto, it goes on misting. A second scene can replace the first.
 - The status shows the light on at the brightness of the low step all the time, not the course of the light.
 
-What the light does was not recorded.
+Seen on the unit, as the log does not show it: in Wake Up the light gets gradually brighter, in Sleep Aid it gets
+gradually dimmer, and in Rhythm it pulses.
 
 The stock ESP sends 5560, then 5566 with 0. The MCU runs the course of the light. The ESP counts the time. At the end it
 sends 5561, then the end action of the scene (nothing, Sleep, or power off), then 5566 with 1.

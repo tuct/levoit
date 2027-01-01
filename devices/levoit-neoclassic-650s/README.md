@@ -41,8 +41,8 @@ misting, target reached, fault and the cleaning progress.
   them. At the first start they take the values the MCU has; *High* is 100 %
   when that is not above *Low*. A brightness from the light entity lasts until
   the light goes off.
-- **Scene**: Wake Up, Sleep Aid or Rhythm. The MCU changes the light and the mist
-  goes on as it is. After *Scene Length*, or when you select Off, the state from
+- **Scene**: Wake Up brightens the light gradually, Sleep Aid dims it gradually
+  and Rhythm pulses it. The MCU does this by itself, and the mist goes on as it is. After *Scene Length*, or when you select Off, the state from
   before comes back. A control from Home Assistant, or a tank without water, also ends the scene.
 - **Display**: refused while the unit is off and in Sleep. The fault light and
   the Wi-Fi light still come on when you lift the tank with the display off.
@@ -60,7 +60,8 @@ On 2026-12-31, WStameris4 ran it on the original module of one LUH-N651S-WUS
 with MCU 1.0.05 (ESPHome 2026.12.2). The [logs](uart/) show these items:
 
 - Every control from Home Assistant, and every panel button.
-- The three scenes, for 1 min or less. The log does not show what the light did.
+- The three scenes, for 1 min or less. The log does not show the light;
+  what it does was seen on the unit.
 - The tank lifted while it misted.
 - A timer that ran out.
 - A restart of the ESP while it misted.
