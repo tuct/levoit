@@ -539,6 +539,29 @@ static void test_acks() {
   CHECK(levoit_checksum(v.data(), v.size()) == v[5]);
   CHECK(messageUpCounter == 93);
 
+  // Eleva 300X (#272, saleae/filter_reset.sal 14.777): the SEND's ACK echoes
+  // its sequence with 04 00; a REPORT's ACK carries the last SEND's sequence
+  Rig eleva("ELEVA300X");
+  eleva.feed(hex("A5 22 40 07 00 91 02 05 55 00 03 01 00"), 1000);
+  auto acks = [](const FakePlatform &p, uint8_t a, uint8_t b) {
+    std::vector<Bytes> out;
+    for (const Bytes &f : p.tx)
+      if (f.size() == 10 && f[1] == 0x12 && f[7] == a && f[8] == b)
+        out.push_back(f);
+    return out;
+  };
+  CHECK(acks(eleva.platform, 0x05, 0x55).size() == 1);
+  CHECK(acks(eleva.platform, 0x05, 0x55).back() == hex("A5 12 40 04 00 A8 02 05 55 00"));
+  Bytes report = vital_status({0x02, 0x01, 0x01});
+  report[1] = 0x02;
+  report[2] = 0x57;
+  report[5] = levoit_checksum(report.data(), report.size());
+  eleva.feed(report, 2000);
+  CHECK(acks(eleva.platform, 0x00, 0x55).size() == 1);
+  CHECK(acks(eleva.platform, 0x00, 0x55).back()[2] == 0x40);
+  CHECK(acks(eleva.platform, 0x00, 0x55).back()[4] == 0x00);
+  CHECK(messageUpCounter == 93);
+
   // Superior MCU 1.0.9 accepts pv=02 with the existing outgoing counter.
   // status_acks.txt: incoming sequence 2C, ACK sequence 18; no retry follows.
   Rig superior("SUPERIOR6000S");
