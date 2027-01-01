@@ -181,11 +181,17 @@ class LevoitDevice {
   uint8_t  get_pending_led_bri() const { return pending_led_bri_; }
   uint16_t get_pending_led_ct()  const { return pending_led_ct_; }
   uint16_t get_pending_aqi() const { return pending_aqi_; }
-  // Filter accounting (#162). The filter wears by speed-weighted seconds: a
-  // second at full CADR counts 1, a second at a speed that moves half the
-  // air counts 0.5. Accrued on every tick, saved once per hour of it and in
-  // shutdown(); a reset saves at once.
+  // Filter accounting (#162, #272). Two counters, as the stock Vital ESP
+  // keeps them:
+  //  - the wear, in speed-weighted seconds: a second at full CADR counts 1, a
+  //    second at a speed that moves half the air counts 0.5, and the PM2.5
+  //    weight scales both (filter_pm_weight_x8());
+  //  - the use time, in seconds while the unit is on, at any speed.
+  // calculate_filter_life_left_percent() keeps the wear between the use time
+  // over the lifetime and over 2/3 of it. Accrued on every tick, saved once
+  // per hour of either and in shutdown(); a reset saves at once.
   uint32_t get_filter_seconds() const { return filter_seconds_; }
+  uint32_t get_filter_use_seconds() const { return filter_use_seconds_; }
   // The same wear as cubic metres of air, the unit the old counter and the
   // Used CADR number use: seconds × CADR / 3600.
   uint32_t get_used_cadr() const {
@@ -196,9 +202,13 @@ class LevoitDevice {
   void set_used_cadr(uint32_t value) {
     this->set_filter_seconds((uint32_t)(((uint64_t) value * 3600 + cadr / 2) / cadr));
   }
+  // Sets the use time to the same seconds: 0 is a new filter, and a set
+  // percentage is then the one shown (both band ends contain it).
   void set_filter_seconds(uint32_t seconds) {
     filter_seconds_ = seconds;
     filter_carry_ = 0;
+    filter_use_seconds_ = seconds;
+    use_carry_ms_ = 0;
     this->save_counters_(true);
     // A new filter starts the auto clean count again (Vital Pet Pro).
     if (autoclean_base_ > seconds) {
@@ -286,6 +296,12 @@ class LevoitDevice {
   // 02 05 55 + 03 00, the frame its stock app sends; so does the Vital Pet Pro
   // (devices/levoit-vital-pet-pro/uart/session23.txt). The Superior 6000S
   // takes 02 44 55 (devices/levoit-superior-6000s/uart/protocol_sheet_1.0.5.txt, c21).
+  // The humidifiers: no air-quality sensor and no purifier filter, so the
+  // filter estimate stays the plain wear, without the use-time band.
+  bool is_humidifier() const {
+    return this->model_ == ModelType::SUPERIOR6000S || this->model_ == ModelType::LV600S ||
+           this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S;
+  }
   bool has_mcu_filter_reset() const {
     return this->model_ == ModelType::CORE200S || this->model_ == ModelType::ELEVA300X ||
            this->model_ == ModelType::VITALPETPRO || this->model_ == ModelType::SUPERIOR6000S;
@@ -364,6 +380,8 @@ class LevoitDevice {
   // always did, so existing counters survive the move into the core.
   static constexpr const char *PREF_FILTER_SECONDS = "levoit_filter_seconds";
   static constexpr const char *PREF_TOTAL_RUNTIME = "levoit_runtime";
+  // The filter use time in seconds (#272); seeded from the wear when missing.
+  static constexpr const char *PREF_FILTER_USE = "levoit_filter_use";
   // The counter before #162, cubic metres; read once to seed the seconds.
   static constexpr const char *PREF_USED_CADR = "levoit_used_cadr";
   // Vital Pet Pro auto clean: mode, minute of the day, % of filter, the filter
@@ -400,6 +418,10 @@ class LevoitDevice {
   // Filter accounting: add the time since the last tick, weighted by the
   // current CADR; save when an hour of wear or of runtime completes
   void accrue_filter_(uint32_t now);
+  // The stock PM2.5 weight (#272) over 8, the weight at which the wear is the
+  // one before #272: 5 / 30 / 75 / 125 / 200 for PM2.5 up to 10 / 50 / 100 /
+  // 150 / above; 8 without a reading or a sensor.
+  uint32_t filter_pm_weight_x8() const;
   void save_counters_(bool force = false);
   // Vital Pet Pro auto clean: restore the settings, publish them, run them
   void petpro_auto_clean_restore_();
@@ -483,7 +505,10 @@ class LevoitDevice {
   uint64_t filter_carry_{0};
   uint32_t accrue_ms_{0};       // platform time of the last accrual
   bool accrue_started_{false};
+  uint32_t filter_use_seconds_{0};  // seconds the unit was on since the filter was new
+  uint32_t use_carry_ms_{0};        // use time below one second
   uint32_t saved_filter_hours_{0};
+  uint32_t saved_use_hours_{0};
   uint32_t saved_runtime_hours_{0};
   BulkPrefsCache bulk_prefs_;
   PayloadHashCacheEntry payload_hash_cache_[PAYLOAD_HASH_CACHE_SIZE]{};

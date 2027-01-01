@@ -1033,7 +1033,17 @@ namespace levoit
                 total_runtime_ = 0;
                 ESP_LOGI(TAG, "Initialized total_runtime to 0");
             }
+            // The use time (#272). Firmware before it kept none: seed it from
+            // the wear, so the shown percentage does not move at the update.
+            if (platform_->load_u32(PREF_FILTER_USE, filter_use_seconds_)) {
+                ESP_LOGI(TAG, "Restored filter use time: %u s", (unsigned)filter_use_seconds_);
+            } else {
+                filter_use_seconds_ = filter_seconds_;
+                platform_->save_u32(PREF_FILTER_USE, filter_use_seconds_);
+                ESP_LOGI(TAG, "Seeded filter use time from the wear: %u s", (unsigned)filter_use_seconds_);
+            }
             saved_filter_hours_ = filter_seconds_ / 3600;
+            saved_use_hours_ = filter_use_seconds_ / 3600;
             saved_runtime_hours_ = total_runtime_ / 60;
                                
             // Core models: the filter LED starts off, as the stock firmware
@@ -1149,10 +1159,11 @@ namespace levoit
             }
         }
 
-        // The time since the last tick, weighted by the CADR at the current
-        // speed over the model's full CADR, in whole seconds with a carry.
+        // The time since the last tick: as use time while the unit is on, and
+        // as wear weighted by the CADR at the current speed over the model's
+        // full CADR and by the PM2.5 weight, in whole seconds with a carry.
         // calculate_current_cadr_per_hour() is 0 while the fan is off or the
-        // speed is out of range, so nothing accrues then.
+        // speed is out of range, so no wear accrues then.
         void LevoitDevice::accrue_filter_(uint32_t now)
         {
             if (!accrue_started_)
@@ -1163,17 +1174,48 @@ namespace levoit
             }
             const uint32_t elapsed_ms = now - accrue_ms_;
             accrue_ms_ = now;
+            bool changed = false;
+            if (this->state_.fan.power == 1)
+            {
+                const uint64_t use_ms = (uint64_t) use_carry_ms_ + elapsed_ms;
+                if (use_ms >= 1000)
+                {
+                    filter_use_seconds_ += (uint32_t)(use_ms / 1000);
+                    changed = true;
+                }
+                use_carry_ms_ = (uint32_t)(use_ms % 1000);
+            }
             const uint32_t cadr_per_hour = this->calculate_current_cadr_per_hour();
-            if (cadr_per_hour == 0 || cadr == 0)
-                return;
-            filter_carry_ += (uint64_t) elapsed_ms * cadr_per_hour;
-            const uint64_t per_second = (uint64_t) cadr * 1000;
-            const uint64_t whole = filter_carry_ / per_second;
-            if (whole == 0)
-                return;
-            filter_carry_ -= whole * per_second;
-            filter_seconds_ += (uint32_t) whole;
-            this->save_counters_();
+            if (cadr_per_hour != 0 && cadr != 0)
+            {
+                filter_carry_ += (uint64_t) elapsed_ms * cadr_per_hour * this->filter_pm_weight_x8();
+                const uint64_t per_second = (uint64_t) cadr * 1000 * 8;
+                const uint64_t whole = filter_carry_ / per_second;
+                if (whole != 0)
+                {
+                    filter_carry_ -= whole * per_second;
+                    filter_seconds_ += (uint32_t) whole;
+                    changed = true;
+                }
+            }
+            if (changed)
+                this->save_counters_();
+        }
+
+        uint32_t LevoitDevice::filter_pm_weight_x8() const
+        {
+            float pm25;
+            if (!this->has_air_quality() || !this->state_.get_sensor(SensorType::PM25, pm25))
+                return 8;
+            if (pm25 <= 10.0f)
+                return 5;
+            if (pm25 <= 50.0f)
+                return 30;
+            if (pm25 <= 100.0f)
+                return 75;
+            if (pm25 <= 150.0f)
+                return 125;
+            return 200;
         }
 
         // Saves once per completed hour of wear or of runtime, or at once when
@@ -1181,12 +1223,16 @@ namespace levoit
         void LevoitDevice::save_counters_(bool force)
         {
             const uint32_t filter_hours = filter_seconds_ / 3600;
+            const uint32_t use_hours = filter_use_seconds_ / 3600;
             const uint32_t runtime_hours = total_runtime_ / 60;
-            if (!force && filter_hours == saved_filter_hours_ && runtime_hours == saved_runtime_hours_)
+            if (!force && filter_hours == saved_filter_hours_ && use_hours == saved_use_hours_ &&
+                runtime_hours == saved_runtime_hours_)
                 return;
             saved_filter_hours_ = filter_hours;
+            saved_use_hours_ = use_hours;
             saved_runtime_hours_ = runtime_hours;
             platform_->save_u32(PREF_FILTER_SECONDS, filter_seconds_);
+            platform_->save_u32(PREF_FILTER_USE, filter_use_seconds_);
             platform_->save_u32(PREF_TOTAL_RUNTIME, total_runtime_);
         }
 
@@ -1225,6 +1271,20 @@ namespace levoit
                 return 0;
             }
 
+            // Vital 100S / 200S: the stock ESP's airflow for the running level
+            // (TLV 04: 0 in Sleep and Auto idle, 1..4), from the decompile in
+            // #272. Above 4 counts as 4; FF is no level.
+            if (this->model_ == ModelType::VITAL100S || this->model_ == ModelType::VITAL200S)
+            {
+                static const uint16_t AIR_100S[5] = {50, 94, 148, 194, 246};
+                static const uint16_t AIR_200S[5] = {98, 150, 212, 292, 421};
+                const uint16_t *air = this->model_ == ModelType::VITAL100S ? AIR_100S : AIR_200S;
+                if (speed < 0 || speed == 0xFF)
+                    return 0;
+                const int level = speed > 4 ? 4 : speed;
+                return ((uint32_t)cadr * air[level] + air[4] / 2) / air[4];
+            }
+
             // Max speed per model (speed_count). Core200S/300S have 3; using 4
             // here once undercounted their CADR by 25% at every level.
             uint32_t max_speed = this->speed_count();
@@ -1255,6 +1315,20 @@ namespace levoit
                 return 100.0f;
 
             float life_left_percent = 100.0f - ((float)filter_seconds_ / capacity_seconds * 100.0f);
+
+            // Purifiers: the stock band (#272). By use time the filter lasts
+            // at most the lifetime and at least 2/3 of it; the wear moves the
+            // value inside that band.
+            if (!this->is_humidifier())
+            {
+                const float use = (float)filter_use_seconds_;
+                const float highest = 100.0f - use / capacity_seconds * 100.0f;
+                const float lowest = 100.0f - use / (capacity_seconds * 2.0f / 3.0f) * 100.0f;
+                if (life_left_percent > highest)
+                    life_left_percent = highest;
+                if (life_left_percent < lowest)
+                    life_left_percent = lowest;
+            }
             if (life_left_percent < 0.0f)
                 life_left_percent = 0.0f;
             if (life_left_percent > 100.0f)
