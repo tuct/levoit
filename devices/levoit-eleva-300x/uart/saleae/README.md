@@ -30,5 +30,10 @@ The protocol notes they back are in the [device notes](../../PROTOCOL.md#uart-pr
 | `filter_nongenuine_boot.sal` | 180 s | App "done replace" for main and carbon filter (nothing sent to the MCU), three boots |
 | `filter_genuine_boot.sal` | 120 s | Idle after the genuine-filter boots |
 
+Each `.sal` capture has a `.txt` file with the same name adjacent to it. The `.txt` file
+holds the decoded frames, one frame on each line: time (s), direction and raw bytes.
+The frames come from the Logic 2 digital export, decoded at 115200 8N1. Every checksum
+in the 19 files is valid. Use the `.txt` files to read or search the frames without Logic 2.
+
 The flash backup and the ESP debug-log captures are not committed: the backup
 holds the device's factory keys, the logs its MAC address.
