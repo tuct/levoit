@@ -159,6 +159,11 @@ sensor:
     levoit: leveleva
     name: "AQI"
     type: aqi_index
+  # Air quality 0-100 %, 100 in clean air (status TLV 0x0A)
+  - platform: levoit
+    levoit: leveleva
+    name: "Air Quality"
+    type: air_quality_percent
   - platform: levoit
     levoit: leveleva
     name: "Current CADR"

@@ -163,6 +163,7 @@ def sidebar():
                         ("levoit_audio", "components/levoit_audio/README.md"),
                         ("lv600s_humidifier", "components/lv600s_humidifier/README.md")]),
         ("Developing", [("Adding a new device", "docs/adding-a-new-device.md"),
+                        ("Supported and missing models", "docs/missing-devices.md"),
                         ("Capturing UART", "docs/capturing-uart.md"), ("UART protocol", "LEVOIT_UART.md"),
                         ("Vital 200S stock firmware", "docs/STOCK_FIRMWARE_FINDINGS.md"),
                         ("MCU 2.0.0 baseline", "docs/MCU_2.0.0_baseline.md"),

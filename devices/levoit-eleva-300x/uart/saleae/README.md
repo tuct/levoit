@@ -25,6 +25,7 @@ The protocol notes they back are in the [device notes](../../PROTOCOL.md#uart-pr
 | `quiet_light2.sal` | 120 s | Continuation of the quiet-by-light test |
 | `quiet_light3.sal` | 90 s | Quiet on with trigger light, sensor covered → `5521 09=7`, fan 4→3, display off; uncovered → `09=8` |
 | `filter_reset.sal` | 180 s | Filter reset on the panel (MCU → ESP `5505 03`), unlink + reset in the app (`03`, `04=0`) |
+| `filter_reset.txt` | 180 s | The frames of `filter_reset.sal`, decoded from its Logic 2 digital export at 115200 8N1: 1,437 frames, every checksum valid. All 349 ESP ACKs use `04 00`; a report's ACK carries the sequence of the MCU's last command |
 | `filter_reset2.sal` | 180 s | Power cycle with a non-genuine filter (boot `5505 04=0`), linking the filter in the app (`04=1`) |
 | `filter_nongenuine_boot.sal` | 180 s | App "done replace" for main and carbon filter (nothing sent to the MCU), three boots |
 | `filter_genuine_boot.sal` | 120 s | Idle after the genuine-filter boots |

@@ -340,6 +340,11 @@ namespace esphome
                 pref_used_cadr_ = global_preferences->make_preference<uint32_t>(fnv1_hash(key));
                 return &pref_used_cadr_;
             }
+            if (std::string(key) == LevoitDevice::PREF_FILTER_USE)
+            {
+                pref_filter_use_ = global_preferences->make_preference<uint32_t>(fnv1_hash(key));
+                return &pref_filter_use_;
+            }
             if (std::string(key) == LevoitDevice::PREF_TOTAL_RUNTIME)
             {
                 pref_total_runtime_ = global_preferences->make_preference<uint32_t>(fnv1_hash(key));

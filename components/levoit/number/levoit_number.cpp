@@ -74,9 +74,11 @@ namespace esphome
             this->publish_state(saved_value);
             if (parent_) parent_->note_number_state(this->type_, saved_value);
           } else {
-            ESP_LOGI(TAG, "No saved filter lifetime, using default: 6 months");
-            this->publish_state(6.0);
-            if (parent_) parent_->note_number_state(this->type_, 6.0f);
+            // 8 months: the stock Vital ESP's longest filter life, 240 days of
+            // use (#272)
+            ESP_LOGI(TAG, "No saved filter lifetime, using default: 8 months");
+            this->publish_state(8.0);
+            if (parent_) parent_->note_number_state(this->type_, 8.0f);
           }
           break;
 

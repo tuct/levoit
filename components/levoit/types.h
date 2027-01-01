@@ -145,7 +145,8 @@ namespace levoit
             SELF_CLEAN_REMAINING = 17, // Vital Pet Pro: seconds left of the running self clean (status TLV 0x2F)
             AUTO_CLEAN_FILTER_USED = 18, // Vital Pet Pro: % of the filter used since the last self clean (ESP side)
             FAN_OUTPUT = 19,    // Superior 6000S: fan level the MCU runs now, 0 when idle (status TLV 0x0C)
-            CLEAN_PROGRESS = 20, // NeoClassic 650S: cleaning progress, % (status TLV 0x2A)
+            AIR_QUALITY_PERCENT = 20, // Vital 200S, Eleva 300X: air quality 0–100 %, falls as PM2.5 rises (status TLV 0x0A)
+            CLEAN_PROGRESS = 21, // NeoClassic 650S: cleaning progress, % (status TLV 0x2A)
         };
         // SensorType aliases (flat namespace)
         static constexpr SensorType AQI = SensorType::AQI;
@@ -168,6 +169,7 @@ namespace levoit
         static constexpr SensorType SELF_CLEAN_REMAINING = SensorType::SELF_CLEAN_REMAINING;
         static constexpr SensorType AUTO_CLEAN_FILTER_USED = SensorType::AUTO_CLEAN_FILTER_USED;
         static constexpr SensorType FAN_OUTPUT = SensorType::FAN_OUTPUT;
+        static constexpr SensorType AIR_QUALITY_PERCENT = SensorType::AIR_QUALITY_PERCENT;
         static constexpr SensorType CLEAN_PROGRESS = SensorType::CLEAN_PROGRESS;
 
         enum class BinarySensorType : uint8_t {

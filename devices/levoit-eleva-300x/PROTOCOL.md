@@ -79,7 +79,7 @@ The VeSync update downloads from `fw.vesync.com` by hostname. If the DNS lookups
 
 ESP ↔ MCU link, captured with a Saleae Logic 8 (on the capture: channel 0 = MCU TX, channel 1 = ESP TX). **115200 8N1.**
 
-The framing is the same as on the other Levoit devices: `A5 | type | seq | len (u16 LE) | checksum | 02 <cmd lo> 55 00 | flat TLV…`. Type `22` is a command, `12` is an acknowledgement and `02` is a report that needs no reply. Checksum = `0xFF - (sum of all bytes except [5])`, like `levoit_checksum()`.
+The framing is the same as on the other Levoit devices: `A5 | type | seq | len (u16 LE) | checksum | 02 <cmd lo> 55 00 | flat TLV…`. Type `22` is a command, `12` is an acknowledgement and `02` is a report. The stock ESP ACKs every command and every report with `A5 12 <seq> 04 00`. The sequence is the one of the last command from the MCU, also in the ACK to a report (#272). Checksum = `0xFF - (sum of all bytes except [5])`, like `levoit_checksum()`.
 
 Periodic traffic (approximately every second):
 
@@ -103,7 +103,7 @@ Status `5500` (MCU → ESP, approximately every second):
 | `05` | fan speed setting | 1–4 (kept while in auto/sleep) |
 | `06` | display illuminated | 1 on, 0 off (sleep turns it off after ~3 s) |
 | `09` | air-quality level | 1–4 |
-| `0a` | air-quality detail | counts up slowly on the Eleva, meaning TBD |
+| `0a` | air quality percent | 100 in clean air, falls as PM2.5 rises (#272: PM2.5 1 → 99, 105 → 69, 558 → 18). It counted up in an earlier capture because the air got cleaner |
 | `0b` / `0c` / `0d` | PM2.5 / PM1 / PM10 | µg/m³ |
 | `0e` | child lock | 0/1 |
 | `13` | light detection | 0/1 |

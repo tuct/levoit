@@ -128,21 +128,52 @@ constructs the final wire frame. The dispatcher does not.
 The analysis verified the dispatcher key encoding against every key
 constant from an identified call site in the IROM segment:
 
-| Key      | CMD bytes  | Feature                              | Call-site PCs                                  |
-|----------|------------|--------------------------------------|------------------------------------------------|
-| `0x5502` | `02 02 55` | fan mode + auto-mode prefs           | `0x420070b2`, `0x42007574`, `0x42007722`       |
-| `0x5503` | `02 03 55` | fan speed                            | `0x42007120`                                   |
-| `0x5504` | `02 04 55` | display                              | `0x42007198`                                   |
-| `0x5511` | `02 11 55` | light detect                         | `0x42007796`                                   |
-| `0x5140` | `02 40 51` | child lock                           | `0x42007322`                                   |
-| `0x5141` | `02 41 51` | child-lock family variant            | `0x420073f2`                                   |
-| `0x5104` | `02 04 51` | unmapped (filter-LED candidate)      | `0x4200745a`                                   |
-| `0x5105` | `02 05 51` | unmapped                             | `0x420074e4`                                   |
-| `0x5107` | `02 07 51` | unmapped                             | `0x420077d0`                                   |
-| `0x5144` | `02 44 51` | unmapped                             | (not yet pinpointed)                           |
-| `0x5501` | `02 01 55` | unmapped (single empty-payload call) | `0x42007818`                                   |
-| `0x550a` | `02 0A 55` | Sprout-family overlap                | `0x4200793a`                                   |
-| `0x5505` | `02 05 55` | orthogonal — refer to §7             | `0x420072ac`, `0x42007388`                     |
+| Key      | CMD bytes  | Feature                                                                  | Call-site PCs                                  |
+|----------|------------|--------------------------------------------------------------------------|------------------------------------------------|
+| `0x5502` | `02 02 55` | fan mode + auto-mode prefs                                               | `0x420070b2`, `0x42007574`, `0x42007722`       |
+| `0x5503` | `02 03 55` | fan speed                                                                | `0x42007120`                                   |
+| `0x5504` | `02 04 55` | display                                                                  | `0x42007198`                                   |
+| `0x5511` | `02 11 55` | light detect                                                             | `0x42007796`                                   |
+| `0x5140` | `02 40 51` | child lock                                                               | `0x42007322`                                   |
+| `0x5141` | `02 41 51` | MCU reboot, tag `0x01` = 1 (not a child-lock variant) ¹                  | `0x420073f2`                                   |
+| `0x5104` | `02 04 51` | production test state, tag `0x01` ¹                                      | `0x4200745a`                                   |
+| `0x5105` | `02 05 51` | production test result, tag `0x01` status, tag `0x02` error code ¹       | `0x420074e4`                                   |
+| `0x5107` | `02 07 51` | UART self-test, empty payload ¹                                          | `0x420077d0`                                   |
+| `0x5144` | `02 44 51` | factory Wi-Fi self-test, MCU → ESP (1 = start, 2 = self-test OK) ¹       | (not yet pinpointed)                           |
+| `0x5501` | `02 01 55` | status query, empty payload; the `0x12` ACK carries the full status ² | `0x42007818`                                   |
+| `0x550a` | `02 0A 55` | factory FCT Wi-Fi status: region and ESP firmware version (not Sprout white noise) ¹ | `0x4200793a`                       |
+| `0x5505` | `02 05 55` | filter: tag `0x01` = Check Filter LED, tag `0x03` = filter reset; refer to §6 ² | `0x420072ac`, `0x42007388`              |
+
+¹ The feature name comes from the decompile in
+[#272](https://github.com/tuct/levoit/issues/272). No capture in this
+repository shows the frame. Treat it as unverified.
+
+² The feature name comes from the decompile in #272. Captures on other
+models with the same UART layer show the frame. The captures do not
+come from a Vital 100S or 200S:
+
+* `02 01 55`: Vital Pet Pro
+  ([`session1.tsv`](../devices/levoit-vital-pet-pro/uart/session1.tsv)
+  at 8.130 s, the `0x12` ACK has 94 bytes of status) and Sprout
+  ([`uart_dumps`](../devices/levoit-sprout/uart/uart_dumps)).
+* `02 05 55`: Vital Pet Pro. The MCU sends tag `0x03` when the panel
+  filter reset is pressed
+  ([`session20.tsv`](../devices/levoit-vital-pet-pro/uart/session20.tsv)
+  at 9.339 s). The ESP sends tag `0x02` with the filter percent
+  ([`session1.tsv`](../devices/levoit-vital-pet-pro/uart/session1.tsv)
+  at 8.080 s).
+
+The decompile in #272 also names two MCU → ESP keys that the send
+dispatcher does not use. The ESP only receives them:
+
+| Key      | CMD bytes  | Feature                                                                  |
+|----------|------------|--------------------------------------------------------------------------|
+| `0x5142` | `02 42 51` | power button hold: tag `0x01` = 2 (hold), 3 (start Wi-Fi pairing)        |
+| `0x5143` | `02 43 51` | 15 s power button hold: factory reset ¹                                  |
+
+The Vital Pet Pro captures show `02 42 51`
+([`session24.tsv`](../devices/levoit-vital-pet-pro/uart/session24.tsv),
+[`session25.tsv`](../devices/levoit-vital-pet-pro/uart/session25.tsv)).
 
 The bulk-preferences SET (§4) also uses the "fan mode + auto-mode
 prefs" key `0x5502`. The local-tag namespace under that CMD is wide
@@ -430,6 +461,25 @@ of the data that the site actually writes. Independent verification
 remains open (for example, a capture of this CMD's emission during a
 filter-life event on the stock firmware).
 
+### 6.5 Update from the #272 decompile
+
+The decompile in [#272](https://github.com/tuct/levoit/issues/272)
+names the two sites:
+
+* Site A is `purifier_uart_set_filter_state`. Tag `0x01` = 1 turns on
+  the Check Filter LED of the panel, and 0 turns it off. The ESP sends
+  1 when its own filter life reaches 0 %. This agrees with §6.3: the
+  LED state is not in the status push.
+* Site B is `purifier_uart_reset_filter`. The empty tag `0x03` resets
+  the filter state in the MCU.
+* The MCU sends tag `0x03` to the ESP when the panel filter reset is
+  pressed.
+
+Thus the CMD is a filter channel, but not a usage report. The stock
+ESP calculates the filter life itself. The Vital Pet Pro captures show
+the same CMD in both directions (§3.3, note ²). No Vital 100S or 200S
+capture shows it yet.
+
 ---
 
 ## 7. Reproducing the analysis
@@ -577,15 +627,14 @@ is the authoritative signal.
   the time of preset switches can possibly find per-preset slots that
   the status push does not show. The analysis did not do this scan.
 * This document records CMD `02 05 55` (key `0x5505`, §6) as
-  orthogonal to the preference subsystem. But the actual subsystem
-  that it serves is a hypothesis from call-site context (§6.4). A
-  capture during a stock-firmware filter-life event can confirm it
+  orthogonal to the preference subsystem. The #272 decompile names it
+  the filter LED and filter reset channel (§6.5). A Vital 100S or 200S
+  capture of a panel filter reset and of the 0 % LED can confirm it
   and close this open question.
-* The dispatcher table shows keys `0x5104`, `0x5105`, `0x5107`,
-  `0x5144`, `0x5501`, `0x550a`. But the analysis did not trace the
-  functions that populate their payloads. Each key is a small amount
-  of additional reverse-engineering work for a contributor who wants
-  to map unused MCU features.
+* The #272 decompile names the keys `0x5104`, `0x5105`, `0x5107`,
+  `0x5141`, `0x5144` and `0x550a` (§3.3). No capture in this
+  repository shows these frames. They are factory and test commands,
+  and the component does not need them.
 
 ---
 

@@ -289,49 +289,57 @@ For complete configuration examples, refer to the [free-levoit project](../../pr
 
 ## Filter Life Calculation
 
-The **Filter Life Left** sensor tracks filter usage as a percentage (0-100%). The calculation uses the cumulative CADR consumption.
+The **Filter Life Left** sensor shows the filter life as a percentage (0-100%). The calculation is the one that the stock Vital ESP firmware uses ([#272](https://github.com/tuct/levoit/issues/272)). It applies to all air purifiers.
 
 ### How It Works
 
-1. **Baseline Capacity**:
-   - The filter lasts for its lifetime (default 12 months) of operation at full CADR
-   - Formula: `Total Capacity = 30 days × 24 hours × 3600 s × Filter Lifetime (months)`, in seconds at full CADR
-   - Example: `30 × 24 × 3600 × 12 = 31,104,000 s` at 12 months, for every model
+1. **Two counters**:
+   - `filter_seconds` is the wear. A second at full CADR in normal air counts one second. A second at a speed that moves half the air counts half.
+   - The filter use time is the seconds that the unit is on, at all speeds, also in Sleep mode.
+   - The component adds the time from the last pass on every pass of the main loop.
+   - It saves the counters one time per completed hour and when the firmware shuts down. Thus a power cut loses one hour at most.
 
-2. **Real-Time Tracking**:
-   - On every pass of the main loop, the component adds the time from the last pass. It weights that time by the CADR at the current speed over the model's full CADR
-   - A second at full speed counts one second. A second at a speed that moves half the air counts half
-   - The component saves the result, `filter_seconds` (seconds at full CADR), one time per completed hour and when the firmware shuts down. Thus a power cut loses one hour at most
-   - Before 1.9, the counter was cubic metres, saved every minute. The firmware converts an existing value one time, at the first boot
-   - `total_runtime` (minutes that the fan is on) counts one time each minute
+2. **PM2.5 weight**:
+   - The wear also follows the air quality, with the PM2.5 steps of the stock firmware.
+   - The weight is 5 / 30 / 75 / 125 / 200 for a PM2.5 of up to 10 / 50 / 100 / 150 / more than 150 µg/m³. The component divides the weight by 8.
+   - Before the first PM2.5 reading, and on models without a PM2.5 sensor (Core 200S), the weight is 8 ÷ 8 = 1.
 
-3. **Speed-Dependent CADR**:
-   - Level 1: `CADR × 1 ÷ max_speed` (derates to approximately 63% in Sleep mode)
-   - Level 2: `CADR × 2 ÷ max_speed`
-   - Level 3: `CADR × 3 ÷ max_speed`
-   - Level 4: `CADR × 4 ÷ max_speed` (Core400S/Vital series only)
+3. **CADR at the current speed**:
+   - Vital 100S and Vital 200S: the airflow table of the stock firmware for the running level 0 (Sleep and Auto idle) to 4.
+   - Vital 100S: 50, 94, 148, 194, 246. Vital 200S: 98, 150, 212, 292, 421. The CADR is `CADR × airflow ÷ airflow at level 4`.
+   - All other models: `CADR × speed ÷ max_speed`. Level 1 derates to approximately 63% in Sleep mode.
 
 4. **Percentage Calculation**:
    ```
-   Filter Life % = 100 - (filter_seconds ÷ Total Capacity × 100)
+   Lifetime       = 30 days × 24 hours × 3600 s × Filter Lifetime (months)
+   Wear %         = 100 - (filter_seconds ÷ Lifetime × 100)
+   Highest %      = 100 - (use time ÷ Lifetime × 100)
+   Lowest %       = 100 - (use time ÷ (Lifetime × 2/3) × 100)
+   Filter Life %  = Wear %, kept between Lowest % and Highest %
    ```
-   - The **Used CADR** number shows the same wear in cubic metres (`filter_seconds × CADR ÷ 3600`)
-   - The component clamps the value to the 0-100% range
-   - The component publishes the value every 10 seconds, as a float with one decimal place
+   - Thus the filter lasts for the lifetime of use in clean air, at all speeds. In bad air, it lasts for 2/3 of the lifetime at least.
+   - At the default of 8 months, this is 240 days and 160 days of use, the same as the stock Vital firmware.
+   - The **Used CADR** number shows the wear in cubic metres (`filter_seconds × CADR ÷ 3600`).
+   - The component clamps the value to the 0-100% range. It publishes the value every 10 seconds, as a float with one decimal place.
+   - The humidifiers do not use the use-time band.
 
 5. **Binary Sensor Threshold**:
-   - The **Filter Low** binary sensor activates when `Filter Life % < 5%`
-   - Use it for automations (for example, reminders to order a replacement)
+   - The **Filter Low** binary sensor activates when `Filter Life % < 5%`.
+   - Use it for automations (for example, reminders to order a replacement).
+
+6. **Update from an earlier version**:
+   - Before 1.9, the wear counter was in cubic metres. The firmware converts an existing value one time, at the first boot.
+   - Before the use time was added, the firmware did not count it. At the first boot, the firmware sets the use time to `filter_seconds`, so the percentage does not change at the update.
 
 ### Resetting Filter Stats
 
-- Use the **Reset Filter Stats** button to reset `filter_seconds` and `total_runtime` to 0
-- This sets the filter life percentage back to 100%
-- The component writes the reset to device storage immediately
+- Use the **Reset Filter Stats** button to reset `filter_seconds`, the use time and `total_runtime` to 0.
+- This sets the filter life percentage back to 100%.
+- The component writes the reset to device storage immediately.
 
 ### Configuration
 
-Adjust the expected filter lifetime with the **Filter Lifetime (months)** number entity:
+Set the filter lifetime with the **Filter Lifetime (months)** number entity:
 ```yaml
 number:
   - platform: levoit
@@ -343,7 +351,7 @@ number:
     step: 1
 ```
 
-Default: 12 months. Adjust the value to the actual rated lifespan of your filter or to your usage pattern.
+Default: 8 months. The default applies only to a unit without a saved value. Set the value to the rated life of your filter in clean air.
 
 ## Development Notes
 

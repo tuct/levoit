@@ -19,6 +19,7 @@
 #include <fstream>
 #include <functional>
 #include <map>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -302,6 +303,53 @@ static void test_core200s_query_reply() {
   CHECK(rig.device.state().fan.power == 1 && rig.host.fan_power == 1 && rig.host.fan_speed == 3);
 }
 
+// Vital 200S: the display switch follows the setting (0x07), not whether the
+// display is lit (0x06), which Sleep turns off (docs/MCU_2.0.0_baseline.md).
+// Vital 100S / 200S: PM2.5 0xFFFF is no reading and keeps the last value (#272).
+static Bytes vital_status(std::initializer_list<uint8_t> tlvs) {
+  Bytes f = hex("A5 22 10 00 00 00 02 00 55 00");
+  f.insert(f.end(), tlvs);
+  f[3] = static_cast<uint8_t>(f.size() - 6);
+  f[5] = levoit_checksum(f.data(), f.size());
+  return f;
+}
+
+// TLV 0x0A: on the Vital 200S and Eleva 300X an air quality percent (the
+// "Vital 200s" sheet, rows 76-143), no sensor error; other models unchanged.
+static void test_vital_air_quality_percent() {
+  for (const char *model : {"VITAL200S", "ELEVA300X"}) {
+    Rig rig(model);
+    rig.feed(vital_status({0x09, 0x01, 0x02, 0x0A, 0x01, 0x53, 0x0B, 0x02, 0x1D, 0x00}), 1000);
+    CHECK(rig.host.sensors[SensorType::AIR_QUALITY_PERCENT] == 83);  // PM2.5 29, row 78
+    CHECK(rig.host.texts.count(TextSensorType::ERROR_MESSAGE) == 0);
+  }
+  Rig v100("VITAL100S");
+  v100.feed(vital_status({0x0A, 0x01, 0x00}), 1000);
+  CHECK(v100.host.sensors.count(SensorType::AIR_QUALITY_PERCENT) == 0);
+  CHECK(v100.host.texts[TextSensorType::ERROR_MESSAGE] == "Sensor Error");
+}
+
+static void test_vital_display_and_pm25() {
+  Rig v200("VITAL200S");
+  v200.feed(vital_status({0x06, 0x01, 0x01, 0x07, 0x01, 0x01, 0x0B, 0x02, 0x0C, 0x00}), 1000);
+  CHECK(v200.host.switches[SwitchType::DISPLAY] == true);
+  CHECK(v200.host.sensors[SensorType::PM25] == 12);
+  // Sleep: dark display, setting still on
+  v200.feed(vital_status({0x03, 0x01, 0x01, 0x06, 0x01, 0x00, 0x07, 0x01, 0x01, 0x0B, 0x02, 0xFF, 0xFF}), 2000);
+  CHECK(v200.host.switches[SwitchType::DISPLAY] == true);
+  CHECK(v200.host.sensors[SensorType::PM25] == 12);
+  // Display off: both tags go to 0
+  v200.feed(vital_status({0x03, 0x01, 0x02, 0x06, 0x01, 0x00, 0x07, 0x01, 0x00}), 3000);
+  CHECK(v200.host.switches[SwitchType::DISPLAY] == false);
+
+  // Vital 100S: unchanged, the switch still follows 0x06
+  Rig v100("VITAL100S");
+  v100.feed(vital_status({0x06, 0x01, 0x00, 0x07, 0x01, 0x01, 0x0B, 0x02, 0x05, 0x00}), 1000);
+  CHECK(v100.host.switches[SwitchType::DISPLAY] == false);
+  v100.feed(vital_status({0x06, 0x01, 0x00, 0x07, 0x01, 0x01, 0x0B, 0x02, 0xFF, 0xFF}), 2000);
+  CHECK(v100.host.sensors[SensorType::PM25] == 5);
+}
+
 // begin(): counters restored through the platform, the Core 300S asks for its
 // status once if nothing arrived, CADR tracking runs on the device state.
 static void test_capabilities() {
@@ -377,11 +425,12 @@ static void test_filter_accounting() {
   CHECK(rig.device.get_used_cadr() == 1234);
   CHECK(rig.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] == 20759);
 
-  // speed 3 of 3: ten seconds of wall time are ten seconds of wear
+  // speed 3 of 3 in clean air (the frame reports PM2.5 0, weight 5/8): ten
+  // seconds of wall time are 6.25 seconds of wear
   rig.feed(hex("A5 22 D8 17 00 63 01 32 40 00 00 00 01 01 00 03 00 64 01 03 00 01 05 00 00 00 00 00 00"), 1000);
   rig.device.tick(1000);
   rig.device.tick(11000);
-  CHECK(rig.device.get_filter_seconds() == 20769);
+  CHECK(rig.device.get_filter_seconds() == 20765);
   CHECK(rig.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] == 20759);  // no hour completed: no save
 
   // Sleep at running speed 0 flags the sleep speed; speed 1 of 3 derated to
@@ -390,41 +439,47 @@ static void test_filter_accounting() {
   rig.device.state();  // (speed 0 in Sleep: calculate_current_cadr_per_hour is 0)
   rig.device.tick(12000);
   rig.device.tick(22000);
-  CHECK(rig.device.get_filter_seconds() == 20769);
+  CHECK(rig.device.get_filter_seconds() == 20765);
   rig.device.on_fan_command(-1, 1, 0);  // Manual, speed 1
   rig.device.tick(23000);
   rig.device.tick(33000);
   CHECK(rig.device.calculate_current_cadr_per_hour() == 71);
-  CHECK(rig.device.get_filter_seconds() == 20769 + 3);  // 10 s * 71 / 214 = 3.3
+  CHECK(rig.device.get_filter_seconds() == 20765 + 2);  // 11 s * 71 / 214 * 5 / 8 = 2.3
 
   // off: nothing accrues
   rig.device.on_fan_command(0, -1, -1);
   rig.device.tick(34000);
   rig.device.tick(94000);
-  CHECK(rig.device.get_filter_seconds() == 20772);
+  CHECK(rig.device.get_filter_seconds() == 20767);
 
-  // back to full speed at 94 s until the hour boundary (21600 s): the wear
-  // accrues from the command on, and is saved at the boundary, once
-  rig.device.on_fan_command(1, 3, 0);
-  rig.device.tick(94000 + (21600 - 20772) * 1000 - 1000);
-  CHECK(rig.device.get_filter_seconds() == 21599);
-  CHECK(rig.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] == 20759);
-  rig.device.tick(94000 + (21600 - 20772) * 1000);
-  CHECK(rig.device.get_filter_seconds() == 21600);
-  CHECK(rig.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] == 21600);
+  // No PM2.5 reading (weight 1): full speed until the hour boundary (21600 s).
+  // The wear accrues from the command on, and is saved at the boundary, once
+  Rig hour("CORE300S");
+  hour.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] = 20772;
+  hour.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 12);
+  hour.device.begin();
+  hour.device.on_fan_command(1, 3, 0);
+  hour.device.tick(94000);
+  hour.device.tick(94000 + (21600 - 20772) * 1000 - 1000);
+  CHECK(hour.device.get_filter_seconds() == 21599);
+  CHECK(hour.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] == 20772);
+  hour.device.tick(94000 + (21600 - 20772) * 1000);
+  CHECK(hour.device.get_filter_seconds() == 21600);
+  CHECK(hour.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] == 21600);
+  CHECK(hour.platform.prefs[LevoitDevice::PREF_FILTER_USE] == 21600);
 
   // the percentage is seconds over the lifetime in seconds
-  const float left = rig.device.calculate_filter_life_left_percent();
+  const float left = hour.device.calculate_filter_life_left_percent();
   CHECK(left > 99.9f && left < 100.0f);  // 21600 of 31,104,000 s
 
   // shutdown saves whatever is there; a reset saves at once
-  rig.device.tick(94000 + (21600 - 20772) * 1000 + 5000);
-  CHECK(rig.device.get_filter_seconds() == 21605);
-  rig.device.shutdown();
-  CHECK(rig.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] == 21605);
-  rig.device.set_used_cadr(0);
-  CHECK(rig.device.get_filter_seconds() == 0);
-  CHECK(rig.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] == 0);
+  hour.device.tick(94000 + (21600 - 20772) * 1000 + 5000);
+  CHECK(hour.device.get_filter_seconds() == 21605);
+  hour.device.shutdown();
+  CHECK(hour.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] == 21605);
+  hour.device.set_used_cadr(0);
+  CHECK(hour.device.get_filter_seconds() == 0);
+  CHECK(hour.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] == 0);
 
   // a fresh device with neither key starts at 0, and set_filter_percent seeds seconds
   Rig fresh("CORE300S");
@@ -435,6 +490,92 @@ static void test_filter_accounting() {
   CHECK(fresh.device.get_filter_seconds() == 31104000u / 2);
   const float half = fresh.device.calculate_filter_life_left_percent();
   CHECK(half > 49.9f && half < 50.1f);
+}
+
+// The stock filter calculation on every purifier (#272): the wear weighted by
+// speed and PM2.5, kept between the use time over the lifetime and over 2/3 of
+// it. 8 months = 20,736,000 s; T below is 5 % of that.
+static void test_filter_stock_calc() {
+  const uint32_t L = 8u * 30 * 24 * 3600;
+  const uint32_t T = L / 20;
+  auto run = [&](const char *model, float pm25, int speed) {
+    auto rig = std::make_unique<Rig>(model);
+    rig->device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 8);
+    rig->device.begin();
+    rig->device.publish_sensor(SensorType::PM25, pm25);
+    rig->device.on_fan_command(1, speed, 0);
+    rig->device.tick(1000);
+    rig->device.tick(1000 + T * 1000);
+    return rig;
+  };
+  // Clean air (weight 5/8) at full speed: the wear is 96.875 %, above the
+  // use time over the lifetime, 95 %, so 95 % it is
+  auto clean = run("CORE300S", 3, 3);
+  CHECK(clean->device.get_filter_use_seconds() == T);
+  CHECK(clean->device.get_filter_seconds() == T / 8 * 5);
+  float pct = clean->device.calculate_filter_life_left_percent();
+  CHECK(pct > 94.99f && pct < 95.01f);
+  // PM2.5 over 150 (weight 25): far below, held at 2/3 of the lifetime, 92.5 %
+  auto dirty = run("CORE300S", 180, 3);
+  CHECK(dirty->device.get_filter_seconds() == T * 25);
+  pct = dirty->device.calculate_filter_life_left_percent();
+  CHECK(pct > 92.49f && pct < 92.51f);
+  // PM2.5 30 (weight 30/8) at speed 1 of 3 (71 of 214 m³/h): inside the band
+  auto mid = run("CORE300S", 30, 1);
+  CHECK(mid->device.get_filter_seconds() == (uint32_t)((uint64_t)T * 1000 * 71 * 30 / (214u * 1000 * 8)));
+  pct = mid->device.calculate_filter_life_left_percent();
+  CHECK(pct > 93.7f && pct < 93.9f);
+  // Core 200S: no sensor, so a reading changes nothing (weight 1)
+  auto c200 = run("CORE200S", 180, 3);
+  CHECK(c200->device.get_filter_seconds() == T);
+  // Off: neither counter moves
+  clean->device.on_fan_command(0, -1, -1);
+  clean->device.tick(1000 + T * 1000 + 60000);
+  CHECK(clean->device.get_filter_use_seconds() == T);
+  CHECK(clean->device.get_filter_seconds() == T / 8 * 5);
+
+  // Vital 100S / 200S: the stock airflow per running level (TLV 04), Sleep included
+  Rig v200("VITAL200S");
+  v200.device.begin();
+  v200.feed(vital_status({0x02, 0x01, 0x01, 0x03, 0x01, 0x01, 0x04, 0x01, 0x00}), 1000);
+  CHECK(v200.device.calculate_current_cadr_per_hour() == 97);  // 415 * 98 / 421
+  v200.feed(vital_status({0x02, 0x01, 0x01, 0x03, 0x01, 0x00, 0x04, 0x01, 0x04}), 2000);
+  CHECK(v200.device.calculate_current_cadr_per_hour() == 415);
+  v200.feed(vital_status({0x02, 0x01, 0x00, 0x03, 0x01, 0x00, 0x04, 0x01, 0xFF}), 3000);
+  CHECK(v200.device.calculate_current_cadr_per_hour() == 0);
+  Rig v100("VITAL100S");
+  v100.device.begin();
+  v100.feed(vital_status({0x02, 0x01, 0x01, 0x03, 0x01, 0x00, 0x04, 0x01, 0x02}), 1000);
+  CHECK(v100.device.calculate_current_cadr_per_hour() == 133);  // 221 * 148 / 246
+
+  // The update: no use time saved yet, so it is seeded from the wear and the
+  // percentage stays where it was
+  Rig old("CORE300S");
+  old.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] = L / 4;
+  old.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 8);
+  old.device.begin();
+  CHECK(old.device.get_filter_use_seconds() == L / 4);
+  CHECK(old.platform.prefs[LevoitDevice::PREF_FILTER_USE] == L / 4);
+  pct = old.device.calculate_filter_life_left_percent();
+  CHECK(pct > 74.99f && pct < 75.01f);
+  // A reset clears both, at once
+  old.device.set_used_cadr(0);
+  CHECK(old.device.get_filter_use_seconds() == 0);
+  CHECK(old.platform.prefs[LevoitDevice::PREF_FILTER_USE] == 0);
+
+  // A long use time pulls a purifier down; a humidifier keeps the plain wear
+  for (const char *model : {"CORE300S", "SUPERIOR6000S"}) {
+    Rig r(model);
+    r.platform.prefs[LevoitDevice::PREF_FILTER_SECONDS] = 0;
+    r.platform.prefs[LevoitDevice::PREF_FILTER_USE] = L / 2;
+    r.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 8);
+    r.device.begin();
+    pct = r.device.calculate_filter_life_left_percent();
+    if (std::string(model) == "CORE300S")
+      CHECK(pct > 49.99f && pct < 50.01f);
+    else
+      CHECK(pct == 100.0f);
+  }
 }
 
 // tick(): the Wi-Fi LED follows the network through the platform.
@@ -514,6 +655,29 @@ static void test_acks() {
   const Bytes &v = vital.platform.tx.back();
   CHECK(v[2] == 0xF2 && v[4] == 0 && v[6] == 2);
   CHECK(levoit_checksum(v.data(), v.size()) == v[5]);
+  CHECK(messageUpCounter == 93);
+
+  // Eleva 300X (saleae/filter_reset.txt 14.777 / 15.474): the SEND's ACK echoes
+  // its sequence with 04 00; a REPORT's ACK carries the last SEND's sequence
+  Rig eleva("ELEVA300X");
+  eleva.feed(hex("A5 22 40 07 00 91 02 05 55 00 03 01 00"), 1000);
+  auto acks = [](const FakePlatform &p, uint8_t a, uint8_t b) {
+    std::vector<Bytes> out;
+    for (const Bytes &f : p.tx)
+      if (f.size() == 10 && f[1] == 0x12 && f[7] == a && f[8] == b)
+        out.push_back(f);
+    return out;
+  };
+  CHECK(acks(eleva.platform, 0x05, 0x55).size() == 1);
+  CHECK(acks(eleva.platform, 0x05, 0x55).back() == hex("A5 12 40 04 00 A8 02 05 55 00"));
+  Bytes report = vital_status({0x02, 0x01, 0x01});
+  report[1] = 0x02;
+  report[2] = 0x57;
+  report[5] = levoit_checksum(report.data(), report.size());
+  eleva.feed(report, 2000);
+  CHECK(acks(eleva.platform, 0x00, 0x55).size() == 1);
+  CHECK(acks(eleva.platform, 0x00, 0x55).back()[2] == 0x40);
+  CHECK(acks(eleva.platform, 0x00, 0x55).back()[4] == 0x00);
   CHECK(messageUpCounter == 93);
 
   // Superior MCU 1.0.9 accepts pv=02 with the existing outgoing counter.
@@ -3233,6 +3397,9 @@ int main() {
   test_dedup();
   test_refused_command();
   test_core200s_query_reply();
+  test_vital_display_and_pm25();
+  test_vital_air_quality_percent();
+  test_filter_stock_calc();
   test_capabilities();
   test_set_filter_percent();
   test_begin_and_tracking();

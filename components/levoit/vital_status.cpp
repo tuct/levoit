@@ -217,16 +217,20 @@ namespace levoit
         {
           ESP_LOGV(TAG_VITAL, "DisplayIlluminated=%u", (unsigned)t.value_u32);
           // Vital Pet Pro: whether the display is lit right now; it goes dark
-          // in Sleep and lights on a key press, so the switch follows 0x07
-          if (self != nullptr && model != ModelType::VITALPETPRO)
+          // in Sleep and lights on a key press, so the switch follows 0x07.
+          // Vital 200S: the same; Sleep turns 0x06 off and leaves 0x07 on
+          // (docs/MCU_2.0.0_baseline.md, "fan.set_preset_mode preset_mode=Sleep").
+          if (self != nullptr && model != ModelType::VITALPETPRO && model != ModelType::VITAL200S)
             self->publish_switch(SwitchType::DISPLAY, t.value_u32 == 1);
           break;
         }
         case 0x07:
         {
           ESP_LOGV(TAG_VITAL, "DisplayState=%u", (unsigned)t.value_u32);
-          // Vital Pet Pro: the display setting (session4, session12, session19)
-          if (self != nullptr && model == ModelType::VITALPETPRO)
+          // Vital Pet Pro: the display setting (session4, session12, session19).
+          // Vital 200S: the display toggle sets 0x06 and 0x07 together
+          // (docs/MCU_2.0.0_baseline.md, "switch.toggle on display").
+          if (self != nullptr && (model == ModelType::VITALPETPRO || model == ModelType::VITAL200S))
             self->publish_switch(SwitchType::DISPLAY, t.value_u32 == 1);
           break;
         }
@@ -240,6 +244,18 @@ namespace levoit
           break;
         case 0x0A:
           ESP_LOGV(TAG_VITAL, "AirQualityDetail=%u", (unsigned)t.value_u32);
+          // Vital 200S, Eleva 300X: an air quality percent, 100 in clean air,
+          // falling as PM2.5 rises (Levoit Uart Communication.xlsx, "Vital 200s"
+          // rows 76-143: PM2.5 1 -> 100, 29 -> 83, 55 -> 70, 122 -> 65; the stock
+          // 200S names it aq_percent, #272; the Eleva curve is the same in the
+          // devices/levoit-eleva-300x/uart/saleae captures, decoded in #272).
+          // Not a sensor error at 0.
+          if (model == ModelType::VITAL200S || model == ModelType::ELEVA300X)
+          {
+            if (self != nullptr && t.value_u32 <= 100)
+              self->publish_sensor(SensorType::AIR_QUALITY_PERCENT, (unsigned)t.value_u32);
+            break;
+          }
           if( self != nullptr){
             if((unsigned)t.value_u32 == 0){
               self->publish_text_sensor(TextSensorType::ERROR_MESSAGE, "Sensor Error");
@@ -251,6 +267,10 @@ namespace levoit
           break;
         case 0x0B:
           ESP_LOGV(TAG_VITAL, "PM2.5=%u", (unsigned)t.value_u32);
+          // Vital 100S / 200S: 0xFFFF is no reading (#272: the stock ESP keeps
+          // the last value while the sensor warms up), never 65535 ug/m3.
+          if ((model == ModelType::VITAL100S || model == ModelType::VITAL200S) && t.value_u32 == 0xFFFF)
+            break;
           if (self != nullptr)
             self->publish_sensor(SensorType::PM25, (unsigned)t.value_u32);
           break;

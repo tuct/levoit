@@ -44,6 +44,8 @@ TYPE_MAP = {
     "tvoc_level": SensorType.TVOC_LEVEL,
     "self_clean_remaining": SensorType.SELF_CLEAN_REMAINING,
     "auto_clean_filter_used": SensorType.AUTO_CLEAN_FILTER_USED,
+    # Vital 200S and Eleva 300X: air quality 0-100 %, 100 in clean air
+    "air_quality_percent": SensorType.AIR_QUALITY_PERCENT,
     # NeoClassic 650S only below
     "clean_progress": SensorType.CLEAN_PROGRESS,
 }
@@ -151,6 +153,12 @@ TYPE_PROPS = {
         CONF_UNIT_OF_MEASUREMENT: "%",
         CONF_ACCURACY_DECIMALS: 1,
         CONF_ICON: "mdi:air-filter",
+    },
+    "air_quality_percent": {
+        CONF_UNIT_OF_MEASUREMENT: "%",
+        CONF_ACCURACY_DECIMALS: 0,
+        CONF_ICON: "mdi:leaf",
+        CONF_STATE_CLASS: validate_state_class("measurement"),
     },
     "clean_progress": {
         CONF_UNIT_OF_MEASUREMENT: "%",
