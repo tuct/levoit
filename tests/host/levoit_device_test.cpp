@@ -3482,6 +3482,104 @@ static void test_neoclassic650s_timer() {
   CHECK(timers() == now_sent);
 }
 
+// Vital 200S custom sleep mode: each change in the VeSync app, made through our
+// entities, gives the stock ESP's bulk write byte for byte. Frames from
+// devices/levoit-vital200s/uart/listener/cmd_from_app_2.txt.
+static Bytes vital200s_frame(const char *time) {
+  std::ifstream input("devices/levoit-vital200s/uart/listener/cmd_from_app_2.txt");
+  std::string line;
+  while (std::getline(input, line)) {
+    std::istringstream row(line);
+    std::string stamp, direction;
+    if (!(row >> stamp >> direction) || stamp != time)
+      continue;
+    std::string rest;
+    std::getline(row, rest);
+    return hex(rest.c_str());
+  }
+  std::fprintf(stderr, "frame %s not found\n", time);
+  failures++;
+  return {};
+}
+
+static void test_vital200s_custom_sleep() {
+  using Act = std::function<void(LevoitDevice &)>;
+  const auto select = [](SelectType t, uint32_t v) { return [t, v](LevoitDevice &d) { d.on_select_command(t, v); }; };
+  const struct {
+    const char *status;   // the MCU's state before the change
+    Act act;
+    const char *command;  // what the stock ESP sent for it
+  } rows[] = {
+      // White noise 44 min, speed 2: two entities here, one write in the app
+      {"97.6346", [](LevoitDevice &d) {
+         d.on_number_command(NumberType::WHITE_NOISE_MIN, 44);
+         d.on_select_command(SelectType::WHITE_NOISE_FAN_SPEED, 2);
+       }, "102.1319"},
+      {"107.6054", [](LevoitDevice &d) { d.on_number_command(NumberType::SLEEP_MODE_MIN, 481); }, "110.0189"},
+      {"541.3895", select(SelectType::QUICK_CLEAN_FAN_SPEED, 0), "543.6096"},
+      {"546.3751", select(SelectType::WHITE_NOISE_FAN_SPEED, 0), "547.9830"},
+      {"551.3611", select(SelectType::SLEEP_FAN_SPEED, 0), "553.7208"},
+      {"566.3185", select(SelectType::SLEEP_FAN_SPEED, 1), "569.8928"},
+      {"576.2898", select(SelectType::DAYTIME_WORK_MODE, 5), "578.7045"},
+      {"581.2753", select(SelectType::DAYTIME_WORK_MODE, 4), "584.1344"},
+  };
+  for (const auto &row : rows) {
+    Rig rig("VITAL200S");
+    rig.feed(vital200s_frame(row.status), 1000);
+    const Bytes want = vital200s_frame(row.command);
+    rig.platform.tx.clear();
+    row.act(rig.device);
+    const Bytes *got = rig.platform.last_with(0x02, 0x55);
+    CHECK(got != nullptr && got->size() == want.size());
+    if (got == nullptr || got->size() != want.size())
+      continue;
+    // All but the sequence number and the checksum over it
+    const bool same = std::equal(got->begin() + 6, got->end(), want.begin() + 6);
+    if (!same)
+      std::fprintf(stderr, "  command %s differs\n", row.command);
+    CHECK(same);
+  }
+
+  // What the MCU reports: white noise 44 min at speed 2, sleep Auto, daytime Auto
+  Rig rig("VITAL200S");
+  rig.feed(vital200s_frame("541.3895"), 1000);
+  CHECK(rig.host.switches[SwitchType::WHITE_NOISE]);
+  CHECK(rig.host.numbers[NumberType::WHITE_NOISE_MIN] == 44);
+  CHECK(rig.host.selects[SelectType::WHITE_NOISE_FAN_SPEED] == 2);
+  CHECK(rig.host.selects[SelectType::QUICK_CLEAN_FAN_SPEED] == 4);
+  CHECK(rig.host.selects[SelectType::SLEEP_FAN_SPEED] == 5);
+  CHECK(rig.host.selects[SelectType::DAYTIME_WORK_MODE] == 0);
+  rig.feed(vital200s_frame("581.2753"), 2000);
+  CHECK(rig.host.selects[SelectType::WHITE_NOISE_FAN_SPEED] == 0);
+  CHECK(rig.host.selects[SelectType::QUICK_CLEAN_FAN_SPEED] == 0);
+  CHECK(rig.host.selects[SelectType::SLEEP_FAN_SPEED] == 1);
+  CHECK(rig.host.selects[SelectType::DAYTIME_WORK_MODE] == 5);
+  rig.feed(vital200s_frame("586.2600"), 3000);
+  CHECK(rig.host.selects[SelectType::DAYTIME_WORK_MODE] == 4);
+
+  // White noise off: byte 08 alone changes, not the Sprout's 02 07 55
+  rig.platform.tx.clear();
+  rig.device.on_switch_command(SwitchType::WHITE_NOISE, false);
+  const Bytes *off = rig.platform.last_with(0x02, 0x55);
+  CHECK(off != nullptr);
+  CHECK(rig.platform.last_with(0x07, 0x55) == nullptr);
+  if (off != nullptr) {
+    const Bytes tlv = hex("08 01 00");
+    CHECK(std::search(off->begin() + 10, off->end(), tlv.begin(), tlv.end()) != off->end());
+  }
+
+  // A config with the earlier entities still works: the new slots do not
+  // override what the old number and mode select ask for
+  rig.platform.tx.clear();
+  rig.device.on_number_command(NumberType::QUICK_CLEAN_FAN_LEVEL, 3);
+  const Bytes *old_entity = rig.platform.last_with(0x02, 0x55);
+  CHECK(old_entity != nullptr);
+  if (old_entity != nullptr) {
+    const Bytes tlv = hex("07 01 03");
+    CHECK(std::search(old_entity->begin() + 10, old_entity->end(), tlv.begin(), tlv.end()) != old_entity->end());
+  }
+}
+
 int main() {
   test_superior_capture();
   test_superior_dry_controls_capture();
@@ -3529,6 +3627,7 @@ int main() {
   test_neoclassic650s_protections();
   test_neoclassic650s_light_steps();
   test_neoclassic650s_timer();
+  test_vital200s_custom_sleep();
   test_vitalpetpro_status();
   test_vitalpetpro_commands();
   test_vitalpetpro_filter();

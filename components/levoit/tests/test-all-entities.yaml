@@ -285,6 +285,22 @@ select:
     type: sleep_preference
   - platform: levoit
     levoit: dev
+    name: "quick_clean_fan_speed"
+    type: quick_clean_fan_speed
+  - platform: levoit
+    levoit: dev
+    name: "white_noise_fan_speed"
+    type: white_noise_fan_speed
+  - platform: levoit
+    levoit: dev
+    name: "sleep_fan_speed"
+    type: sleep_fan_speed
+  - platform: levoit
+    levoit: dev
+    name: "daytime_work_mode"
+    type: daytime_work_mode
+  - platform: levoit
+    levoit: dev
     name: "fan_operating_mode"
     type: fan_operating_mode
   - platform: levoit
@@ -337,6 +353,10 @@ number:
     levoit: dev
     name: "white_noise_min"
     type: white_noise_min
+  - platform: levoit
+    levoit: dev
+    name: "white_noise_minutes"
+    type: white_noise_minutes
   - platform: levoit
     levoit: dev
     name: "sleep_mode_min"

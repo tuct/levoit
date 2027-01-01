@@ -372,25 +372,41 @@ namespace levoit
           ESP_LOGV(TAG_VITAL, "QuickCleanFanLevel=%u", (unsigned)t.value_u32);
           if (self != nullptr) {
             self->publish_number(NumberType::QUICK_CLEAN_FAN_LEVEL, t.value_u32);
+            if (model == ModelType::VITAL200S)
+              self->publish_select(SelectType::QUICK_CLEAN_FAN_SPEED, t.value_u32);
             self->update_bulk_pref(0x1B, t.value_u32);
           }
           break;
         case 0x1C:
           ESP_LOGV(TAG_VITAL, "WhiteNoiseEnabled=%u", (unsigned)t.value_u32);
-          if (self != nullptr) self->update_bulk_pref(0x1C, t.value_u32);
+          if (self != nullptr) {
+            if (model == ModelType::VITAL200S)
+              self->publish_switch(SwitchType::WHITE_NOISE, t.value_u32 == 1);
+            self->update_bulk_pref(0x1C, t.value_u32);
+          }
           break;
         case 0x1D:
           ESP_LOGV(TAG_VITAL, "WhiteNoiseMinutes=%u", (unsigned)t.value_u32);
-          if (self != nullptr) self->update_bulk_pref(0x1D, t.value_u32);
+          if (self != nullptr) {
+            if (model == ModelType::VITAL200S)
+              self->publish_number(NumberType::WHITE_NOISE_MIN, t.value_u32);
+            self->update_bulk_pref(0x1D, t.value_u32);
+          }
           break;
         case 0x1E:
           ESP_LOGV(TAG_VITAL, "WhiteNoiseFanLevel=%u", (unsigned)t.value_u32);
-          if (self != nullptr) self->update_bulk_pref(0x1E, t.value_u32);
+          if (self != nullptr) {
+            if (model == ModelType::VITAL200S)
+              self->publish_select(SelectType::WHITE_NOISE_FAN_SPEED, t.value_u32);
+            self->update_bulk_pref(0x1E, t.value_u32);
+          }
           break;
         case 0x1F:
           ESP_LOGV(TAG_VITAL, "SleepFanLevel=%u", (unsigned)t.value_u32);
           if (self != nullptr) {
             self->publish_number(NumberType::SLEEP_FAN_LEVEL, t.value_u32);
+            if (model == ModelType::VITAL200S)
+              self->publish_select(SelectType::SLEEP_FAN_SPEED, t.value_u32);
             self->update_bulk_pref(0x1F, t.value_u32);
           }
           break;
@@ -420,6 +436,17 @@ namespace levoit
           if (self != nullptr) {
             self->publish_number(NumberType::DAYTIME_FAN_LEVEL, t.value_u32);
             self->update_bulk_pref(0x23, t.value_u32);
+            // The app shows 0x22 (mode, just before this tag) and 0x23 (speed)
+            // as one setting: Auto, 1-4 or Pet
+            if (model == ModelType::VITAL200S) {
+              const auto &prefs = self->get_bulk_prefs();
+              if (prefs.dt_mode == 0x02)
+                self->publish_select(SelectType::DAYTIME_WORK_MODE, 0);
+              else if (prefs.dt_mode == 0x05)
+                self->publish_select(SelectType::DAYTIME_WORK_MODE, 5);
+              else if (prefs.dt_mode == 0x00 && prefs.dt_level >= 1 && prefs.dt_level <= 4)
+                self->publish_select(SelectType::DAYTIME_WORK_MODE, prefs.dt_level);
+            }
           }
           break;
 

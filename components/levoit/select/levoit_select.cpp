@@ -76,6 +76,19 @@ namespace esphome
           // WN / DT bulk write") for the full protocol.
           this->traits.set_options({"Default", "Custom1", "Custom2"});
           break;
+        case SelectType::QUICK_CLEAN_FAN_SPEED:
+        case SelectType::WHITE_NOISE_FAN_SPEED:
+          // Index = the MCU byte (TLV 0x1B, 0x1E)
+          this->traits.set_options({"Minimum", "1", "2", "3", "4"});
+          break;
+        case SelectType::SLEEP_FAN_SPEED:
+          // Index = the MCU byte (TLV 0x1F)
+          this->traits.set_options({"Minimum", "1", "2", "3", "4", "Auto"});
+          break;
+        case SelectType::DAYTIME_WORK_MODE:
+          // TLV 0x22 (mode) and 0x23 (speed) together, see LevoitDevice
+          this->traits.set_options({"Auto", "1", "2", "3", "4", "Pet"});
+          break;
         case SelectType::QUIET_TRIGGER:
           // Eleva 300X CMD 02 21 55 key 06: index = byte (0 = light sensor, 1 = time window)
           this->traits.set_options({"Light", "Timer"});

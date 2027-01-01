@@ -25,6 +25,11 @@ TYPE_MAP = {
     "light_mode": SelectType.LIGHT_MODE,
     "white_noise_sound": SelectType.WHITE_NOISE_SOUND,
     "sleep_preference": SelectType.SLEEP_PREFERENCE,
+    # Vital 200S only: custom sleep mode, with the options of the VeSync app
+    "quick_clean_fan_speed": SelectType.QUICK_CLEAN_FAN_SPEED,
+    "white_noise_fan_speed": SelectType.WHITE_NOISE_FAN_SPEED,
+    "sleep_fan_speed": SelectType.SLEEP_FAN_SPEED,
+    "daytime_work_mode": SelectType.DAYTIME_WORK_MODE,
     "fan_operating_mode": SelectType.FAN_OPERATING_MODE_SELECT,
     # Superior 6000S (humidifier) only below
     "auto_profile": SelectType.AUTO_PROFILE,

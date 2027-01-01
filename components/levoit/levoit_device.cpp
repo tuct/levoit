@@ -715,6 +715,12 @@ namespace levoit
                 break;
 
             case SwitchType::WHITE_NOISE:
+                // Vital 200S: a stage of the custom sleep mode, in the bulk write
+                if (this->model_ == ModelType::VITAL200S)
+                {
+                    this->sendCommand(setBulkPrefs);
+                    break;
+                }
                 this->sendCommand(state ? setSproutWhiteNoiseOn : setSproutWhiteNoiseOff);
                 break;
 
@@ -972,6 +978,11 @@ namespace levoit
                 this->sendCommand(setBulkPrefs);
                 break;
 
+            case NumberType::WHITE_NOISE_MIN:
+                if (this->model_ == ModelType::VITAL200S)
+                    this->sendCommand(setBulkPrefs);
+                break;
+
             case NumberType::LED_BRIGHTNESS_MIN:
             case NumberType::LED_SPEED:
                 this->sendCommand(setSproutLightBreathing);
@@ -1014,7 +1025,7 @@ namespace levoit
                 break;
 
             default:
-                // WHITE_NOISE_MIN, USED_CADR, TOTAL_RUNTIME:
+                // USED_CADR, TOTAL_RUNTIME:
                 // ESP-side values, nothing to send to the MCU
                 break;
             }
@@ -1182,6 +1193,31 @@ namespace levoit
                 // the cluster (see docs/STOCK_FIRMWARE_FINDINGS.md "Gate
                 // behavior"). DAYTIME_FAN_MODE is a non-gate field that
                 // requires sleep_type ≠ 0 to apply.
+                this->sendCommand(setBulkPrefs);
+                break;
+
+            // Vital 200S custom sleep mode, with the options of the app. The
+            // builder reads the quick clean, sleep and daytime bytes from the
+            // number and mode slots, which older configs use; keep them equal.
+            case SelectType::QUICK_CLEAN_FAN_SPEED:
+            case SelectType::SLEEP_FAN_SPEED:
+            case SelectType::WHITE_NOISE_FAN_SPEED:
+            case SelectType::DAYTIME_WORK_MODE:
+                if (this->model_ != ModelType::VITAL200S)
+                    break;
+                if (type == SelectType::QUICK_CLEAN_FAN_SPEED)
+                    this->publish_number(NumberType::QUICK_CLEAN_FAN_LEVEL, value);
+                else if (type == SelectType::SLEEP_FAN_SPEED)
+                    this->publish_number(NumberType::SLEEP_FAN_LEVEL, value);
+                else if (type == SelectType::DAYTIME_WORK_MODE)
+                {
+                    // Auto (0) = mode 02, Pet (5) = mode 05, else mode 00 and the
+                    // speed; the app leaves the speed alone for Auto and Pet
+                    // (cmd_from_app_2.txt 578.7045, 584.1344)
+                    this->publish_select(SelectType::DAYTIME_FAN_MODE, value == 0 ? 0x02 : (value == 5 ? 0x05 : 0x00));
+                    if (value >= 1 && value <= 4)
+                        this->publish_number(NumberType::DAYTIME_FAN_LEVEL, value);
+                }
                 this->sendCommand(setBulkPrefs);
                 break;
 

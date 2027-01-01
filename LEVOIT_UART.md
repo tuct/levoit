@@ -270,18 +270,18 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x13` | 1 | Light detect | `0x00`=off, `0x01`=on | `light_detect` switch |
 | `0x16` | 1 | Wi-Fi LED state | — | — |
 | `0x17` | 1 | Dark detected | ambient light sensor | — |
-| `0x18` | 1 | Sleep mode type | — | — |
-| `0x19` | 1 | Quick clean enabled | `0x00`/`0x01` | — |
-| `0x1A` | 1 | Quick clean minutes | duration | — |
-| `0x1B` | 1 | Quick clean fan level | `0x01`–`0x04` | — |
-| `0x1C` | 1 | White noise enabled | `0x00`/`0x01` | — |
-| `0x1D` | 1 | White noise minutes | duration | — |
-| `0x1E` | 1 | White noise fan level | `0x01`–`0x04` | — |
-| `0x1F` | 1 | Sleep fan level | — | — |
-| `0x20` | 1 | Sleep mode minutes | — | — |
-| `0x21` | 1 | Daytime enabled | `0x00`/`0x01` | — |
-| `0x22` | 1 | Daytime fan mode | — | — |
-| `0x23` | 1 | Daytime fan level | `0x01`–`0x04` | — |
+| `0x18` | 1 | Sleep mode type | `0x00`=Default, `0x01`=Custom | `sleep_preference` select |
+| `0x19` | 1 | Quick clean enabled | `0x00`/`0x01` | `quick_clean` switch |
+| `0x1A` | 2 | Quick clean minutes | LE16, the app goes up to 239 | `quick_clean_minutes` number |
+| `0x1B` | 1 | Quick clean fan speed | `0x00`=Minimum, `0x01`–`0x04` | `quick_clean_fan_speed` select |
+| `0x1C` | 1 | White noise enabled | `0x00`/`0x01` | `white_noise` switch |
+| `0x1D` | 2 | White noise minutes | LE16, the app goes up to 239 | `white_noise_minutes` number |
+| `0x1E` | 1 | White noise fan speed | `0x00`=Minimum, `0x01`–`0x04` | `white_noise_fan_speed` select |
+| `0x1F` | 1 | Sleep fan speed | `0x00`=Minimum, `0x01`–`0x04`, `0x05`=Auto | `sleep_fan_speed` select |
+| `0x20` | 2 | Sleep mode minutes | LE16, the app goes up to 719 | `sleep_minutes` number |
+| `0x21` | 1 | Daytime enabled | `0x01`=on after sleep, `0x00`=off after sleep | `daytime_enabled` switch |
+| `0x22` | 1 | Daytime fan mode | `0x00`=Manual, `0x02`=Auto, `0x05`=Pet | `daytime_work_mode` select |
+| `0x23` | 1 | Daytime fan speed | `0x01`–`0x04`, used in Manual | `daytime_work_mode` select |
 | `0x24` | 4 | Nightlight state *(Sprout)* | `{on, brightness_pct, ct_lo, ct_hi}` — brightness 0–100, color temp Kelvin LE16 | `light` |
 | `0x25` | 6 | Breathing state *(Sprout)* | `{mode, speed_sec, ct_lo, ct_hi, min_pct, max_pct}` — mode `0x01`=breathing; cycle 1–10 s; CT Kelvin LE16; brightness 0–100 | `light` |
 | `0x26` | 1 | Breathing active *(Sprout)* | `0x01`=breathing running, `0x00`=off | — |
@@ -395,11 +395,50 @@ shows a filter reset on the panel.
   `02 04 55 {01 01 64}`, `02 19 50 {01 04 00 00 00 00}`,
   `02 40 51 {01 01 00}`, `02 02 55 {02 01 00 03 02 00 00}`,
   `02 00 50 {01 01 01}`.
+- **Display:** status `0x06` shows if the display is lit, `0x07` is the
+  setting. In Sleep, `0x06` goes to `0` after approximately 6 s and `0x07`
+  stays `1` (1192.7–1198.6). Display off, at the panel or in the app
+  (`02 04 55`), sets both to `0` (1397.6, 1438.5). Refer to
+  [`display_light_lock.txt`](./devices/levoit-vital200s/uart/listener/display_light_lock.txt),
+  also for the two items that follow.
+- **Child lock:** `0x0E` changes in the same way from the app (`02 40 51`,
+  1447.7) and from the panel (1498.6).
+- **Light detection:** the app sends `02 11 55`, and the MCU sets `0x13`. With
+  the sensor covered, `0x17` goes to `1` and `0x06` to `0`; `0x07` stays `1`
+  (1587.2). Without the cover, both go back (1591.1). `0x12` went to `0`
+  together with `0x13` (1446.5), and to `1` 0.6 s after `0x13` (1582.1). But it
+  was also `1` with `0x13` at `0`, from the start of the capture. Its meaning
+  is not known.
 - **Filter reset on the panel:** the MCU sends `02 05 55 {03 01 00}`
   (755.4065), as on the Eleva 300X and the Vital Pet Pro. The module only
   sends the ACK. It sends no filter % to the MCU, in 13 minutes or after the
   reset. No value in the status push changes at the reset: the filter life
   is on the module.
+
+#### Custom sleep mode
+
+[`cmd_from_app_2.txt`](./devices/levoit-vital200s/uart/listener/cmd_from_app_2.txt)
+shows the page "Sleep Mode Settings" of the VeSync app. The app calls the
+stages Quick Clean, White Noise, Sleep and Daytime. White noise is a fan stage,
+as quick clean is: a fan speed for a set time.
+
+Each change sends all 12 values in one frame, `02 02 55`. The status tag is the
+command tag + `0x14`.
+
+| Command tag | Status tag | App setting | Values | Seen at (s) |
+|-------------|------------|-------------|--------|-------------|
+| `0x04` | `0x18` | Default / Custom | `01`=Custom | all |
+| `0x05` | `0x19` | Quick Clean on/off | `01`=on | all |
+| `0x06` | `0x1A` | Quick Clean timer | LE16 minutes, maximum 239 in the app | 96.9 |
+| `0x07` | `0x1B` | Quick Clean fan speed | `00`=Minimum, `01`–`04` | 96.9, 543.6 |
+| `0x08` | `0x1C` | White Noise on/off | `01`=on | all |
+| `0x09` | `0x1D` | White Noise timer | LE16 minutes, maximum 239 in the app | 102.1 |
+| `0x0A` | `0x1E` | White Noise fan speed | `00`=Minimum, `01`–`04` | 102.1, 548.0 |
+| `0x0B` | `0x1F` | Sleep fan speed | `00`=Minimum, `01`–`04`, `05`=Auto | 553.7, 569.9 |
+| `0x0C` | `0x20` | Sleep timer | LE16 minutes, maximum 719 | 110.0, 605.1 |
+| `0x0D` | `0x21` | Daytime "Turn the device" | `01`=On, `00`=Off | 593.4 |
+| `0x0E` | `0x22` | Daytime work mode | `02`=Auto, `05`=Pet, `00`=a fan speed | 121.6, 578.7, 584.1 |
+| `0x0F` | `0x23` | Daytime fan speed | `01`–`04`; the app does not change it for Auto and Pet | 584.1 |
 
 ---
 
