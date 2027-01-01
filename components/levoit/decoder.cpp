@@ -111,8 +111,9 @@ namespace levoit
       // Eleva 300X: the MCU pushes status (02 00 55), sensor (02 23 55) and
       // auto-config (02 21 55) frames as REPORT (0x02); the stock ESP ACKs those too.
       // A REPORT's ACK carries the sequence of the last SEND, as the stock
-      // ESP's (#272: every 0x02 ACK in devices/levoit-eleva-300x/uart/saleae/
-      // filter_reset.sal carries the sequence of the SEND before it).
+      // ESP's (devices/levoit-eleva-300x/uart/saleae/filter_reset.txt: the
+      // REPORT ACKs carry 40 after the SEND at 14.777, 56 before it while the
+      // ESP's own counter runs 54..70).
       if (msg_type == 0x22)
         self->note_mcu_send_seq(seq);
       if (msg_type == 0x22 || (model == ModelType::ELEVA300X && msg_type == 0x02))

@@ -1,2 +1,2 @@
 [levoit-vital][fix] Eleva 300X
-ACKs carry `04 00` and the MCU's sequence as the stock ESP's do, a report's ACK the sequence of the last command, instead of `04 FF` and the ESP's own counter (#272, #274)
+ACKs use `04 00` and the MCU's sequence, a report's ACK the sequence of the last MCU command, as in all 349 stock ACKs of [`filter_reset.txt`](./devices/levoit-eleva-300x/uart/saleae/filter_reset.txt) (#274)

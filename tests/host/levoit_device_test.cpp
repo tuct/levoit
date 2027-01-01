@@ -539,7 +539,7 @@ static void test_acks() {
   CHECK(levoit_checksum(v.data(), v.size()) == v[5]);
   CHECK(messageUpCounter == 93);
 
-  // Eleva 300X (#272, saleae/filter_reset.sal 14.777): the SEND's ACK echoes
+  // Eleva 300X (saleae/filter_reset.txt 14.777 / 15.474): the SEND's ACK echoes
   // its sequence with 04 00; a REPORT's ACK carries the last SEND's sequence
   Rig eleva("ELEVA300X");
   eleva.feed(hex("A5 22 40 07 00 91 02 05 55 00 03 01 00"), 1000);
