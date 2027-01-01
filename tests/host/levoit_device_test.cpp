@@ -293,6 +293,38 @@ static void test_core200s_query_reply() {
   CHECK(rig.device.state().fan.power == 1 && rig.host.fan_power == 1 && rig.host.fan_speed == 3);
 }
 
+// Vital 200S: the display switch follows the setting (0x07), not whether the
+// display is lit (0x06), which Sleep turns off (docs/MCU_2.0.0_baseline.md).
+// Vital 100S / 200S: PM2.5 0xFFFF is no reading and keeps the last value (#272).
+static Bytes vital_status(std::initializer_list<uint8_t> tlvs) {
+  Bytes f = hex("A5 22 10 00 00 00 02 00 55 00");
+  f.insert(f.end(), tlvs);
+  f[3] = static_cast<uint8_t>(f.size() - 6);
+  f[5] = levoit_checksum(f.data(), f.size());
+  return f;
+}
+
+static void test_vital_display_and_pm25() {
+  Rig v200("VITAL200S");
+  v200.feed(vital_status({0x06, 0x01, 0x01, 0x07, 0x01, 0x01, 0x0B, 0x02, 0x0C, 0x00}), 1000);
+  CHECK(v200.host.switches[SwitchType::DISPLAY] == true);
+  CHECK(v200.host.sensors[SensorType::PM25] == 12);
+  // Sleep: dark display, setting still on
+  v200.feed(vital_status({0x03, 0x01, 0x01, 0x06, 0x01, 0x00, 0x07, 0x01, 0x01, 0x0B, 0x02, 0xFF, 0xFF}), 2000);
+  CHECK(v200.host.switches[SwitchType::DISPLAY] == true);
+  CHECK(v200.host.sensors[SensorType::PM25] == 12);
+  // Display off: both tags go to 0
+  v200.feed(vital_status({0x03, 0x01, 0x02, 0x06, 0x01, 0x00, 0x07, 0x01, 0x00}), 3000);
+  CHECK(v200.host.switches[SwitchType::DISPLAY] == false);
+
+  // Vital 100S: unchanged, the switch still follows 0x06
+  Rig v100("VITAL100S");
+  v100.feed(vital_status({0x06, 0x01, 0x00, 0x07, 0x01, 0x01, 0x0B, 0x02, 0x05, 0x00}), 1000);
+  CHECK(v100.host.switches[SwitchType::DISPLAY] == false);
+  v100.feed(vital_status({0x06, 0x01, 0x00, 0x07, 0x01, 0x01, 0x0B, 0x02, 0xFF, 0xFF}), 2000);
+  CHECK(v100.host.sensors[SensorType::PM25] == 5);
+}
+
 // begin(): counters restored through the platform, the Core 300S asks for its
 // status once if nothing arrived, CADR tracking runs on the device state.
 static void test_capabilities() {
@@ -2474,6 +2506,7 @@ int main() {
   test_dedup();
   test_refused_command();
   test_core200s_query_reply();
+  test_vital_display_and_pm25();
   test_capabilities();
   test_set_filter_percent();
   test_begin_and_tracking();

@@ -56,12 +56,12 @@ order and must not expect the IDs to increase monotonically.
 | `0x03` | 1   | Fan mode                                         | drives `fan->apply_device_status(mode=…)`  | `fan.…` preset                |
 | `0x04` | 1   | Fan level                                        | drives `fan->apply_device_status(speed=…)` | `fan.…` speed pct             |
 | `0x05` | 1   | Fan speed alt encoding                           | logged only                   | — (probably duplicate of `0x04`)           |
-| `0x06` | 1   | Display illuminated                              | publishes switch              | `switch.…_display`                         |
-| `0x07` | 1   | Display state                                    | logged only                   | —                                          |
+| `0x06` | 1   | Display illuminated (off in Sleep)               | logged only                   | —                                          |
+| `0x07` | 1   | Display state (the setting)                      | publishes switch              | `switch.…_display`                         |
 | `0x08` | 1   | Unknown — always `0x00` observed                 | logged only                   | —                                          |
 | `0x09` | 1   | AQI level (1–4)                                  | publishes sensor              | `sensor.…_aqi`                             |
 | `0x0A` | 1   | Air quality detail (0=error, non-zero ok)        | publishes text_sensor         | `sensor.…_error`                           |
-| `0x0B` | 2   | PM2.5 LE16                                       | publishes sensor              | `sensor.…_pm_2_5`                          |
+| `0x0B` | 2   | PM2.5 LE16, `0xFFFF` = no reading                | publishes sensor, skips `0xFFFF` | `sensor.…_pm_2_5`                       |
 | `0x0E` | 1   | Child lock                                       | publishes switch              | `switch.…_child_lock`                      |
 | `0x0F` | 1   | Auto mode (Default / Quiet / Efficient)          | publishes select              | `select.…_auto_mode`                       |
 | `0x10` | 2   | Efficiency room size raw LE16 (× 10.764 × 1.3 = m²) | publishes number          | `number.…_auto_mode_room_size`             |
