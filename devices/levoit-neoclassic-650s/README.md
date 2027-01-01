@@ -95,9 +95,14 @@ same, add this to the `ota:` entry:
 1. Take off the tank and empty the water from the base.
 2. Remove the 5 screws in the bottom of the base. Two of them are under rubber
    feet. The feet come out easily and go back in afterwards.
-3. Remove the 2 screws that hold the front display assembly.
+3. Remove the 2 screws that hold the front display assembly (ringed here):
+
+   <img src="images/05-inside-base.jpg" width="420" alt="The base from below without its bottom: the control board at the top with the two screws of the display assembly ringed, and the mains supply, the fan and the mist generator in the base">
+
 4. Remove the 2 screws that hold the display and buttons to the control board
-   (Figures 1 and 2).
+   (ringed here; the board is in Figures 1 and 2):
+
+   <img src="images/06-display-screws.jpg" width="420" alt="The back of the control board with the two screws that hold the display and buttons ringed">
 
 ### Figure 1 — Control board, front
 
