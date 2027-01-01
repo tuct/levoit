@@ -1,0 +1,249 @@
+{
+  "title": "NeoClassic 650S",
+  "photo": "images/03-wifi-board.jpg",
+  "crop": [
+    300,
+    0,
+    1600,
+    1300
+  ],
+  "source": "Points from Figure 4 of the guide: holes 4 and 6 and pins A and B were used on a unit, hole 5 (EN) is the board label only. Nobody has tried this wiring.",
+  "xiao_source": "XIAO pins: set rx_pin and tx_pin as in the guide.",
+  "layout": {
+    "board_width": 1000,
+    "xiao_x": 1290,
+    "route": "sides",
+    "power_exit": "down"
+  },
+  "points": {
+    "V33": {
+      "at": [
+        1370,
+        987
+      ],
+      "label": "hole 6 (3V3)",
+      "name": "hole 6",
+      "tag_text": "3V3",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "GND": {
+      "at": [
+        1362,
+        750
+      ],
+      "label": "hole 4 (GND)",
+      "name": "hole 4",
+      "tag_text": "GND",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ],
+      "via": [
+        [
+          1432,
+          750
+        ],
+        [
+          1432,
+          1180
+        ]
+      ]
+    },
+    "EN": {
+      "at": [
+        1372,
+        872
+      ],
+      "label": "hole 5 (EN)",
+      "tag": [
+        -16,
+        0,
+        "rm"
+      ]
+    },
+    "MCU_TX": {
+      "at": [
+        1492,
+        530
+      ],
+      "label": "MCU TX, pin B (module GPIO18, ESP RX)",
+      "tag_text": "B: MCU TX",
+      "tag": [
+        0,
+        20,
+        "mt"
+      ]
+    },
+    "MCU_RX": {
+      "at": [
+        1490,
+        400
+      ],
+      "label": "MCU RX, pin A (module GPIO19, ESP TX)",
+      "tag_text": "A: MCU RX",
+      "tag": [
+        0,
+        -20,
+        "mb"
+      ]
+    }
+  },
+  "power": [
+    {
+      "point": "V33",
+      "name": "hole 6",
+      "volts": "3.3 V"
+    }
+  ],
+  "gnd": {
+    "point": "GND",
+    "name": "hole 4"
+  },
+  "en_gnd": "GND",
+  "xiao": {
+    "c3": {
+      "rx": "D3",
+      "tx": "D2"
+    },
+    "s3": {
+      "rx": "D4",
+      "tx": "D3"
+    }
+  },
+  "flash": {
+    "boot": "power",
+    "power": "V33",
+    "txd0": "TXD0",
+    "rxd0": "RXD0",
+    "io0": "IO0",
+    "touch": "SHIELD",
+    "layout": {
+      "board_width": 900,
+      "adapter_x": 1260,
+      "route": "sides",
+      "short_touch_tags": true
+    },
+    "points": {
+      "IO0": {
+        "at": [
+          1355,
+          395
+        ],
+        "label": "hole 1 (IO0)",
+        "tag": [
+          0,
+          -20,
+          "mb"
+        ]
+      },
+      "RXD0": {
+        "at": [
+          1360,
+          518
+        ],
+        "label": "hole 2 (RXD0)",
+        "tag_text": "RXD0",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ],
+        "via": [
+          [
+            1425,
+            518
+          ],
+          [
+            1425,
+            465
+          ]
+        ]
+      },
+      "TXD0": {
+        "at": [
+          1362,
+          633
+        ],
+        "label": "hole 3 (TXD0)",
+        "tag_text": "TXD0",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ],
+        "via": [
+          [
+            1425,
+            633
+          ],
+          [
+            1425,
+            588
+          ]
+        ]
+      },
+      "GND": {
+        "at": [
+          1362,
+          750
+        ],
+        "label": "hole 4 (GND)",
+        "name": "hole 4",
+        "tag_text": "GND",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ],
+        "via": [
+          [
+            1425,
+            750
+          ],
+          [
+            1425,
+            702
+          ]
+        ]
+      },
+      "V33": {
+        "at": [
+          1370,
+          987
+        ],
+        "label": "hole 6 (3V3)",
+        "name": "hole 6",
+        "tag_text": "3V3",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ]
+      },
+      "SHIELD": {
+        "at": [
+          1060,
+          405
+        ],
+        "label": "module shield (GND)",
+        "tag_text": "shield = GND",
+        "tag": [
+          -16,
+          0,
+          "rm"
+        ],
+        "short": "shield"
+      }
+    }
+  },
+  "chip": "esp32c3",
+  "board": {
+    "version": "NYD-450S&650S, L20250820L",
+    "read_on": "the control board next to K3"
+  }
+}
