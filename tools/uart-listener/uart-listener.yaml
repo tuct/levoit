@@ -1,7 +1,15 @@
 # Passive listener for the two UART lines between a Levoit MCU and its
-# Wi-Fi module. It only receives: connect its two RX pins and GND, nothing
-# else. It logs every frame with its start time over USB; record.py writes
-# the log to a capture file. Refer to README.md.
+# Wi-Fi module. It only receives: it has no TX pin. It logs every frame with
+# its start time, over Wi-Fi and USB; record.py writes the log to a capture
+# file. Refer to README.md.
+#
+# The pins are the default wiring of the ESP32-C3 configs (for example
+# devices/levoit-vital200s/levoit-vital200s-c3.yaml): a XIAO ESP32-C3 that
+# is already wired for the device listens without new wires.
+
+substitutions:
+  mcu_tx_pin: GPIO5  # XIAO D3, the RX pin of the device configs (MCU TX, MCU->ESP)
+  esp_tx_pin: GPIO6  # XIAO D4, the TX pin of the device configs (MCU RX, ESP->MCU)
 
 esphome:
   name: uart-listener
@@ -23,6 +31,21 @@ logger:
   # A frame of 512 bytes is one log line of approximately 1,600 characters.
   tx_buffer_size: 2048
 
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "UART-Listener"
+    password: !secret wifi_ap_password
+
 uart_listener:
-  mcu_tx_pin: GPIO3  # XIAO D1, to the MCU TX line (MCU->ESP)
-  esp_tx_pin: GPIO4  # XIAO D2, to the ESP TX line (ESP->MCU)
+  mcu_tx_pin: ${mcu_tx_pin}
+  esp_tx_pin: ${esp_tx_pin}

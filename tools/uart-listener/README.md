@@ -17,56 +17,88 @@ The output has the same format as the decoded Logic 2 captures in
 
 ## What you need
 
-- A spare ESP32 board. The configuration is for the Seeed XIAO ESP32-C3. Other
-  ESP32 boards also work, refer to [Other boards](#other-boards).
-- A USB cable to the computer.
-- Three wires.
-- ESPHome (the listener compiles with ESPHome 2026.11.3), and Python 3 with
-  `pyserial`. ESPHome installs `pyserial`.
+- A spare ESP32 board. The configuration is for the Seeed XIAO ESP32-C3, on
+  the pins of the device configs. Other ESP32 boards also work, refer to
+  [Other boards](#other-boards).
+- A `secrets.yaml` adjacent to `uart-listener.yaml`, with the keys of
+  [`secrets-example.yaml`](secrets-example.yaml). Do not commit it.
+- ESPHome (the listener compiles with ESPHome 2026.11.3), and Python 3.
+  For a recording over USB, Python also needs `pyserial`. ESPHome installs it.
 
 ## Wiring
 
 | Listener pin | Connect to |
 |---|---|
-| GPIO3 (XIAO D1) | The MCU TX line (MCU->ESP) |
-| GPIO4 (XIAO D2) | The ESP TX line (ESP->MCU), which is the MCU RX line |
+| GPIO5 (XIAO D3) | The MCU TX line (MCU->ESP) |
+| GPIO6 (XIAO D4) | The ESP TX line (ESP->MCU), which is the MCU RX line |
 | GND | GND of the device |
 
-The device README shows the pads of the two lines. They are the same pads
-that your own ESP32 uses in the section "Add your own ESP32".
+These are the RX and TX pins of the ESP32-C3 device configs (for example
+[`levoit-vital200s-c3.yaml`](../../devices/levoit-vital200s/levoit-vital200s-c3.yaml)).
+A XIAO ESP32-C3 that is wired as in the section "Add your own ESP32" of the
+device README is already connected. The listener uses its TX wire as a
+second RX.
+
+> **WARNING:** Do not bridge EN and GND on the debug header. The bridge holds
+> the stock module in reset. The stock module must control the device while
+> the listener records.
 
 > **WARNING:** Do not connect a TX pin of the listener to the device. A second
 > transmitter on a line corrupts the frames between the MCU and the module.
+> The listener configuration has no TX pin.
 
-> **CAUTION:** Do not connect the 5V or 3.3V of the device to the listener. Supply the listener
-> from USB only. Two supplies on one board can cause damage.
-
-> **CAUTION:** Do not bridge EN and GND on the debug header. The module must
-> keep control of the device while the listener records.
+> **CAUTION:** Supply the listener from one source only: the 5V of the device
+> (as in "Add your own ESP32"), or USB. Do not connect USB while the 5V of the
+> device is connected. Two supplies on one board can cause damage.
 
 ## Procedure
 
-1. Connect the listener to the computer with the USB cable.
+Over Wi-Fi, with the 5V of the device as the supply:
+
+1. Connect the listener to the computer with the USB cable. Do not connect
+   it to the device yet.
 2. Flash the listener:
    ```
    esphome run tools/uart-listener/uart-listener.yaml
    ```
 3. Disconnect the USB cable.
-4. Connect the three wires, as the table in [Wiring](#wiring) shows.
-5. Connect the USB cable again.
-6. Start the recorder. Use the serial port of the listener (for example
-   `COM5` on Windows or `/dev/ttyACM0` on Linux):
+4. Connect the listener to the device, as the table in [Wiring](#wiring) shows.
+5. Remove the bridge between EN and GND, if there is one.
+6. Connect the power of the device.
+7. Start the recorder:
    ```
-   python tools/uart-listener/record.py --port COM5 --title "Vital 200S cold_boot" cold_boot.txt
+   python tools/uart-listener/record.py --esphome tools/uart-listener/uart-listener.yaml --title "Vital 200S cold_boot" cold_boot.txt
    ```
-7. Do the action on the device (for example, connect the power).
-8. Press Ctrl+C to stop the recorder.
+8. Do the action on the device.
+9. Press Ctrl+C to stop the recorder.
+
+If the recorder cannot find the listener by name, add
+`--device <IP address>`. After the first flash, you can flash the listener
+over Wi-Fi.
+
+Over USB, with USB as the only supply: connect only the two lines and GND.
+In step 7, use `--port COM5` (or `/dev/ttyACM0` on Linux) instead of
+`--esphome ...`.
+
+The recorder gets only the lines after it connects. If the listener made
+lines before that, the header of the capture file gives their number.
+
+To record a cold boot of the device, the listener must run before the device
+gets power:
+
+1. Disconnect the 5V wire of the listener from the device.
+2. Connect the listener to the computer with the USB cable.
+3. Start the recorder with `--port`.
+4. Connect the power of the device.
+
+With the 5V of the device as the supply, the listener starts at the same
+time as the MCU, and it does not receive the first frames.
 
 The recorder writes two files:
 
 - `cold_boot.txt`: the frames, one frame on each line.
 - `cold_boot.txt.log`: the raw log of the listener. To make the capture file
-  again from the log, use `--log cold_boot.txt.log` instead of `--port`.
+  again from the log, use `--log cold_boot.txt.log` instead of `--esphome` or `--port`.
 
 The header of the capture file gives the number of frames. It also shows
 problems:

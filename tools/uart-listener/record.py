@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Write the log of the UART listener to a capture file.
 
+Live, over Wi-Fi through `esphome logs` (stop with Ctrl+C):
+    python tools/uart-listener/record.py --esphome tools/uart-listener/uart-listener.yaml cold_boot.txt
+
 Live, from the listener's USB port (stop with Ctrl+C):
     python tools/uart-listener/record.py --port COM5 cold_boot.txt
 
@@ -16,6 +19,7 @@ capture can be made again with --log.
 
 import argparse
 import re
+import subprocess
 import sys
 
 LINE = re.compile(
@@ -49,6 +53,9 @@ class Capture:
                 self.notes.append(w.group(1))
             return None
         no, t_us, d, kind, hexs = int(m[1]), int(m[2]), m[3], m[4], m[5]
+        if self.last_no is None and no > 0:
+            self.notes.append(f"the first recorded line is listener line {no}: "
+                              f"{no} earlier lines came before the recorder connected")
         if self.last_no is not None and no != self.last_no + 1:
             if no <= self.last_no:
                 self.notes.append(f"listener restarted at line {len(self.rows) + 1}")
@@ -125,18 +132,51 @@ def from_port(cap, port, baud, log_path):
     ser.close()
 
 
+def record_lines(cap, lines, log_path):
+    with open(log_path, "w", encoding="utf-8", newline="\n") as log:
+        try:
+            for text in lines:
+                log.write(text + "\n")
+                log.flush()
+                row = cap.add(text)
+                if row:
+                    print(f"{row[0]:9.4f}  {row[1]}  {row[2][:60]}{row[3]}", file=sys.stderr)
+        except KeyboardInterrupt:
+            pass
+
+
+def from_esphome(cap, yaml_path, device, log_path):
+    cmd = [sys.executable, "-m", "esphome", "logs", yaml_path, "--device", device]
+    print("Running: " + " ".join(cmd) + ". Press Ctrl+C to stop.", file=sys.stderr)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            encoding="utf-8", errors="replace")
+    try:
+        record_lines(cap, (line.rstrip("\r\n") for line in proc.stdout), log_path)
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--esphome", metavar="YAML", help="record over Wi-Fi with `esphome logs YAML`")
     src.add_argument("--port", help="the listener's serial port, for example COM5 or /dev/ttyACM0")
     src.add_argument("--log", help="a saved log of the listener")
+    ap.add_argument("--device", default="OTA",
+                    help="with --esphome: the listener's IP address or host name (default: its name)")
     ap.add_argument("--baud", type=int, default=115200, help="serial speed of the logger (USB ignores it)")
     ap.add_argument("--title", help="first header line, for example 'Vital 200S cold_boot'")
     ap.add_argument("out", help="the capture file to write, for example cold_boot.txt")
     a = ap.parse_args()
 
     cap = Capture()
-    if a.port:
+    if a.esphome:
+        from_esphome(cap, a.esphome, a.device, a.out + ".log")
+    elif a.port:
         from_port(cap, a.port, a.baud, a.out + ".log")
     else:
         with open(a.log, encoding="utf-8", errors="replace") as f:
