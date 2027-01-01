@@ -177,6 +177,10 @@ sensor:
     type: aqi_index
   - platform: levoit
     levoit: dev
+    name: "air_quality_percent"
+    type: air_quality_percent
+  - platform: levoit
+    levoit: dev
     name: "ambient_light"
     type: ambient_light
   - platform: levoit

@@ -305,6 +305,21 @@ static Bytes vital_status(std::initializer_list<uint8_t> tlvs) {
   return f;
 }
 
+// TLV 0x0A: on the Vital 200S and Eleva 300X an air quality percent (the
+// "Vital 200s" sheet, rows 76-143), no sensor error; other models unchanged.
+static void test_vital_air_quality_percent() {
+  for (const char *model : {"VITAL200S", "ELEVA300X"}) {
+    Rig rig(model);
+    rig.feed(vital_status({0x09, 0x01, 0x02, 0x0A, 0x01, 0x53, 0x0B, 0x02, 0x1D, 0x00}), 1000);
+    CHECK(rig.host.sensors[SensorType::AIR_QUALITY_PERCENT] == 83);  // PM2.5 29, row 78
+    CHECK(rig.host.texts.count(TextSensorType::ERROR_MESSAGE) == 0);
+  }
+  Rig v100("VITAL100S");
+  v100.feed(vital_status({0x0A, 0x01, 0x00}), 1000);
+  CHECK(v100.host.sensors.count(SensorType::AIR_QUALITY_PERCENT) == 0);
+  CHECK(v100.host.texts[TextSensorType::ERROR_MESSAGE] == "Sensor Error");
+}
+
 static void test_vital_display_and_pm25() {
   Rig v200("VITAL200S");
   v200.feed(vital_status({0x06, 0x01, 0x01, 0x07, 0x01, 0x01, 0x0B, 0x02, 0x0C, 0x00}), 1000);
@@ -2601,6 +2616,7 @@ int main() {
   test_refused_command();
   test_core200s_query_reply();
   test_vital_display_and_pm25();
+  test_vital_air_quality_percent();
   test_filter_stock_calc();
   test_capabilities();
   test_set_filter_percent();

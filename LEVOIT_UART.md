@@ -258,7 +258,7 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x07` | 1 | Display state | display on/off state | — |
 | `0x08` | 1 | Unknown | — | — |
 | `0x09` | 1 | AQI | `0x01`–`0x04` | `aqi` sensor |
-| `0x0A` | 1 | Air quality detail | `0x00`=sensor error, non-zero=ok | `error_message` |
+| `0x0A` | 1 | Air quality percent | 100 in clean air, falls as PM2.5 rises (Vital 200S, Eleva 300X; #272). Other models: `0x00`=sensor error, non-zero=ok | `air_quality_percent` sensor (Vital 200S, Eleva 300X), else `error_message` |
 | `0x0B` | 2 | PM2.5 | LE16 µg/m³ | `pm25` sensor |
 | `0x0C` | 2 | PM1.0 raw | LE16 raw count *(Sprout only)* | `pm1_0` sensor |
 | `0x0D` | 2 | PM10 raw | LE16 raw count *(Sprout only)* | `pm10` sensor |

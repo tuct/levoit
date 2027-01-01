@@ -103,7 +103,7 @@ Status `5500` (MCU → ESP, approximately every second):
 | `05` | fan speed setting | 1–4 (kept while in auto/sleep) |
 | `06` | display illuminated | 1 on, 0 off (sleep turns it off after ~3 s) |
 | `09` | air-quality level | 1–4 |
-| `0a` | air-quality detail | counts up slowly on the Eleva, meaning TBD |
+| `0a` | air quality percent | 100 in clean air, falls as PM2.5 rises (#272: PM2.5 1 → 99, 105 → 69, 558 → 18). It counted up in an earlier capture because the air got cleaner |
 | `0b` / `0c` / `0d` | PM2.5 / PM1 / PM10 | µg/m³ |
 | `0e` | child lock | 0/1 |
 | `13` | light detection | 0/1 |

@@ -244,6 +244,18 @@ namespace levoit
           break;
         case 0x0A:
           ESP_LOGV(TAG_VITAL, "AirQualityDetail=%u", (unsigned)t.value_u32);
+          // Vital 200S, Eleva 300X: an air quality percent, 100 in clean air,
+          // falling as PM2.5 rises (Levoit Uart Communication.xlsx, "Vital 200s"
+          // rows 76-143: PM2.5 1 -> 100, 29 -> 83, 55 -> 70, 122 -> 65; the stock
+          // 200S names it aq_percent, #272; the Eleva curve is the same in the
+          // devices/levoit-eleva-300x/uart/saleae captures, decoded in #272).
+          // Not a sensor error at 0.
+          if (model == ModelType::VITAL200S || model == ModelType::ELEVA300X)
+          {
+            if (self != nullptr && t.value_u32 <= 100)
+              self->publish_sensor(SensorType::AIR_QUALITY_PERCENT, (unsigned)t.value_u32);
+            break;
+          }
           if( self != nullptr){
             if((unsigned)t.value_u32 == 0){
               self->publish_text_sensor(TextSensorType::ERROR_MESSAGE, "Sensor Error");
