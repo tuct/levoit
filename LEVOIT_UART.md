@@ -364,10 +364,12 @@ Vital commands use flat TLV payloads (the same tag/len/value format as status).
 
 ### Vital 200S, original module
 
-This section comes from one capture of a Vital 200S with its original module,
+This section comes from captures of a Vital 200S with its original module,
 made with the [UART listener](./tools/uart-listener/README.md):
-[`boot.txt`](./devices/levoit-vital200s/uart/listener/boot.txt). It shows the
-start of the module, pairing, and the connection to the VeSync app.
+[`boot.txt`](./devices/levoit-vital200s/uart/listener/boot.txt) shows the
+start of the module, pairing, and the connection to the VeSync app;
+[`filter_reset_from_device.txt`](./devices/levoit-vital200s/uart/listener/filter_reset_from_device.txt)
+shows a filter reset on the panel.
 
 - **ACK:** `A5 12 <MCU seq> 04 00 <cs> 02 xx xx 00`. The ACK carries the MCU's
   sequence number, as on the Vital 100S. All 37 ACKs in the capture have this
@@ -390,6 +392,11 @@ start of the module, pairing, and the connection to the VeSync app.
   `02 04 55 {01 01 64}`, `02 19 50 {01 04 00 00 00 00}`,
   `02 40 51 {01 01 00}`, `02 02 55 {02 01 00 03 02 00 00}`,
   `02 00 50 {01 01 01}`.
+- **Filter reset on the panel:** the MCU sends `02 05 55 {03 01 00}`
+  (755.4065), as on the Eleva 300X and the Vital Pet Pro. The module only
+  sends the ACK. It sends no filter % to the MCU, in 13 minutes or after the
+  reset. No value in the status push changes at the reset: the filter life
+  is on the module.
 
 ---
 
