@@ -389,14 +389,20 @@ They have no implementation in `vital_commands.cpp`:
 |--------------|-------------------------------------------------------------------------------------|----------------------------------------------------|
 | `02 01 50`   | empty payload                                                                       | unknown (single dispatcher reference)              |
 | `02 04 50`   | various                                                                             | timer-related (4 references)                       |
-| `02 04 51`   | `{01 01 byte}` (single value)                                                       | possible filter status indicator                   |
-| `02 05 51`   | `{01 01 a, 02 01 b}` (two bytes)                                                    | possible filter calibration                        |
-| `02 07 51`   | empty payload (query)                                                               | probable read-back paired with `02 04 51` / `02 05 51` |
-| `02 41 51`   | `{01 01 byte}`                                                                      | child-lock variant                                 |
-| `02 44 51`   | unknown call site                                                                   | unknown                                            |
-| `02 01 55`   | empty payload (single site)                                                         | unknown — looks like a "request status" trigger    |
-| `02 05 55`   | site A: `{01 01 byte}`; site B: `{03 00}` empty-value query                         | orthogonal to preferences — refer to §5.2          |
-| `02 0A 55`   | single site                                                                         | Sprout-family overlap (white-noise on Sprout) — unused on Vital |
+| `02 04 51`   | `{01 01 byte}` (single value)                                                       | production test state ¹ |
+| `02 05 51`   | `{01 01 a, 02 01 b}` (two bytes)                                                    | production test result (status, error code) ¹ |
+| `02 07 51`   | empty payload (query)                                                               | UART self-test ¹ |
+| `02 41 51`   | `{01 01 byte}`                                                                      | MCU reboot, not a child-lock variant ¹ |
+| `02 44 51`   | unknown call site                                                                   | factory Wi-Fi self-test, MCU → ESP ¹ |
+| `02 01 55`   | empty payload (single site)                                                         | status query; the `0x12` ACK carries the full status ² |
+| `02 05 55`   | site A: `{01 01 byte}`; site B: `{03 00}` empty-value query                         | Check Filter LED (tag `0x01`) and filter reset (tag `0x03`) ² — refer to §5.2 |
+| `02 0A 55`   | single site                                                                         | factory FCT Wi-Fi status (region, ESP firmware version), not Sprout white noise ¹ |
+
+¹ From the decompile in [#272](https://github.com/tuct/levoit/issues/272).
+No capture shows the frame.
+
+² From the decompile in #272. Vital Pet Pro captures show the frame. No
+Vital 100S or 200S capture shows it yet.
 
 For the function-entry PCs and call-site PCs of each key, refer to
 [`STOCK_FIRMWARE_FINDINGS.md` §3.3](./STOCK_FIRMWARE_FINDINGS.md#33-identified-key--cmd-mappings)
@@ -425,9 +431,12 @@ The full evidence is in
 It includes the explicit "Hypothesis (based on call-site context,
 unverified)" qualification.
 
-To confirm or refute the filter-monitor hypothesis, a capture of this
-CMD during a stock-firmware filter-life event is necessary. Refer to
-§7 gap #5.
+The decompile in #272 replaces this hypothesis. Tag `0x01` turns the
+Check Filter LED on or off, and tag `0x03` resets the filter. The MCU
+sends tag `0x03` when the panel filter reset is pressed. The stock ESP
+calculates the filter life itself, so the CMD carries no measurement.
+Refer to
+[`STOCK_FIRMWARE_FINDINGS.md` §6.5](./STOCK_FIRMWARE_FINDINGS.md#65-update-from-the-272-decompile).
 
 ### 5.3 Stock-firmware filter functionality not yet covered
 
@@ -444,11 +453,10 @@ DROM string pool of the stock image:
 | Cleaning-before-bed feature      | `cleaningBeforeBe[d]`                                                                    | Not surfaced.                                                                                          |
 | Pet mode (`enterPetMode`)        | symbol present in stock binary                                                           | Covered as `fan.…` preset "Pet"                                                                       |
 
-Filter monitoring appears to be behind the `02 05 55` channel
-(§5.2). The status push does not carry filter-hours or
-dust-percent data. To read the actual filter measurements of the MCU,
-a query/response transaction on a separate CMD is necessary. The
-current status-push parser cannot do it.
+The strings above belong to the filter calculation of the stock ESP,
+not of the MCU (#272). The MCU has no filter measurement to read. The
+`02 05 55` channel only sets the Check Filter LED and resets the
+filter (§5.2).
 
 ---
 
@@ -571,14 +579,14 @@ The table ranks the gaps by user-visible utility (high → low).
 | 1a | Bulk-prefs SET — WN cluster (TLVs `0x1C`/`0x1D`/`0x1E`)                     | CMD `02 02 55` tags `0x08`/`0x09`/`0x0A`                                            | Writable entities for wn_enabled / wn_min / wn_fan                                               | 15 min         | None for Vital 200S Pro | **NOT IMPLEMENTED.** Vital 200S Pro has no white-noise hardware. The cluster is cache-only on this model and echoed back unchanged in every `setBulkPrefs` write (the MCU still requires all 12 TLVs in the bulk frame, per §4). Future Sprout work would add these entities and reuse the same SET path. |
 | 2 | Auto-mode profile (TLV `0x12`)                                               | `0x12` status push                                                                  | sensor or text_sensor; meaning unclear (likely a sub-state of `0x0F`)                            | 15 min         | Low–Medium    | OPEN — currently logged only.                                                                                                  |
 | 3 | Wi-Fi LED state read-back (TLV `0x16`)                                       | `0x16` status push                                                                  | switch or sensor; component sets the LED through `setWifiLed*` but never reads it                    | 15 min         | Low           | OPEN — currently logged only.                                                                                                  |
-| 4 | Display state vs Display illuminated (TLV `0x07` vs `0x06`)                  | `0x07` status push                                                                  | possibly a `_display_state` sensor distinguishing "off / dim / full / forced-off-by-light-detect" | 15 min         | Low           | OPEN — `0x07` currently logged only.                                                                                           |
-| 5 | Filter actual usage hours / dust % — MCU-side measurement                    | Suspected CMD `02 05 55` filter-monitor channel (§5.2)                              | sensor exposing MCU-reported filter use vs the component's CADR-based estimate                   | 2–4 h          | Medium        | OPEN — would replace the heuristic with the real number. Requires a new query / response handler.                              |
+| 4 | Display state vs Display illuminated (TLV `0x07` vs `0x06`)                  | `0x07` status push                                                                  | possibly a `_display_state` sensor distinguishing "off / dim / full / forced-off-by-light-detect" | 15 min         | Low           | CLOSED — `0x07` publishes the display switch, `0x06` is logged only.                                                          |
+| 5 | Filter actual usage hours / dust % — MCU-side measurement                    | CMD `02 05 55` (§5.2)                                                               | sensor exposing MCU-reported filter use vs the component's CADR-based estimate                   | 2–4 h          | Medium        | NOT APPLICABLE — the stock ESP calculates the filter life itself, and `02 05 55` carries no measurement (#272). The LED and the panel reset stay open. |
 | 6 | Device ID (TLV `0x00`)                                                       | `0x00` status push                                                                  | none needed; ESPHome handles `unique_id` differently                                              | 0              | None          | NOT APPLICABLE — gap reframed as out-of-scope rather than open.                                                                |
 | 7 | Filter calibration / algorithm version                                       | DROM strings only; no observed TLV (§5.3)                                           | —                                                                                                | unknown        | Low           | OPEN — diagnostic value only; not in any status push or known CMD.                                                             |
 | 8 | Pet mode / Sleep / Auto / Manual as writable select                          | Already through `fan.set_preset_mode`                                               | —                                                                                                | 0              | covered       | COVERED — no change.                                                                                                           |
 
 The single high-priority gap (#1, bulk-prefs SET) is now CLOSED.
-The remaining open gaps (#2, #3, #4, #5, #7) are incremental polish,
+Gap #4 is CLOSED too. The remaining open gaps (#2, #3, #7) are incremental polish,
 or they require new MCU channels that are not identified yet. Gap #1a
 (WN cluster) is a Sprout-tracked item, not a Vital 200S Pro gap.
 
