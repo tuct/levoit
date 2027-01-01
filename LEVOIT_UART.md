@@ -272,7 +272,7 @@ Each block is `[tag:1] [len:1] [value:len]`.
 | `0x17` | 1 | Dark detected | ambient light sensor | — |
 | `0x18` | 1 | Sleep mode type | `0x00`=Default, `0x01`=Custom | `sleep_preference` select |
 | `0x19` | 1 | Quick clean enabled | `0x00`/`0x01` | `quick_clean` switch |
-| `0x1A` | 2 | Quick clean minutes | LE16 | `quick_clean_minutes` number |
+| `0x1A` | 2 | Quick clean minutes | LE16, the app goes up to 239 | `quick_clean_minutes` number |
 | `0x1B` | 1 | Quick clean fan speed | `0x00`=Minimum, `0x01`–`0x04` | `quick_clean_fan_speed` select |
 | `0x1C` | 1 | White noise enabled | `0x00`/`0x01` | `white_noise` switch |
 | `0x1D` | 2 | White noise minutes | LE16, the app goes up to 239 | `white_noise_minutes` number |
@@ -412,7 +412,7 @@ command tag + `0x14`.
 |-------------|------------|-------------|--------|-------------|
 | `0x04` | `0x18` | Default / Custom | `01`=Custom | all |
 | `0x05` | `0x19` | Quick Clean on/off | `01`=on | all |
-| `0x06` | `0x1A` | Quick Clean timer | LE16 minutes | 96.9 |
+| `0x06` | `0x1A` | Quick Clean timer | LE16 minutes, maximum 239 in the app | 96.9 |
 | `0x07` | `0x1B` | Quick Clean fan speed | `00`=Minimum, `01`–`04` | 96.9, 543.6 |
 | `0x08` | `0x1C` | White Noise on/off | `01`=on | all |
 | `0x09` | `0x1D` | White Noise timer | LE16 minutes, maximum 239 in the app | 102.1 |

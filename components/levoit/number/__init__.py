@@ -110,14 +110,14 @@ TYPE_RANGE = {
         CONF_ICON: "mdi:fan",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    # The app stops at 3 h 59 min
+    # The app stops at 3 h 59 min for white noise and quick clean
     "white_noise_minutes": (1.0, 239.0, 1.0, {
         CONF_DEVICE_CLASS: "duration",
         CONF_UNIT_OF_MEASUREMENT: "min",
         CONF_ICON: "mdi:waveform",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    "quick_clean_minutes": (1.0, 719.0, 1.0, {
+    "quick_clean_minutes": (1.0, 239.0, 1.0, {
         CONF_DEVICE_CLASS: "duration",
         CONF_UNIT_OF_MEASUREMENT: "min",
         CONF_ICON: "mdi:broom",
