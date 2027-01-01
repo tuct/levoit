@@ -101,6 +101,8 @@ class UartListener : public Component
     size_t history_bytes_{0};
     size_t cursor_{0};  // the next history line to log
     uint8_t subscribers_{0};
+    uint32_t last_loop_ms_{0};
+    uint32_t replay_credit_ms_{0};
     uint16_t boot_id_{0};
 };
 

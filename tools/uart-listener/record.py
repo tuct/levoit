@@ -10,11 +10,16 @@ Live, from the listener's USB port (stop with Ctrl+C):
 From a log that is already saved (for example `esphome logs ... > x.log`):
     python tools/uart-listener/record.py --log x.log cold_boot.txt
 
+From two or more saved logs of the same listener, merged:
+    python tools/uart-listener/record.py --log a.log --log b.log cold_boot.txt
+
 The capture file has the format of the decoded Logic 2 captures: a header,
 then one frame on each line, time (s), direction, raw bytes. Times are
 seconds since the listener started. A line that is not a valid frame has a
 note after the bytes. The listener sends its history again to each new log
-client; the lines the recorder already has are dropped.
+client. The recorder keeps each listener line one time, by its boot id and
+line number: a line that a replay or another log has again is dropped, and a
+line that was missing fills its gap. The lines are written in their order.
 When recording live, the raw log is also written to <capture>.log (or to
 --raw-log), so the capture can be made again with --log. The raw log holds
 the host name and IP address of the listener: do not commit it.
@@ -42,54 +47,65 @@ def checksum_ok(b):
 
 class Capture:
     def __init__(self):
+        self.boots = []  # boot ids in the order they first came
+        self.lines = {}  # boot id -> {line number: (kind, time, direction, hex)}
+        self.warnings = []
         self.rows = []
         self.notes = []
-        self.boot = None
-        self.last_no = None
-        self.counts = {"frames": 0, "bad": 0, "partial": 0, "raw": 0, "lost": 0}
+        self.counts = {}
+
+    @staticmethod
+    def _note(kind, hexs):
+        if kind == "F":
+            return "" if checksum_ok(bytes.fromhex(hexs)) else "\t(bad checksum)"
+        return "\t(partial frame)" if kind == "P" else "\t(not a frame)"
 
     def add(self, text):
+        """Keep one listener line; return its row if it is a new frame line."""
         text = ANSI.sub("", text)
         m = LINE.search(text)
         if not m:
             w = WARN.search(text)
             if w:
-                self.notes.append(w.group(1))
+                self.warnings.append(w.group(1))
             return None
         boot, no, t_us, d, kind, hexs = m[1], int(m[2]), int(m[3]), m[4], m[5], m[6] or ""
-        if boot != self.boot:
-            if self.boot is not None:
+        if boot not in self.lines:
+            self.boots.append(boot)
+            self.lines[boot] = {}
+        if no in self.lines[boot]:
+            return None  # the history again, or a second log: already kept
+        self.lines[boot][no] = (kind, t_us / 1e6, d, hexs)
+        if kind == "S":
+            return None
+        return (t_us / 1e6, DIRECTION[d], hexs, self._note(kind, hexs))
+
+    def finalize(self):
+        """Put the kept lines in order and count the frames, gaps and problems."""
+        self.rows, self.notes = [], []
+        c = self.counts = {"frames": 0, "bad": 0, "partial": 0, "raw": 0, "lost": 0}
+        for i, boot in enumerate(self.boots):
+            nos = sorted(self.lines[boot])
+            if i > 0:
                 self.notes.append(f"the listener started again before line {len(self.rows) + 1}; "
                                   "times start at 0 again")
-            self.boot, self.last_no = boot, None
-        elif no <= self.last_no:
-            return None  # the history again, for a new log client: already recorded
-        if self.last_no is None and no > 0:
-            self.notes.append(f"the first recorded line is listener line {no}: the {no} lines "
-                              "before it are no longer in the history of the listener")
-        if self.last_no is not None and no > self.last_no + 1:
-            self.counts["lost"] += no - self.last_no - 1
-        self.last_no = no
-        t = t_us / 1e6
-        if kind == "S":
-            self.notes.append(f"the listener receives from {t:.4f} s after it started")
-            return None
-        b = bytes.fromhex(hexs)
-        note = ""
-        if kind == "F":
-            self.counts["frames"] += 1
-            if not checksum_ok(b):
-                self.counts["bad"] += 1
-                note = "\t(bad checksum)"
-        elif kind == "P":
-            self.counts["partial"] += 1
-            note = "\t(partial frame)"
-        else:
-            self.counts["raw"] += 1
-            note = "\t(not a frame)"
-        row = (t, DIRECTION[d], hexs, note)
-        self.rows.append(row)
-        return row
+            if nos[0] > 0:
+                self.notes.append(f"the first recorded line is listener line {nos[0]}: the {nos[0]} lines "
+                                  "before it are no longer in the history of the listener")
+            c["lost"] += nos[-1] - nos[0] + 1 - len(nos)
+            for no in nos:
+                kind, t, d, hexs = self.lines[boot][no]
+                if kind == "S":
+                    self.notes.append(f"the listener receives from {t:.4f} s after it started")
+                    continue
+                note = self._note(kind, hexs)
+                if kind == "F":
+                    c["frames"] += 1
+                    c["bad"] += note != ""
+                else:
+                    c["partial" if kind == "P" else "raw"] += 1
+                self.rows.append((t, DIRECTION[d], hexs, note))
+        self.notes += self.warnings
 
     def text_rows(self):
         """Lines whose payload holds 6 or more printable characters in a row."""
@@ -100,6 +116,7 @@ class Capture:
         return found
 
     def write(self, path, title):
+        self.finalize()
         c = self.counts
         summary = f"{c['frames']} frames, " + (
             "every checksum valid" if c["bad"] == 0 else f"{c['bad']} with a bad checksum"
@@ -181,7 +198,8 @@ def main():
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--esphome", metavar="YAML", help="record over Wi-Fi with `esphome logs YAML`")
     src.add_argument("--port", help="the listener's serial port, for example COM5 or /dev/ttyACM0")
-    src.add_argument("--log", help="a saved log of the listener")
+    src.add_argument("--log", action="append",
+                     help="a saved log of the listener; give it more than one time to merge logs")
     ap.add_argument("--device", default="OTA",
                     help="with --esphome: the listener's IP address or host name (default: its name)")
     ap.add_argument("--baud", type=int, default=115200, help="serial speed of the logger (USB ignores it)")
@@ -197,9 +215,11 @@ def main():
     elif a.port:
         from_port(cap, a.port, a.baud, raw_log)
     else:
-        with open(a.log, encoding="utf-8", errors="replace") as f:
-            for line in f:
-                cap.add(line.rstrip("\r\n"))
+        for path in a.log:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    cap.add(line.rstrip("\r\n"))
+    cap.finalize()
     if not cap.rows:
         sys.exit("No listener lines found.")
     summary = cap.write(a.out, a.title or a.out.rsplit(".", 1)[0])

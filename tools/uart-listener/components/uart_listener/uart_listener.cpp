@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "esphome/core/defines.h"
+#include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
 #ifdef USE_API
@@ -35,9 +36,14 @@ static const int LINE_QUEUE = 24;
 // FULL_THRESHOLD bytes. The byte times are counted back from the event.
 static const uint8_t RX_TIMEOUT_BYTES = 2;
 static const int FULL_THRESHOLD = 100;
-// Lines logged in one loop() while the history is replayed, so the API and the
-// logger keep up.
-static const int REPLAY_LINES_PER_LOOP = 4;
+// The history is replayed at REPLAY_LINES_PER_S at most, so the API's log
+// stream keeps up: at approximately 160 lines/s it dropped blocks of 26 and 39
+// lines of a full history (approximately 700 lines). A backlog of LIVE_BACKLOG
+// lines or less is live traffic and goes out at once.
+static const uint32_t REPLAY_LINES_PER_S = 50;
+static const uint32_t REPLAY_MS_PER_LINE = 1000 / REPLAY_LINES_PER_S;
+static const size_t LIVE_BACKLOG = 8;
+static const uint32_t REPLAY_BURST = 4;  // lines at most in one loop()
 // Bytes a history line costs besides its data (the record and the deque).
 static const size_t RECORD_OVERHEAD = sizeof(int64_t) * 4;
 
@@ -229,14 +235,32 @@ void UartListener::loop()
     const uint8_t subscribers = log_subscribers_();
     if (subscribers > subscribers_)
     {
-        ESP_LOGI(TAG, "Log client connected: replay of %u history lines", (unsigned) history_.size());
+        ESP_LOGI(TAG, "Log client connected: replay of %u history lines, approximately %u s",
+                 (unsigned) history_.size(), (unsigned) (history_.size() / REPLAY_LINES_PER_S));
         cursor_ = 0;
     }
     subscribers_ = subscribers;
 
-    const bool replay = history_.size() - cursor_ > (size_t) REPLAY_LINES_PER_LOOP;
-    for (int i = 0; cursor_ < history_.size() && (!replay || i < REPLAY_LINES_PER_LOOP); i++)
-        log_(history_[cursor_++]);
+    const uint32_t now = millis();
+    if (history_.size() - cursor_ <= LIVE_BACKLOG)
+    {
+        while (cursor_ < history_.size())
+            log_(history_[cursor_++]);
+        replay_credit_ms_ = 0;
+    }
+    else
+    {
+        // Replay: one line for each REPLAY_MS_PER_LINE since the last loop().
+        replay_credit_ms_ += now - last_loop_ms_;
+        if (replay_credit_ms_ > REPLAY_BURST * REPLAY_MS_PER_LINE)
+            replay_credit_ms_ = REPLAY_BURST * REPLAY_MS_PER_LINE;
+        while (cursor_ < history_.size() && replay_credit_ms_ >= REPLAY_MS_PER_LINE)
+        {
+            log_(history_[cursor_++]);
+            replay_credit_ms_ -= REPLAY_MS_PER_LINE;
+        }
+    }
+    last_loop_ms_ = now;
 
     const uint32_t dropped = dropped_.load();
     if (dropped != reported_dropped_)
