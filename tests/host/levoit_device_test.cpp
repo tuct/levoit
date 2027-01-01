@@ -2460,6 +2460,36 @@ static void test_vitalpetpro_filter() {
   CHECK(rig.device.has_mcu_filter_reset());
 }
 
+// Vital 200S: the filter reset on the panel (listener/filter_reset_from_device.txt
+// 755.4065) clears the filter counters. The stock ESP only ACKs it: it sends no
+// filter % to the MCU, in the 13 minutes of that capture or after the reset.
+static void test_vital200s_panel_filter_reset() {
+  Rig rig("VITAL200S");
+  rig.device.note_number_state(NumberType::FILTER_LIFETIME_MONTHS, 8);
+  rig.device.begin();
+  rig.device.set_filter_percent(50);
+  CHECK(std::lround(rig.host.sensors[SensorType::FILTER_LIFE_LEFT]) == 50);
+  CHECK(rig.device.get_used_cadr() > 0);
+  rig.platform.tx.clear();
+  rig.feed(hex("A5 22 63 07 00 6E 02 05 55 00 03 01 00"), 5000);
+  CHECK(std::lround(rig.host.sensors[SensorType::FILTER_LIFE_LEFT]) == 100);
+  CHECK(rig.device.get_used_cadr() == 0 && rig.device.get_filter_use_seconds() == 0);
+  size_t acks = 0, sends = 0;
+  for (const auto &f : rig.platform.tx) {
+    if (f.size() == 10 && f[1] == 0x12 && f[7] == 0x05 && f[8] == 0x55) acks++;
+    if (f[1] == 0x22 && f[7] == 0x05 && f[8] == 0x55) sends++;
+  }
+  CHECK(acks == 1);
+  CHECK(sends == 0);
+
+  // Only the panel's reset key: a filter % frame (key 02) is not a reset
+  rig.device.set_filter_percent(50);
+  rig.platform.tx.clear();
+  rig.feed(hex("A5 22 64 07 00 3C 02 05 55 00 02 01 32"), 6000);
+  CHECK(rig.platform.tx.size() == 1 && rig.platform.tx.back()[1] == 0x12);  // parsed and ACKed
+  CHECK(std::lround(rig.host.sensors[SensorType::FILTER_LIFE_LEFT]) == 50);
+}
+
 // The timer runs on the ESP and ends with a plain power off (session11 75.493)
 // Vital Pet Pro auto clean, run by the ESP: no capture shows the setting
 // reaching the MCU, whose only cleaning command is start / pause (02 07 55).
@@ -3431,6 +3461,7 @@ int main() {
   test_vitalpetpro_status();
   test_vitalpetpro_commands();
   test_vitalpetpro_filter();
+  test_vital200s_panel_filter_reset();
   test_vitalpetpro_timer();
   test_vitalpetpro_auto_clean();
   if (failures == 0)
