@@ -13,6 +13,7 @@ This page has the information that is particular to the NeoClassic 650S.
 | Item | Value |
 |------|-------|
 | Model | LUH-N651S-WUS, FCC ID [`2AB22-LUHN651S`](https://fccid.io/2AB22-LUHN651S) |
+| Tank | 6.2 L (1.64 gal) |
 | Board | `NYD-450S&650S`, so the NeoClassic 450S probably has the same one ([Figure 1](#figure-1--control-board-front)) |
 | Captured MCU FW | 1.0.05, with this component on the module, not with the stock ESP |
 | Module | ESP32-C3-SOLO-1 on a small board of its own ([Figure 3](#figure-3--wi-fi-board)) |
@@ -26,7 +27,8 @@ Auto. The other controls are target humidity 20–90 %, the Auto preference
 (Smart, Turbo, Moderate, Gentle), a night light with brightness and colour
 temperature, display, timer and the reset of the cleaning reminder. The sensors
 show humidity, temperature, the running mist level, tank removed, tank empty,
-misting, target reached, fault and the cleaning progress.
+humidifying, target reached, fault, the cleaning progress, and the model with
+the ESP and MCU versions.
 
 - **Target humidity** works in Auto and Sleep, with the unit on.
 - **No water or tank**: mode and mist level are refused, like in the app. Off

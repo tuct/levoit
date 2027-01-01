@@ -107,7 +107,7 @@ sensor:
   # The level it runs at now, 0 when idle
   - platform: levoit
     levoit: neoclassic650s
-    name: "Mist Output"
+    name: "Mist Level"
     type: mist_level
     icon: mdi:weather-fog
   - platform: levoit
@@ -134,7 +134,7 @@ binary_sensor:
     icon: mdi:cup-off
   - platform: levoit
     levoit: neoclassic650s
-    name: "Misting"
+    name: "Humidifying"
     type: humidifying
     device_class: running
   # On in Auto or Sleep, and not misting because it is humid enough
@@ -154,6 +154,19 @@ binary_sensor:
     type: clean_reminder
 
 text_sensor:
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "MCU Version"
+    type: mcu_version
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "ESP Version"
+    type: esp_version
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Model"
+    type: model
+    icon: mdi:air-humidifier
   - platform: levoit
     levoit: neoclassic650s
     name: "Error"

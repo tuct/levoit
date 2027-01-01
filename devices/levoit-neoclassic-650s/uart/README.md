@@ -12,7 +12,7 @@ it answers. They do not show what the stock ESP sends: that comes from
 | File | What |
 |---|---|
 | [esphome-capture.txt](esphome-capture.txt) | The raw frames in both directions, one section for each action: every control from Home Assistant, the panel buttons, the tank lifted while misting, and the power button held for 5 s and for 15 s. 320 frames in 453 s, from a `VERBOSE` log |
-| [esphome-session.txt](esphome-session.txt) | The `DEBUG` log of the first evening, with the scenes at the end: the frames that the component sent, and the entity states. The MCU's own bytes are not in it |
+| [esphome-session.txt](esphome-session.txt) | The `DEBUG` log of the first evening, with the scenes at the end: the frames that the component sent, and the entity states. The MCU's own bytes are not in it. *Misting* and *Mist Output* in it are now *Humidifying* and *Mist Level* |
 
 Every frame in `esphome-capture.txt` passes the length and checksum checks. The
 host test `test_neoclassic650s_capture` replays it. The log does not show the
