@@ -1,0 +1,151 @@
+[← Back](../../README.md)
+
+# Levoit NeoClassic 650S
+
+Local ESPHome support for the NeoClassic 650S ultrasonic humidifier, as
+`model: NEOCLASSIC650S` on the [`levoit`](../../components/levoit/README.md#neoclassic-650s-humidifier)
+component. It runs on the original module of one LUH-N651S-WUS. The
+[install guide](../../docs/installing.md) has the steps that all devices share.
+This page has the information that is particular to the NeoClassic 650S.
+
+## Quick Facts
+
+| Item | Value |
+|------|-------|
+| Model | LUH-N651S-WUS, FCC ID [`2AB22-LUHN651S`](https://fccid.io/2AB22-LUHN651S) |
+| Board | `NYD-450S&650S`, so the NeoClassic 450S probably has the same one ([Figure 1](#figure-1--control-board-front)) |
+| Captured MCU FW | 1.0.05, with this component on the module, not with the stock ESP |
+| Module | ESP32-C3-SOLO-1 on a small board of its own ([Figure 3](#figure-3--wi-fi-board)) |
+| MCU UART | Module pin 27 (IO18) RX ← MCU TX, pin 28 (IO19) TX → MCU RX, **115200 8N1** |
+| Component | `levoit` with `model: NEOCLASSIC650S` |
+
+## Features
+
+One fan entity controls power, mist level 1–5 and the presets Manual, Sleep and
+Auto. The other controls are target humidity 20–90 %, the Auto preference
+(Smart, Turbo, Moderate, Gentle), a night light with brightness and colour
+temperature, display, timer and the reset of the cleaning reminder. The sensors
+show humidity, temperature, the running mist level, tank removed, tank empty,
+misting, target reached, fault and the cleaning progress.
+
+- **Target humidity** works in Auto and Sleep, with the unit on.
+- **No water or tank**: mode and mist level are refused, like in the app. Off
+  always works. The MCU stops misting by itself when you lift the tank.
+- **Tank sensors** only work while the unit is on.
+- **Humidity** reads too high while the unit is off. It is right again after
+  approximately 20 s of running.
+- **Timer**: the component counts down and switches the unit off. A restart of
+  the ESP clears it. The panel shows it.
+- **Night light**: the panel button steps through low, high and off. The MCU
+  stores only these two brightness values. *Night Light Low* and *High* set
+  them. A brightness from the light entity lasts until the light goes off.
+- **Display**: refused while the unit is off and in Sleep. The fault light and
+  the Wi-Fi light still come on when you lift the tank with the display off.
+- **Power button**: a 15 s hold resets nothing here.
+
+## Verification
+
+The commands, the status fields and the limits come from the stock ESP firmware
+([stock-firmware.md](stock-firmware.md)). **There is no capture of the stock ESP.**
+The host tests compare the component's frames with the frames that the stock code
+makes. They also replay [the frames of a real MCU](uart/esphome-capture.txt), with
+this component as the ESP.
+
+On 2026-12-31, WStameris4 ran it on the original module of one LUH-N651S-WUS
+with MCU 1.0.05 (ESPHome 2026.12.2). The [logs](uart/) show these items:
+
+- Every control from Home Assistant, and every panel button.
+- The tank lifted while it misted.
+- A timer that ran out.
+- A restart of the ESP while it misted.
+- The power button held for 5 s and for 15 s.
+
+Not tried: the tank running dry while it mists, a fault, the cleaning reminder
+when it is due, and an added ESP32.
+
+## 1. Build the firmware
+
+Build the files in this folder with the ESPHome CLI.
+[Step by step](../../docs/installing.md#manually).
+
+| File | Use |
+|------|-----|
+| [`levoit-neoclassic-650s_dev.yaml`](levoit-neoclassic-650s_dev.yaml) | The original ESP32-C3-SOLO-1, GPIO18/19, built from this checkout's component; only as a `_dev` file until a release has the model |
+| [`common.yaml`](common.yaml) | `levoit:` with `model: NEOCLASSIC650S` and its entities |
+| `network.yaml` | Logger, API, OTA and Wi-Fi |
+| `secrets-example.yaml` | Copy to `secrets.yaml` and fill in |
+
+The stock firmware switches the unit off before it updates itself. To do the
+same, add this to the `ota:` entry:
+
+```yaml
+    on_begin:
+      - fan.turn_off: mist
+```
+
+## 2. Disassembly
+
+> ⚠️ **Unplug the mains cord first.** The mains power supply is a board of its
+> own in the base. Never connect a computer while the unit is plugged in.
+
+1. Take off the tank and empty the water from the base.
+2. Remove the 5 screws in the bottom of the base. Two of them are under rubber
+   feet. The feet come out easily and go back in afterwards.
+3. Remove the 2 screws that hold the front display assembly.
+4. Remove the 2 screws that hold the display and buttons to the control board
+   (Figures 1 and 2).
+
+### Figure 1 — Control board, front
+
+<img src="images/01-control-board-front.jpg" width="420" alt="The control board: the display, four touch springs, the connectors, and the green Wi-Fi board at the bottom right; the code on the module is masked">
+
+### Figure 2 — Control board, back
+
+<img src="images/02-control-board-back.jpg" width="420" alt="The back of the control board with the 28-pin MCU, which has no visible marking">
+
+### Figure 3 — Wi-Fi board
+
+<img src="images/03-wifi-board.jpg" width="420" alt="The Wi-Fi board with the ESP32-C3-SOLO-1; the code on the module is masked">
+
+## 3. Flash the original ESP32
+
+### Figure 4 — Points on the Wi-Fi board
+
+![The Wi-Fi board with its points numbered: flashing holes 1 IO0 (GPIO9), 2 RXD0, 3 TXD0, 4 GND, 5 EN, 6 and 7 3V3; pins to the main board A TX (GPIO19), B RX (GPIO18), C GND, D 3V3](images/04-wifi-board-pinout.jpg)
+
+1. Connect a 3.3 V USB-UART adapter: its TX on 2, its RX on 3, GND on 4, 3.3 V
+   on 6. Do not touch the four soldered pins adjacent to the holes.
+2. Hold 1 to GND while you power the board. Then release it.
+3. Back up the stock firmware first, into `stock-firmware/` here, which git
+   ignores. Do not commit or share it. It holds the Wi-Fi credentials and the
+   cloud keys of the unit.
+4. Flash, then remove all wires before you plug the unit in.
+
+There is no reset line, so use `--before no-reset --after no-reset` with
+esptool. If the adapter drops off USB, its 3.3 V output is too weak: that
+happened once here. Use a separate 3.3 V supply with the grounds joined.
+
+## 4. Add your own ESP32
+
+Nobody has tried this on the NeoClassic 650S. The levels on the UART lines are
+not measured.
+
+## 5. Assembly
+
+Reverse the disassembly: display, front assembly, bottom screws, rubber feet.
+Reconnect mains only when the housing is closed.
+Refer to [What to check](../../docs/installing.md#5-assembly) when the unit has power.
+
+## Hardware & protocol notes
+
+[Commands, status fields and the frames of the stock code](PROTOCOL.md),
+[the stock firmware](stock-firmware.md), and [the captures](uart/).
+
+## Credits
+
+- Firmware analysis, photos, captures and the hardware run: WStameris4.
+- The first look at the boards and the Wi-Fi module, before the unit was open: the
+  internal photos in the [FCC filing](https://fccid.io/2AB22-LUHN651S). The photos
+  on this page are of the unit itself.
+- The names of the Auto preferences:
+  [pyvesync PR 538](https://github.com/webdjoe/pyvesync/pull/538).

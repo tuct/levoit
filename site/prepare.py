@@ -42,14 +42,14 @@ LINK = re.compile(r'(\]\(|(?:src|href|srcset)=")([^)"#\s]+)(#[^)"\s]*)?')
 # the menu: devices by family, each with its extra pages
 PURIFIERS = ["core200s", "core300s", "core400s", "core600s", "vital100s", "vital200s", "vital-pet-pro",
              "everest-air", "eleva-300x", "sprout", "mini", "lv131", "lv131s"]
-HUMIDIFIERS = ["classic-300s", "oasismist-450s", "superior-6000s", "lv600s"]
+HUMIDIFIERS = ["classic-300s", "oasismist-450s", "neoclassic-650s", "superior-6000s", "lv600s"]
 PHILIPS = ["philips-600-series", "philips-900-series"]
 NAMES = {
     "core200s": "Core 200S", "core300s": "Core 300S", "core400s": "Core 400S", "core600s": "Core 600S",
     "vital100s": "Vital 100S", "vital200s": "Vital 200S", "vital-pet-pro": "Vital Pet Pro",
     "everest-air": "Everest Air", "eleva-300x": "Eleva 300X", "sprout": "Sprout", "mini": "Mini",
     "lv131": "LV-PUR131", "lv131s": "LV-PUR131S", "classic-300s": "Classic 300S",
-    "oasismist-450s": "OasisMist 450S", "superior-6000s": "Superior 6000S", "lv600s": "LV600S",
+    "oasismist-450s": "OasisMist 450S", "neoclassic-650s": "NeoClassic 650S", "superior-6000s": "Superior 6000S", "lv600s": "LV600S",
     "philips-600-series": "Philips 600 series", "philips-900-series": "Philips 900 series",
 }
 EXTRA_PAGES = (("PROTOCOL.md", "Protocol"), ("HARDWARE.md", "Hardware"), ("stock-firmware.md", "Stock firmware"))
