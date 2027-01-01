@@ -54,6 +54,7 @@ or browse by manufacturer:
 | Grantee | Maker | Covers |
 |---------|-------|--------|
 | [`2ARBY`](https://fccid.io/2ARBY) | Arovast Corporation | **Levoit** / VeSync — purifiers *and* humidifiers |
+| [`2AB22`](https://fccid.io/2AB22) | Vesync (US) Corporation | The newer **Levoit** filings, for example the Eleva and the Vital Pet Pro |
 | [`P53`](https://fccid.io/P53) | MXCHIP | The Wi-Fi modules Philips uses, for example [`P53-EMC6069`](https://fccid.io/P53-EMC6069) |
 
 Known Levoit filings, as examples of the naming:
@@ -63,12 +64,13 @@ Known Levoit filings, as examples of the naming:
 | Core 200S | [`2ARBY-CORE-200S`](https://fccid.io/2ARBY-CORE-200S) |
 | Core 300S | [`2ARBY-CORE-300S`](https://fccid.io/2ARBY-CORE-300S) |
 | Core 600S | [`2ARBY-CORE600S`](https://fccid.io/2ARBY-CORE600S) |
-| Sprout | [`2ARBY-B381S`](https://fccid.io/2ARBY-B381S) |
+| Sprout air purifier | [`2ARBY-B851S`](https://fccid.io/2ARBY-B851S) |
 | Dual 200S humidifier | [`2ARBY-DUAL200S`](https://fccid.io/2ARBY-DUAL200S) |
 | OasisMist LV450S / LV600S | [`2ARBY-LV450S`](https://fccid.io/2ARBY-LV450S) · [`2ARBY-LV600S`](https://fccid.io/2ARBY-LV600S) |
 
 The hyphenation is not consistent: `CORE-300S` but `CORE600S`. Do not guess an
-ID from the model name. Use the [grantee index](https://fccid.io/2ARBY).
+ID from the model name. Use the [grantee index](https://fccid.io/2ARBY), or the
+list of [supported and missing Levoit models](./missing-devices.md).
 
 There are two caveats. Some internal photos are under **short-term
 confidentiality**. They only appear months after the grant date. Schematics and

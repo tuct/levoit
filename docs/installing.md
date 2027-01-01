@@ -136,7 +136,7 @@ the Wi-Fi module and the test pads. Examples:
 [Core 200S](https://fccid.io/2ARBY-CORE-200S) ·
 [Core 300S](https://fccid.io/2ARBY-CORE-300S) ·
 [Core 600S](https://fccid.io/2ARBY-CORE600S) ·
-[Sprout](https://fccid.io/2ARBY-B381S). The hyphenation is not consistent
+[Sprout](https://fccid.io/2ARBY-B851S). The hyphenation is not consistent
 (`CORE-300S` but `CORE600S`). Thus, browse the grantee index and do not guess
 an ID.
 

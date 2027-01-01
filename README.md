@@ -446,6 +446,7 @@ Opening a Levoit: [video 1](https://www.youtube.com/watch?v=6wxHpUVcGFc) · [vid
 Refer to [CONTRIBUTING.md](./CONTRIBUTING.md) for issues, pull requests, what CI
 runs, and what a good contribution looks like. To add a model that is not in the
 list, start with [docs/adding-a-new-device.md](./docs/adding-a-new-device.md).
+The Levoit models that are not supported yet: [docs/missing-devices.md](./docs/missing-devices.md).
 
 - Change log: [CHANGELOG.md](./CHANGELOG.md) for the project, and the [levoit component change log](./components/levoit/README.md#change-log) for component releases
 - Firmware updates from Home Assistant, prebuilt images and a way back to stock: [docs/firmware-updates.md](./docs/firmware-updates.md)
