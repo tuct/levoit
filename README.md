@@ -245,7 +245,7 @@ component. The status of each humidifier: [docs/humidifiers.md](./docs/humidifie
 |------------|---------|------|---------------|-------------|----------|
 | [LV600S / LUH-A602S-WEUR](./devices/levoit-lv600s) | 🟢 | 6 L | — | Easy | Warm/cool mist, verified on one EU unit with MCU 1.0.56 |
 | [Superior 6000S](./devices/levoit-superior-6000s) | 🟢 / 🔵 | 6 L | 500 mL/h | Easy | Untested on hardware; temperature + humidity sensors |
-| [NeoClassic 650S / LUH-N651S-WUS](./devices/levoit-neoclassic-650s) | 🟢 | — | — | Easy | Cool mist, white night light; runs on the original module of one unit with MCU 1.0.05 |
+| [NeoClassic 650S / LUH-N651S-WUS](./devices/levoit-neoclassic-650s) | 🟢 | — | — | Easy | Cool mist, white night light; runs on the original modules of two units, one with MCU 1.0.05 |
 | Dual 200S (LUH-D302S) | 🔵 / 🟢 untried | — | — | Easy | Planned as `model: DUAL200S`, refer to [#66](https://github.com/tuct/levoit/issues/66) |
 
 CADR, noise, tank and output are manufacturer specs. Disassembly is an approximate

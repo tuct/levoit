@@ -4,7 +4,7 @@
 
 Local ESPHome support for the NeoClassic 650S ultrasonic humidifier, as
 `model: NEOCLASSIC650S` on the [`levoit`](../../components/levoit/README.md#neoclassic-650s-humidifier)
-component. It runs on the original module of one LUH-N651S-WUS. The
+component. It runs on the original modules of two LUH-N651S-WUS. The
 [install guide](../../docs/installing.md) has the steps that all devices share.
 This page has the information that is particular to the NeoClassic 650S.
 
@@ -56,8 +56,9 @@ The host tests compare the component's frames with the frames that the stock cod
 makes. They also replay [the frames of a real MCU](uart/esphome-capture.txt), with
 this component as the ESP.
 
-On 2026-12-31, WStameris4 ran it on the original module of one LUH-N651S-WUS
-with MCU 1.0.05 (ESPHome 2026.12.2). The [logs](uart/) show these items:
+WStameris4 ran it on the original modules of two LUH-N651S-WUS (ESPHome
+2026.12.2). The [logs](uart/) are from the first one, with MCU 1.0.05, on
+2026-12-31, and show these items:
 
 - Every control from Home Assistant, and every panel button.
 - The three scenes, for 1 min or less. The log does not show the light;
@@ -66,6 +67,10 @@ with MCU 1.0.05 (ESPHome 2026.12.2). The [logs](uart/) show these items:
 - A timer that ran out.
 - A restart of the ESP while it misted.
 - The power button held for 5 s and for 15 s.
+
+On the second unit, on 2027-01-01, Home Assistant showed the status, the
+sensors, the night light and power going on and off, and the missing tank. Its
+MCU version was not read.
 
 Not tried: the tank running dry while it mists, a fault, the cleaning reminder
 when it is due, and an added ESP32.
@@ -97,7 +102,10 @@ same, add this to the `ota:` entry:
 
 1. Take off the tank and empty the water from the base.
 2. Remove the 5 screws in the bottom of the base. Two of them are under rubber
-   feet. The feet come out easily and go back in afterwards.
+   feet (blue rings). The feet come out easily and go back in afterwards.
+
+   <img src="images/07-bottom-screws.jpg" width="420" alt="The bottom of the base with the 5 screws ringed: three in open holes in yellow, two under rubber feet in blue">
+
 3. Remove the 2 screws that hold the front display assembly (ringed here):
 
    <img src="images/05-inside-base.jpg" width="420" alt="The base from below without its bottom: the control board at the top with the two screws of the display assembly ringed, and the mains supply, the fan and the mist generator in the base">
@@ -160,6 +168,6 @@ Refer to [What to check](../../docs/installing.md#5-assembly) when the unit has 
 - Firmware analysis, photos, captures and the hardware run: WStameris4.
 - The first look at the boards and the Wi-Fi module, before the unit was open: the
   internal photos in the [FCC filing](https://fccid.io/2AB22-LUHN651S). The photos
-  on this page are of the unit itself.
+  on this page are of the two units.
 - The names of the Auto preferences:
   [pyvesync PR 538](https://github.com/webdjoe/pyvesync/pull/538).

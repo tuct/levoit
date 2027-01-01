@@ -533,7 +533,7 @@ Use `model: CLASSIC300S`, with the UART at **9600** baud. The decode comes from 
 
 #### NeoClassic 650S (humidifier)
 
-Use `model: NEOCLASSIC650S`, with the UART at 115200 baud. The commands and the status fields come from the stock ESP firmware of a LUH-N651S-WUS ([PROTOCOL.md](../../devices/levoit-neoclassic-650s/PROTOCOL.md)). There is no capture of the stock ESP. The [frames of the MCU](../../devices/levoit-neoclassic-650s/uart/), version 1.0.05, come from a run with this component. The entities are in [common.yaml](../../devices/levoit-neoclassic-650s/common.yaml). It runs on the original module of one unit.
+Use `model: NEOCLASSIC650S`, with the UART at 115200 baud. The commands and the status fields come from the stock ESP firmware of a LUH-N651S-WUS ([PROTOCOL.md](../../devices/levoit-neoclassic-650s/PROTOCOL.md)). There is no capture of the stock ESP. The [frames of the MCU](../../devices/levoit-neoclassic-650s/uart/), version 1.0.05, come from a run with this component. The entities are in [common.yaml](../../devices/levoit-neoclassic-650s/common.yaml). It runs on the original modules of two units.
 
 | Feature | Type | Config Key | Description |
 |---------|----|------------|-------------|
