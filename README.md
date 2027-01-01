@@ -215,6 +215,16 @@ component. The status of each humidifier: [docs/humidifiers.md](./docs/humidifie
 <sub>🔵 Add ESP</sub><br>
 <sub><a href="./devices/levoit-classic-300s">Guide</a></sub>
 </td>
+<td align="center" valign="top" width="33%">
+<a href="./devices/levoit-neoclassic-650s"><img src="./docs/images/devices/levoit-neoclassic-650s.jpg" width="150" alt="NeoClassic 650S"></a><br>
+<b><a href="./devices/levoit-neoclassic-650s">NeoClassic 650S</a></b><br>
+<sub>✅ Tested on the original module · 6.2 L</sub><br>
+<sub>Cool mist, white night light, two US units, one on MCU 1.0.05</sub><br>
+<sub>On <a href="./devices/levoit-neoclassic-650s/levoit-neoclassic-650s_dev.yaml"><code>levoit</code>, <code>model: NEOCLASSIC650S</code></a></sub><br>
+<sub>🟩🟩🟩 Easy to open</sub><br>
+<sub>🟢 Flash original ESP</sub><br>
+<sub><a href="./devices/levoit-neoclassic-650s">Guide</a></sub>
+</td>
 </tr>
 </table>
 
@@ -245,7 +255,7 @@ component. The status of each humidifier: [docs/humidifiers.md](./docs/humidifie
 |------------|---------|------|---------------|-------------|----------|
 | [LV600S / LUH-A602S-WEUR](./devices/levoit-lv600s) | 🟢 | 6 L | — | Easy | Warm/cool mist, verified on one EU unit with MCU 1.0.56 |
 | [Superior 6000S](./devices/levoit-superior-6000s) | 🟢 / 🔵 | 6 L | 500 mL/h | Easy | Untested on hardware; temperature + humidity sensors |
-| [NeoClassic 650S / LUH-N651S-WUS](./devices/levoit-neoclassic-650s) | 🟢 | — | — | Easy | Cool mist, white night light; runs on the original modules of two units, one with MCU 1.0.05 |
+| [NeoClassic 650S / LUH-N651S-WUS](./devices/levoit-neoclassic-650s) | 🟢 | 6.2 L | — | Easy | Cool mist, white night light; runs on the original modules of two units, one with MCU 1.0.05 |
 | Dual 200S (LUH-D302S) | 🔵 / 🟢 untried | — | — | Easy | Planned as `model: DUAL200S`, refer to [#66](https://github.com/tuct/levoit/issues/66) |
 
 CADR, noise, tank and output are manufacturer specs. Disassembly is an approximate
