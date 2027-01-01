@@ -349,6 +349,27 @@ namespace levoit
             });
         }
 
+        // NeoClassic 650S frames that a power off makes pointless: power, display,
+        // mode, level, target, Auto preference, and a scene that has not started
+        static bool moot_when_off_(const std::vector<uint8_t> &frame)
+        {
+            switch (frame[8] << 8 | frame[7])
+            {
+            case 0x5000:
+            case 0x500F:
+            case 0x5532:
+            case 0x5533:
+            case 0x5536:
+            case 0x5537:
+            case 0x5560:
+                return true;
+            case 0x5566:
+                return frame[12] == 0x00; // start; 01 is the end
+            default:
+                return false;
+            }
+        }
+
         void LevoitDevice::transmit_(const std::vector<uint8_t> &message)
         {
             if (this->model_ != ModelType::NEOCLASSIC650S)
@@ -356,14 +377,18 @@ namespace levoit
                 platform_->write(message.data(), message.size());
                 return;
             }
-            if (tx_queue_.size() >= 16)
+            // Off always gets a place. It drops what means nothing once the unit
+            // is off; the end of a scene, the light and the rest still go first.
+            if (message.size() == 13 && message[7] == 0x00 && message[8] == 0x50 && message[12] == 0x00)
+            {
+                tx_queue_.erase(std::remove_if(tx_queue_.begin() + (tx_waiting_ ? 1 : 0), tx_queue_.end(), moot_when_off_),
+                                tx_queue_.end());
+            }
+            else if (tx_queue_.size() >= 16)
             {
                 ESP_LOGW(TAG, "Command queue full, dropped %02X %02X", message[7], message[8]);
                 return;
             }
-            // Off goes next, and what was still waiting is moot
-            if (message.size() == 13 && message[7] == 0x00 && message[8] == 0x50 && message[12] == 0x00)
-                tx_queue_.resize(tx_waiting_ ? 1 : 0);
             tx_queue_.push_back(message);
             if (!tx_waiting_)
                 this->transmit_next_();

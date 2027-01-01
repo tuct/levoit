@@ -2755,6 +2755,58 @@ static void test_neoclassic650s_queue() {
     neo_ack(off, 20);
     CHECK(off.platform.tx.size() == 2);
   }
+  // Off keeps what still means something when the unit is off: the end of a
+  // scene, the cleaning reminder, the night light
+  {
+    const auto waiting = [](const std::function<void(Rig &)> &before, const std::function<void(Rig &)> &act) {
+      Rig r("NEOCLASSIC650S");
+      r.feed(hex(NEO_STATUS_AUTO), 1000);
+      r.feed(neo(0x22, 8, 0x30, 0x55, "13 01 03"), 1100);
+      auto &tx = r.platform.tx;
+      const auto drain = [&] {
+        for (size_t n = 0; n != tx.size();) {
+          n = tx.size();
+          neo_ack_any(r);
+        }
+      };
+      drain();
+      before(r);
+      drain();
+      tx.clear();
+      r.device.sendCommand(CommandType::setDisplayOff);  // in flight
+      act(r);
+      r.device.on_fan_command(0, -1, -1);
+      drain();
+      std::string ops;
+      char text[8];
+      for (const auto &f : tx)
+        if (f[1] == 0x22 && f[7] != 0x31) {
+          std::snprintf(text, sizeof(text), "%02X:%02X ", f[7], f[12]);
+          ops += text;
+        }
+      return ops;
+    };
+    const auto nothing = [](Rig &) {};
+    const auto scene = [](Rig &r) { r.device.on_select_command(SelectType::SCENE, 1); };
+    CHECK(waiting(scene, nothing) == "0F:00 66:01 00:00 ");
+    CHECK(waiting(nothing, scene) == "0F:00 66:01 00:00 ");  // not started, so only the end
+    CHECK(waiting(scene, [](Rig &r) { r.device.on_select_command(SelectType::SCENE, 0); }) == "0F:00 61:01 66:01 00:00 ");
+    CHECK(waiting(nothing, [](Rig &r) { r.device.sendCommand(CommandType::resetCleanReminder); }) == "0F:00 65:00 00:00 ");
+    CHECK(waiting(nothing, [](Rig &r) { r.device.send_white_light(false, 0, 3000); }).find("0D:00 00:00 ") != std::string::npos);
+    CHECK(waiting(nothing, [](Rig &r) { r.device.send_white_light(true, 50, 3000); }) == "0F:00 0B:01 00:00 ");
+    CHECK(waiting(nothing, [](Rig &r) {
+            r.device.sendCommand(CommandType::setDeviceON);
+            r.device.sendCommand(CommandType::setDisplayOn);
+            r.device.on_fan_command(-1, 5, -1);
+            r.device.on_number_command(NumberType::HUMIDITY_TARGET, 60);
+            r.device.on_select_command(SelectType::AUTO_MODE, 1);
+          }) == "0F:00 00:00 ");
+    // A full queue does not refuse it
+    CHECK(waiting(nothing, [](Rig &r) {
+            for (int i = 0; i < 20; i++)
+              r.device.sendCommand(CommandType::setFanModeAuto);
+          }) == "0F:00 00:00 ");
+  }
   // A refusal releases the queue too
   rig.device.sendCommand(CommandType::setDisplayOn);
   const Bytes on = *rig.platform.last_with(0x00, 0x50);
