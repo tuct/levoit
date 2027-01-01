@@ -38,7 +38,7 @@ Main reference: [protocol sheet](https://docs.google.com/spreadsheets/d/1vSKuPWY
 
 ```
 [0]  0xA5          start byte
-[1]  msg_type      0x22=SEND  0x12=ACK  0x52=ACK (Core600S / Sprout)
+[1]  msg_type      0x22=SEND  0x12=ACK  0x52=ACK (Core200S / Core600S / Sprout)
 [2]  counter       increments per sent packet, starts at 0x10; MCU echoes ESP's counter
 [3]  length        number of bytes after the checksum byte: msg.size() - 6
 [4]  0x00          reserved
@@ -62,7 +62,7 @@ Main reference: [protocol sheet](https://docs.google.com/spreadsheets/d/1vSKuPWY
 |-------|------|-----------|-------|
 | `0x22` | SEND | both | Normal message carrying payload |
 | `0x12` | ACK  | both | Acknowledgement, minimal or no payload |
-| `0x52` | ACK  | MCU→ESP | Core600S and Sprout — replaces `0x12` with trailing `0x01` |
+| `0x52` | ACK  | both | Core600S and Sprout — replaces `0x12` with trailing `0x01`. The stock Core 200S ESP answers every MCU frame with it, with the MCU's counter |
 
 ### `0x22` CMD Families
 
