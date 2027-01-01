@@ -60,7 +60,7 @@ order and must not expect the IDs to increase monotonically.
 | `0x07` | 1   | Display state (the setting)                      | publishes switch              | `switch.…_display`                         |
 | `0x08` | 1   | Unknown — always `0x00` observed                 | logged only                   | —                                          |
 | `0x09` | 1   | AQI level (1–4)                                  | publishes sensor              | `sensor.…_aqi`                             |
-| `0x0A` | 1   | Air quality detail (0=error, non-zero ok)        | publishes text_sensor         | `sensor.…_error`                           |
+| `0x0A` | 1   | Air quality percent, 100 = clean, falls as PM2.5 rises | publishes sensor       | `sensor.…_air_quality`                     |
 | `0x0B` | 2   | PM2.5 LE16, `0xFFFF` = no reading                | publishes sensor, skips `0xFFFF` | `sensor.…_pm_2_5`                       |
 | `0x0E` | 1   | Child lock                                       | publishes switch              | `switch.…_child_lock`                      |
 | `0x0F` | 1   | Auto mode (Default / Quiet / Efficient)          | publishes select              | `select.…_auto_mode`                       |

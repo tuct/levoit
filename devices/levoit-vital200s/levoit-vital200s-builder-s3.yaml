@@ -138,6 +138,11 @@ sensor:
     levoit: levoitvital200
     name: "AQI"
     type: aqi
+  # Air quality 0-100 %, 100 in clean air (status TLV 0x0A)
+  - platform: levoit
+    levoit: levoitvital200
+    name: "Air Quality"
+    type: air_quality_percent
   - platform: levoit
     levoit: levoitvital200
     name: "Current CADR"
@@ -194,10 +199,6 @@ text_sensor:
     levoit: levoitvital200
     name: "Auto: High remaining run time"
     type: auto_mode_room_size_high_fan
-  - platform: levoit
-    levoit: levoitvital200
-    name: "Error"
-    type: error_message
 
 button:
   - platform: levoit
