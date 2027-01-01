@@ -491,6 +491,15 @@ static void test_acks() {
   CHECK(core.platform.tx.back() == hex("A5 52 00 04 00 81 01 40 41 01"));
   CHECK(messageUpCounter == 93);
 
+  // Core 200S: the stock ESP's ACK to the status push (startup.txt 10.630) and to the
+  // filter counter report (filter_from_device.txt 12.761), byte for byte.
+  Rig core200("CORE200S");
+  core200.device.ackMessage(0x60, 0x40, 0);
+  CHECK(core200.platform.tx.back() == hex("A5 52 00 04 00 62 01 60 40 01"));
+  core200.device.ackMessage(0xE4, 0xA5, 0);
+  CHECK(core200.platform.tx.back() == hex("A5 52 00 04 00 79 01 E4 A5 01"));
+  CHECK(messageUpCounter == 93);
+
   Rig vital("VITAL100S");
   vital.device.ackMessage(0, 0x55, 0xF2);
   const Bytes &v = vital.platform.tx.back();

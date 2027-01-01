@@ -1961,8 +1961,12 @@ namespace levoit
                 ESP_LOGI("TAG", ">>> Sending VITAL ack for: 0x%02X 0x%02X", ptype0, ptype1);
             }
 
-            // Core600S state push (ptype 0x40/0x41) uses 0x52 with trailing 0x01, not a standard ACK
-            if (this->model_ == ModelType::CORE600S && ptype0 == 0x40 && ptype1 == 0x41)
+            // Core600S state push (ptype 0x40/0x41) uses 0x52 with trailing 0x01, not a standard ACK.
+            // The stock Core200S ESP answers every MCU push this way, with the MCU's sequence
+            // (devices/levoit-core200s/uart/startup.txt 10.630 for 01 60 40,
+            // filter_from_device.txt 12.761 for 01 E4 A5).
+            if ((this->model_ == ModelType::CORE600S && ptype0 == 0x40 && ptype1 == 0x41) ||
+                this->model_ == ModelType::CORE200S)
             {
                 std::vector<uint8_t> message = {0xA5, 0x52, 0xFF, 0x04, 0x00, 0x00, 0x01, ptype0, ptype1, 0x01};
                 levoit_finalize_message(message, sequence);
