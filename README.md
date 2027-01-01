@@ -311,6 +311,15 @@ Elsewhere:
   ESP32-C6 controller from Silo City Labs for the non-smart Core 300-P. Before you
   order, check the Intertek number on the back: 5014566 or 5030453.
 
+### Levoit models not supported yet
+
+These smart models do not have a guide or firmware here yet:
+
+- **Air purifiers:** Eleva 500X, Eleva 500Z, Vital Pet, Core 300S Pro, LV-RH131S, LAP-C311S
+- **Humidifiers:** Dual 200S (planned, [#66](https://github.com/tuct/levoit/issues/66)), Superior Studio 450S ([#239](https://github.com/tuct/levoit/issues/239)), NeoClassic 450S, 650S, Plus and Max, OasisMist 600S and 1000S, Sprout humidifier, Classic 200S, LV550SH, LUH-M102S
+
+Model codes, FCC filings and board photos: [docs/missing-devices.md](./docs/missing-devices.md). Do you have one of these? Refer to [Adding a new device](./docs/adding-a-new-device.md).
+
 ### Philips
 
 On the [`philips`](./components/philips/README.md) component.
@@ -457,7 +466,6 @@ Opening a Levoit: [video 1](https://www.youtube.com/watch?v=6wxHpUVcGFc) · [vid
 Refer to [CONTRIBUTING.md](./CONTRIBUTING.md) for issues, pull requests, what CI
 runs, and what a good contribution looks like. To add a model that is not in the
 list, start with [docs/adding-a-new-device.md](./docs/adding-a-new-device.md).
-The Levoit models that are not supported yet: [docs/missing-devices.md](./docs/missing-devices.md).
 
 - Change log: [CHANGELOG.md](./CHANGELOG.md) for the project, and the [levoit component change log](./components/levoit/README.md#change-log) for component releases
 - Firmware updates from Home Assistant, prebuilt images and a way back to stock: [docs/firmware-updates.md](./docs/firmware-updates.md)
