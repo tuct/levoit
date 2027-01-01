@@ -2845,6 +2845,130 @@ static void test_neoclassic650s_control() {
   CHECK(rig.platform.last_with(0x65, 0x55) != nullptr);
 }
 
+// Scenes. The frames are what the stock firmware's own functions build in the
+// emulator; no capture of a scene exists.
+static void test_neoclassic650s_scenes() {
+  // ACKs what waits until nothing new goes out; the opcodes (low byte) sent
+  // since the last call, without the status requests
+  const auto sent = [](Rig &rig) {
+    auto &tx = rig.platform.tx;
+    for (size_t n = 0; n != tx.size();) {
+      n = tx.size();
+      neo_ack_any(rig);
+    }
+    std::string ops;
+    char text[4];
+    for (const auto &f : tx)
+      if (f[1] == 0x22 && f[7] != 0x31) {
+        std::snprintf(text, sizeof(text), "%02X ", f[7]);
+        ops += text;
+      }
+    return ops;
+  };
+  // NEO_STATUS_AUTO: Auto Smart 6, target 55, Manual level 2, light on 80 %, 4000 K
+  const auto ready = [&](Rig &rig, const char *more) {
+    rig.feed(hex(NEO_STATUS_AUTO), 1000);
+    rig.feed(neo(0x22, 8, 0x30, 0x55, more), 1100);
+    sent(rig);
+    rig.platform.tx.clear();
+  };
+  const auto frame = [](Rig &rig, CommandType cmd) {
+    messageUpCounter = 0x42;
+    return build_neoclassic650s_command(&rig.device, cmd);
+  };
+  const Bytes start = hex("A5 22 42 07 00 30 02 66 55 00 01 01 00"), end = hex("A5 22 42 07 00 2F 02 66 55 00 01 01 01");
+  const struct {
+    const char *state;
+    uint32_t scene;
+    float minutes;
+    const char *config;
+  } scenes[] = {
+      {"13 01 03", 2, 15, "A5 22 42 28 00 F3 02 60 55 00 01 01 01 02 01 04 04 01 03 05 01 37 06 01 01 07 01 02 0A 02 84 03 0B 01 64 0C 01 01 0E 02 48 0D 0F 02 34 08"},
+      {"0B 04 01 00 00 00 15 01 04", 1, 30, "A5 22 42 17 00 EA 02 60 55 00 01 01 01 02 01 01 03 01 04 06 01 01 07 01 01 0D 02 08 07"},
+      {"0B 04 02 00 00 00 08 01 32", 3, 15, "A5 22 42 13 00 D9 02 60 55 00 01 01 01 02 01 02 05 01 32 06 01 01 07 01 03"},
+      {"02 01 00", 2, 15, "A5 22 42 1F 00 49 02 60 55 00 01 01 00 06 01 01 07 01 02 0A 02 84 03 0B 01 64 0C 01 01 0E 02 48 0D 0F 02 34 08"}};
+  for (const auto &row : scenes) {
+    Rig rig("NEOCLASSIC650S");
+    ready(rig, row.state);
+    rig.device.on_number_command(NumberType::SCENE_MINUTES, row.minutes);
+    CHECK(rig.platform.prefs["levoit_scene_min"] == static_cast<uint32_t>(row.minutes));
+    rig.device.on_select_command(SelectType::SCENE, row.scene);
+    CHECK(sent(rig) == "60 66 ");
+    CHECK(frame(rig, CommandType::setSceneConfig) == hex(row.config));
+    CHECK(frame(rig, CommandType::setSceneStart) == start && frame(rig, CommandType::setSceneEnd) == end);
+  }
+
+  // The time is up: what ran before comes back, then the end
+  Rig rig("NEOCLASSIC650S");
+  ready(rig, "13 01 03");
+  rig.device.on_select_command(SelectType::SCENE, 2);
+  CHECK(sent(rig) == "60 66 ");
+  // The MCU's fade changes the brightness; the button's steps are left alone
+  rig.feed(neo(0x22, 9, 0x30, 0x55, "22 09 01 02 28 00 0B B8 01 28 50"), 3000);
+  CHECK(sent(rig) == "60 66 ");
+  // Another scene keeps what ran before the first one
+  rig.device.on_select_command(SelectType::SCENE, 3);
+  CHECK(sent(rig) == "60 66 60 66 ");
+  rig.platform.tx.clear();
+  CHECK(rig.platform.fire("neoclassic650s_scene"));
+  CHECK(sent(rig) == "61 66 ");
+  CHECK(rig.host.selects[SelectType::SCENE] == 0);
+  CHECK(frame(rig, CommandType::setSceneRestore) ==
+        hex("A5 22 42 1D 00 B3 02 61 55 00 01 01 01 02 01 04 03 01 02 04 01 03 05 01 37 06 01 01 08 01 50 07 02 A0 0F"));
+  CHECK(!rig.platform.fire("neoclassic650s_scene"));
+  rig.feed(neo(0x22, 10, 0x30, 0x55, "22 09 01 00 50 00 0F A0 02 14 50"), 4000);
+  sent(rig);
+  rig.platform.tx.clear();
+  rig.device.on_select_command(SelectType::SCENE, 0);  // nothing runs
+  CHECK(sent(rig).empty());
+
+  const struct {
+    const char *what;
+    std::function<void(Rig &)> act;
+    const char *ops;
+  } ends[] = {
+      {"off", [](Rig &r) { r.device.on_select_command(SelectType::SCENE, 0); }, "61 66 "},
+      {"panel", [](Rig &r) { r.feed(neo(0x22, 9, 0x63, 0x55, ""), 2000); }, "61 66 "},
+      {"panel changes the scene", [](Rig &r) { r.feed(neo(0x22, 9, 0x62, 0x55, "00 01 01 01 01 03"), 2000); }, ""},
+      {"tank lifted", [](Rig &r) { r.feed(neo(0x22, 9, 0x30, 0x55, "03 01 01"), 2000); }, "61 66 "},
+      {"empty", [](Rig &r) { r.feed(neo(0x22, 9, 0x30, 0x55, "04 01 01"), 2000); }, "61 66 "},
+      {"switched off", [](Rig &r) { r.feed(neo(0x22, 9, 0x30, 0x55, "02 01 00"), 2000); }, "66 "},
+      {"host: power off", [](Rig &r) { r.device.on_fan_command(0, -1, -1); }, "66 00 "},
+      {"host: level", [](Rig &r) { r.device.on_fan_command(-1, 5, -1); }, "61 66 "},
+      {"host: light off", [](Rig &r) { r.device.send_white_light(false, 0, 3000); }, "61 66 "},
+      {"host: target", [](Rig &r) { r.device.on_number_command(NumberType::HUMIDITY_TARGET, 60); }, "61 66 36 "}};
+  for (const auto &row : ends) {
+    Rig run("NEOCLASSIC650S");
+    ready(run, "13 01 03");
+    run.device.on_select_command(SelectType::SCENE, 1);
+    sent(run);
+    run.platform.tx.clear();
+    row.act(run);
+    const std::string ops = sent(run);
+    if (ops.compare(0, std::strlen(row.ops), row.ops) != 0 || (*row.ops == 0 && !ops.empty()))
+      std::fprintf(stderr, "scene, %s: %s\n", row.what, ops.c_str());
+    CHECK(ops.compare(0, std::strlen(row.ops), row.ops) == 0 && (*row.ops != 0 || ops.empty()));
+    CHECK(run.device.get_scene().type == (*row.ops == 0 ? 1 : 0));
+    CHECK(*row.ops == 0 || run.host.selects[SelectType::SCENE] == 0);
+    if (std::strcmp(row.what, "panel") == 0)  // power and light off, as the stock ESP
+      CHECK(frame(run, CommandType::setSceneRestore) ==
+            hex("A5 22 42 1D 00 B5 02 61 55 00 01 01 00 02 01 04 03 01 02 04 01 03 05 01 37 06 01 00 08 01 50 07 02 A0 0F"));
+  }
+
+  // Refused, and the select goes back
+  for (const char *field : {"03 01 01", "04 01 01", "2B 01 02"}) {
+    Rig no("NEOCLASSIC650S");
+    ready(no, field);
+    no.device.on_select_command(SelectType::SCENE, 2);
+    CHECK(sent(no).empty() && no.host.selects[SelectType::SCENE] == 0);
+  }
+  // A scene left over from before a restart of the ESP: Off ends it
+  Rig left("NEOCLASSIC650S");
+  ready(left, "22 09 01 02 28 00 0B B8 01 28 50");
+  left.device.on_select_command(SelectType::SCENE, 0);
+  CHECK(sent(left) == "66 ");
+}
+
 // What the stock ESP refuses: 11605000, 11606000, 11018000, 11005000
 static void test_neoclassic650s_protections() {
   const char *const blocked[] = {"03 01 01", "04 01 01", "2B 01 02", "11 01 05"};
@@ -3074,6 +3198,7 @@ int main() {
   test_neoclassic650s_capture();
   test_neoclassic650s_queue();
   test_neoclassic650s_control();
+  test_neoclassic650s_scenes();
   test_neoclassic650s_protections();
   test_neoclassic650s_light_steps();
   test_neoclassic650s_timer();

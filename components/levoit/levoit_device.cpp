@@ -168,6 +168,7 @@ namespace levoit
 
         void LevoitDevice::send_white_light(bool on, uint8_t brightness, uint16_t kelvin)
         {
+            this->end_scene_(true);
             WhiteLight wanted = white_light_reported_ ? reported_white_light_ : pending_white_light_;
             const bool levels_differ = light_low_ != 0 && (wanted.low != light_low_ || wanted.high != light_high_);
             if (light_low_ != 0)
@@ -201,8 +202,9 @@ namespace levoit
             this->request_status_soon_();
         }
 
-        void LevoitDevice::publish_white_light(const WhiteLight &light)
+        void LevoitDevice::publish_white_light(const WhiteLight &light, uint8_t course)
         {
+            light_course_ = course;
             if (white_light_reported_ && light == reported_white_light_)
                 return;
             // On at the first report with another step than ours: the host had
@@ -233,7 +235,8 @@ namespace levoit
         // them while the light is off, the next tap's report corrects it.
         void LevoitDevice::sync_light_levels_()
         {
-            if (light_low_ == 0 || !white_light_reported_ || light_override_)
+            // Not in a scene: the MCU is changing the brightness itself
+            if (light_low_ == 0 || !white_light_reported_ || light_override_ || scene_.type != 0)
                 return;
             WhiteLight wanted = reported_white_light_;
             if (wanted.low == light_low_ && wanted.high == light_high_)
@@ -245,6 +248,83 @@ namespace levoit
             this->pending_white_light_ = wanted;
             this->sendCommand(setNightlightWhite);
             this->request_status_soon_();
+        }
+
+        // ---- NeoClassic 650S scenes ----
+        // As humidifier_start_scene_mode in the stock ESP: configuration, then
+        // start. The mist goes on as it is, and stays off when the unit is off.
+        void LevoitDevice::start_scene_(uint8_t type)
+        {
+            // The stock ESP refuses a scene without tank (11606000) or water
+            // (11605000), and with an error
+            if (type > 3 || !this->fan_status_seen_ || this->mist_blocked_(false))
+            {
+                ESP_LOGW(TAG, "No scene without water and tank, or with a fault");
+                this->publish_select(SelectType::SCENE, scene_.type);
+                return;
+            }
+            if (scene_.type == 0)
+            {
+                // Kept for the end; a scene that replaces another one keeps what
+                // ran before the first
+                static const uint8_t MODES[] = {1, 2, 4};
+                static const uint8_t PREFERENCES[] = {3, 5, 6, 7};
+                const int mode = this->state_.fan.mode, level = this->state_.fan.manual_speed();
+                float target;
+                uint32_t preference;
+                scene_ = Scene{};
+                scene_.power = this->state_.fan.power == 1;
+                if (mode >= 0 && mode <= 2)
+                    scene_.mode = MODES[mode];
+                if (level >= 1 && level <= 5)
+                    scene_.level = static_cast<uint8_t>(level);
+                if (this->state_.get_select(SelectType::AUTO_MODE, preference) && preference < sizeof(PREFERENCES))
+                    scene_.preference = PREFERENCES[preference];
+                if (this->state_.get_number(NumberType::HUMIDITY_TARGET, target) && target >= 20.0f && target <= 90.0f)
+                    scene_.target = static_cast<uint8_t>(std::lround(target));
+                scene_.light = reported_white_light_;
+            }
+            float minutes = 15.0f;
+            this->state_.get_number(NumberType::SCENE_MINUTES, minutes);
+            scene_.seconds = static_cast<uint16_t>(std::lround(minutes) * 60);
+            scene_.type = type;
+            this->sendCommand(setSceneConfig);
+            this->sendCommand(setSceneStart);
+            this->publish_select(SelectType::SCENE, type);
+            platform_->set_timeout("neoclassic650s_scene", scene_.seconds * 1000u, [this]() { this->end_scene_(true); });
+            this->request_status_soon_();
+        }
+
+        // As humdifier_stop_cur_scene_mode, which restores first
+        void LevoitDevice::end_scene_(bool restore)
+        {
+            if (scene_.type == 0)
+                return;
+            platform_->cancel_timeout("neoclassic650s_scene");
+            if (restore)
+                this->sendCommand(setSceneRestore);
+            this->sendCommand(setSceneEnd);
+            scene_.type = 0;
+            this->publish_select(SelectType::SCENE, 0);
+            this->request_status_soon_();
+        }
+
+        void LevoitDevice::scene_stopped_on_panel()
+        {
+            // The stock ESP restores with the power and the light off
+            scene_.power = false;
+            scene_.light.on = false;
+            this->end_scene_(true);
+        }
+
+        void LevoitDevice::check_scene()
+        {
+            if (scene_.type == 0)
+                return;
+            if (scene_.power && this->state_.fan.power == 0)
+                this->end_scene_(false);
+            else if (this->mist_blocked_(false))
+                this->end_scene_(true);
         }
 
         void LevoitDevice::apply_timer_report(uint32_t seconds)
@@ -654,6 +734,19 @@ namespace levoit
                     host_->number_changed(type, last);
                 return;
             }
+            // NeoClassic 650S scene length: kept here, for the next scene
+            if (type == NumberType::SCENE_MINUTES)
+            {
+                if (value >= 1.0f && value <= 720.0f)
+                {
+                    this->state_.set_number(type, value);
+                    platform_->save_u32(PREF_SCENE_MINUTES, static_cast<uint32_t>(std::lround(value)));
+                }
+                float minutes = 15.0f;
+                this->state_.get_number(type, minutes);
+                host_->number_changed(type, minutes);
+                return;
+            }
             // NeoClassic 650S night light steps: saved here, and sent when they differ
             if (this->model_ == ModelType::NEOCLASSIC650S &&
                 (type == NumberType::NIGHTLIGHT_LOW || type == NumberType::NIGHTLIGHT_HIGH))
@@ -700,6 +793,8 @@ namespace levoit
                 this->petpro_auto_clean_publish_();
                 return;
             }
+            if (type == NumberType::HUMIDITY_TARGET && this->model_ == ModelType::NEOCLASSIC650S)
+                this->end_scene_(true);
             // Requested value first: the builders below read it back.
             this->state_.set_number(type, value);
             this->note_command();
@@ -894,6 +989,21 @@ namespace levoit
 
             switch (type)
             {
+            case SelectType::SCENE:
+                if (this->model_ != ModelType::NEOCLASSIC650S)
+                    break;
+                if (value != 0)
+                    this->start_scene_(static_cast<uint8_t>(value));
+                else if (scene_.type != 0)
+                    this->end_scene_(true);
+                else if (light_course_ != 0)
+                {
+                    // Left over from before a restart of this ESP
+                    this->sendCommand(setSceneEnd);
+                    this->request_status_soon_();
+                }
+                break;
+
             case SelectType::AUTO_PROFILE:
                 this->sendCommand(value == 1 ? setAutoProfileAway : setAutoProfileHome);
                 break;
@@ -927,6 +1037,7 @@ namespace levoit
                 {
                     // The stock ESP's setAutoModeType: the preference alone, the
                     // mode stays, and refused while the unit is off (11005000)
+                    this->end_scene_(true);
                     if (this->state_.fan.power == 1)
                         this->sendCommand(setAutoPreference);
                     else
@@ -1070,6 +1181,8 @@ namespace levoit
             ESP_LOGD(TAG, "on_fan_command: power=%d speed_level=%d mode=%d", power, speed_level, mode);
             if (this->model_ == ModelType::NEOCLASSIC650S)
             {
+                // A command ends a running scene; off needs nothing restored
+                this->end_scene_(power != 0);
                 // As the stock ESP: a mode or level switches the unit on first, and
                 // a level is a Manual setting (it refuses one in Sleep or Auto)
                 // It refuses both without tank (11606000), all but Auto without water
@@ -1380,7 +1493,12 @@ namespace levoit
                     light_low_ = static_cast<uint8_t>(low);
                     light_high_ = static_cast<uint8_t>(high);
                 }
-                platform_->set_timeout("neoclassic650s_boot_status", 1000, [this]() {
+                uint32_t minutes = 15;
+                if (!platform_->load_u32(PREF_SCENE_MINUTES, minutes) || minutes < 1 || minutes > 720)
+                    minutes = 15;
+                platform_->set_timeout("neoclassic650s_boot_status", 1000, [this, minutes]() {
+                    this->publish_number(NumberType::SCENE_MINUTES, static_cast<float>(minutes));
+                    this->publish_select(SelectType::SCENE, 0);
                     // A countdown ends with a restart of the ESP; take it off the panel
                     if (!this->esp_timer_active_)
                     {
@@ -1729,7 +1847,10 @@ namespace levoit
                         this->publish_sensor(SensorType::TIMER_CURRENT, 0.0f);
                         this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(0));
                         if (expired)
+                        {
+                            this->end_scene_(false);
                             this->sendCommand(setDeviceOFF);
+                        }
                         // Classic 300S: power off, then the icon off (session12)
                         if (this->model_ == ModelType::CLASSIC300S)
                             this->sendCommand(setTimerIndicatorOff);

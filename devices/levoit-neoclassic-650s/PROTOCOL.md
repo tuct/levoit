@@ -4,8 +4,8 @@ Read from the stock ESP firmware of a LUH-N651S-WUS ([stock-firmware.md](stock-f
 Levoit's own, from its log texts. The frames at the end were produced by the firmware's own functions in an emulator.
 There is no capture of the stock ESP. Nothing here is taken from another model.
 
-**Seen on a unit** (MCU 1.0.05) with this component on the original module: every command below except the scenes and
-the factory ones, all panel buttons, and the tank. [esphome-capture.txt](uart/esphome-capture.txt) has the raw frames in
+**Seen on a unit** (MCU 1.0.05) with this component on the original module: every command below except the
+factory ones, all panel buttons, and the tank. [esphome-capture.txt](uart/esphome-capture.txt) has the raw frames in
 both directions, and the times below are from it. [esphome-session.txt](uart/esphome-session.txt) is the log of the first
 evening, without the MCU's bytes.
 
@@ -54,7 +54,9 @@ Not seen: the tank running dry while misting, and any fault.
 | 5537 | Auto preference | 1 = 3 to 7. Refused while off; the mode stays as it is |
 | 550B | Night light | 1 = on/off; 5 = level in use (1 low, 2 high); 6 = low brightness; 7 = high brightness; 2 = brightness of the level in use; 3 = colour temperature, 1700 to 5500 K. Brightness 1 to 100 |
 | 550D | Night light switch | 1 = on/off |
-| 5560 / 5561 / 5566 | Scenes | not used here |
+| 5560 | Scene | the mist and the light of a scene, [below](#scenes) |
+| 5561 | Restore | what ran before the scene: 1 = power; 2 = mode; 3 = level; 4 = Auto preference; 5 = target; 6 = light on; 8 = brightness; 7 = K, 16 bit |
+| 5566 | Scene start / end | 1 = 0 start, 1 end |
 | 5565 | Reset cleaning reminder | 0 = 0 |
 | 5104 / 5105 / 5141 | Factory test, MCU reboot | do not use |
 
@@ -75,6 +77,39 @@ The stock ESP itself refuses: mode and level without water or tank; target in Ma
 tank; display while off or in Sleep. It switches the unit off before a firmware update. The ESPHome version does the same.
 The 15 s reset hold makes the stock ESP erase its settings and send 5141; ESPHome only logs it.
 
+## Scenes
+
+Read from the stock firmware. The scenes ran on a unit with this component ([session log](uart/esphome-session.txt), last
+part), which shows:
+
+- The MCU takes 5560 and 5566, and after 5561 it is back in the state from before.
+- With the unit off and mist on = 0, it reports on, in Manual, without misting. After the scene it is off again.
+- With the unit on in Auto, it goes on misting. A second scene can replace the first.
+- The status shows the light on at the brightness of the low step all the time, not the course of the light.
+
+What the light does was not recorded.
+
+The stock ESP sends 5560, then 5566 with 0. The MCU runs the course of the light. The ESP counts the time. At the end it
+sends 5561, then the end action of the scene (nothing, Sleep, or power off), then 5566 with 1.
+
+| Tag of 5560 | Meaning | Sent |
+|---|---|---|
+| 01 | Mist on | always |
+| 02 | Mode | mist on |
+| 03 / 04 / 05 | Level / Auto preference / target | Manual / Auto / Sleep and Auto |
+| 06 | Light on | always |
+| 07 | Light: 0 steady, 1 wake-up, 2 sleep aid, 3 rhythm | light on |
+| 08 / 09 | Brightness / K, 16 bit | steady |
+| 0D | Length in seconds, 16 bit | wake-up |
+| 0A | Length in seconds, 16 bit | sleep aid |
+| 0B / 0C | Brightness at the start / end | sleep aid, defaults 100 / 1 |
+| 0E / 0F | K at the start / end, 16 bit | sleep aid, defaults 3400 / 2100 |
+
+The stock ESP refuses a scene without tank (11606000) or water (11605000), or with an error. When one of these occurs in
+a scene, it sends 5561 and keeps the scene paused, so that the app can resume it. This component ends the scene instead.
+It has no end action: what ran before comes back. Other differences: a command from the host ends the scene, and the mist
+of the scene is what the unit does at the start.
+
 ## Messages from the MCU
 
 | Opcode | Meaning | Fields |
@@ -84,7 +119,8 @@ The 15 s reset hold makes the stock ESP erase its settings and send 5141; ESPHom
 | 5142 | Power button held | 1 = 2 at 5 s, starts Wi-Fi setup; 3 ends it |
 | 5143 | Reset hold, 15 s | 1 = 0. The stock ESP factory resets itself. No 5142 with 3 follows |
 | 5144 | Factory test | |
-| 5562 / 5563 | Scene update / pause | |
+| 5562 | The panel changed the scene | 0 = mode, 1 = level; or 3 = light on, 4 = brightness, 5 = K, 16 bit |
+| 5563 | The panel stopped the scene | the stock ESP sends 5561 with power and light off |
 
 ## Status fields
 
@@ -141,6 +177,12 @@ Which of these the panel shows as E1 and E5 is not known.
 | resetCleanReminder | `A5 22 42 07 00 32 02 65 55 00 00 01 00` |
 | timer 3600 | `A5 22 42 0A 00 5E 02 19 50 00 01 04 10 0E 00 00` |
 | timer 0 | `A5 22 42 0A 00 7C 02 19 50 00 01 04 00 00 00 00` |
+| scene: sleep aid 900 s, Auto Smart 55 % | `A5 22 42 28 00 F3 02 60 55 00 01 01 01 02 01 04 04 01 03 05 01 37 06 01 01 07 01 02 0A 02 84 03 0B 01 64 0C 01 01 0E 02 48 0D 0F 02 34 08` |
+| scene: wake-up 1800 s, Manual 4 | `A5 22 42 17 00 EA 02 60 55 00 01 01 01 02 01 01 03 01 04 06 01 01 07 01 01 0D 02 08 07` |
+| scene: rhythm, Sleep 50 % | `A5 22 42 13 00 D9 02 60 55 00 01 01 01 02 01 02 05 01 32 06 01 01 07 01 03` |
+| scene start | `A5 22 42 07 00 30 02 66 55 00 01 01 00` |
+| scene end | `A5 22 42 07 00 2F 02 66 55 00 01 01 01` |
+| restore: Auto Smart 55 %, level 2, light 80 % 4000 K | `A5 22 42 1D 00 B3 02 61 55 00 01 01 01 02 01 04 03 01 02 04 01 03 05 01 37 06 01 01 08 01 50 07 02 A0 0F` |
 | setWifiLedOn | `A5 22 42 12 00 6F 02 18 50 00 01 01 01 02 02 7D 00 03 02 7D 00 04 01 00` |
 | setWifiLedBlinking | `A5 22 42 12 00 7E 02 18 50 00 01 01 02 02 02 F4 01 03 02 F4 01 04 01 00` |
 | setWifiLedOff | `A5 22 42 12 00 D4 02 18 50 00 01 01 00 02 02 4B 00 03 02 4B 00 04 01 00` |

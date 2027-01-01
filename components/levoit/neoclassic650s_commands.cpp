@@ -126,6 +126,60 @@ namespace levoit
             payload = {0x00, 0x01, 0x00};
             break;
 
+        // What the scene does with the mist (01-05) and the light (06 on, 07
+        // type). Sleep aid fades as the stock ESP's defaults: 100 to 1 %, 3400 to
+        // 2100 K. Only the fields that the mode and the type need, as it does.
+        case CommandType::setSceneConfig:
+        {
+            const auto &scene = self->get_scene();
+            const uint8_t low = static_cast<uint8_t>(scene.seconds & 0xFF), high = static_cast<uint8_t>(scene.seconds >> 8);
+            msg_type = {0x02, 0x60, 0x55};
+            payload = {0x01, 0x01, static_cast<uint8_t>(scene.power ? 1 : 0)};
+            if (scene.power)
+            {
+                payload.insert(payload.end(), {0x02, 0x01, scene.mode});
+                if (scene.mode == 1)
+                    payload.insert(payload.end(), {0x03, 0x01, scene.level});
+                if (scene.mode == 4)
+                    payload.insert(payload.end(), {0x04, 0x01, scene.preference});
+                if (scene.mode != 1)
+                    payload.insert(payload.end(), {0x05, 0x01, scene.target});
+            }
+            payload.insert(payload.end(), {0x06, 0x01, 0x01, 0x07, 0x01, scene.type});
+            if (scene.type == 1)
+                payload.insert(payload.end(), {0x0D, 0x02, low, high});
+            if (scene.type == 2)
+                payload.insert(payload.end(), {0x0A, 0x02, low, high, 0x0B, 0x01, 0x64, 0x0C, 0x01, 0x01,
+                                               0x0E, 0x02, 0x48, 0x0D, 0x0F, 0x02, 0x34, 0x08});
+            break;
+        }
+
+        case CommandType::setSceneStart:
+            msg_type = {0x02, 0x66, 0x55};
+            payload = {0x01, 0x01, 0x00};
+            break;
+
+        case CommandType::setSceneEnd:
+            msg_type = {0x02, 0x66, 0x55};
+            payload = {0x01, 0x01, 0x01};
+            break;
+
+        // What ran before the scene, in the stock ESP's order
+        case CommandType::setSceneRestore:
+        {
+            const auto &scene = self->get_scene();
+            msg_type = {0x02, 0x61, 0x55};
+            payload = {0x01, 0x01, static_cast<uint8_t>(scene.power ? 1 : 0),
+                       0x02, 0x01, scene.mode,
+                       0x03, 0x01, scene.level,
+                       0x04, 0x01, scene.preference,
+                       0x05, 0x01, scene.target,
+                       0x06, 0x01, static_cast<uint8_t>(scene.light.on ? 1 : 0),
+                       0x08, 0x01, scene.light.brightness,
+                       0x07, 0x02, static_cast<uint8_t>(scene.light.kelvin & 0xFF), static_cast<uint8_t>(scene.light.kelvin >> 8)};
+            break;
+        }
+
         // Mode, on ms, off ms, count
         case CommandType::setWifiLedOn:
             msg_type = {0x02, 0x18, 0x50};

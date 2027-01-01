@@ -118,6 +118,25 @@ class LevoitDevice {
   void send_white_light(bool on, uint8_t brightness, uint16_t kelvin);
   const WhiteLight &get_pending_white_light() const { return pending_white_light_; }
 
+  // NeoClassic 650S scene. The MCU runs the light's course, the ESP ends the
+  // scene and puts back what ran before, which is kept here.
+  struct Scene {
+    uint8_t type{0};  // 0 none, 1 wake up, 2 sleep aid, 3 rhythm: tag 07 of 02 60 55
+    uint16_t seconds{0};
+    bool power{false};
+    uint8_t mode{1};  // the MCU's: 1 Manual, 2 Sleep, 4 Auto
+    uint8_t level{3};
+    uint8_t preference{3};
+    uint8_t target{50};
+    WhiteLight light{};
+  };
+  const Scene &get_scene() const { return scene_; }
+  // The MCU stopped the scene for a press on the panel (02 63 55)
+  void scene_stopped_on_panel();
+  // After a status: a scene ends without water or tank, with a fault, or when
+  // the unit was switched off
+  void check_scene();
+
   // Last decoded Superior drying countdown, in seconds.
   uint16_t get_dry_remaining() const { return dry_remaining_; }
   void set_dry_remaining(uint16_t seconds) { dry_remaining_ = seconds; }
@@ -134,8 +153,9 @@ class LevoitDevice {
   void publish_sprout_light(bool on, float brightness, float color_temp, bool breathing);
   // OasisMist 450S: hands the host the night light when it changed
   void publish_nightlight_color(bool on, uint8_t red, uint8_t green, uint8_t blue);
-  // NeoClassic 650S: hands the host the night light when it changed
-  void publish_white_light(const WhiteLight &light);
+  // NeoClassic 650S: hands the host the night light when it changed. course: 0
+  // steady, or the scene whose light the MCU runs
+  void publish_white_light(const WhiteLight &light, uint8_t course = 0);
   // NeoClassic 650S: the MCU set (or cleared, 0) the timer
   void apply_timer_report(uint32_t seconds);
   void reset_clean_reminder() {
@@ -407,6 +427,7 @@ class LevoitDevice {
   // NeoClassic 650S: brightness of the night light button's two steps
   static constexpr const char *PREF_NIGHTLIGHT_LOW = "levoit_nl_low";
   static constexpr const char *PREF_NIGHTLIGHT_HIGH = "levoit_nl_high";
+  static constexpr const char *PREF_SCENE_MINUTES = "levoit_scene_min";
   static constexpr const char *PREF_AUTO_CLEAN_LAST = "levoit_ac_last";
 
  protected:
@@ -482,6 +503,10 @@ class LevoitDevice {
   WhiteLight reported_white_light_{};
   bool white_light_reported_{false};
   void sync_light_levels_();
+  void start_scene_(uint8_t type);
+  void end_scene_(bool restore);
+  Scene scene_{};
+  uint8_t light_course_{0};
   uint8_t light_low_{0};   // what the button's steps should be; 0 until known
   uint8_t light_high_{0};
   bool light_override_{false};  // a brightness from the host is showing

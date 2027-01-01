@@ -377,6 +377,10 @@ namespace levoit
             self->publish_binary_sensor(BinarySensorType::POWER_BUTTON_HELD, false);
             ESP_LOGI(TAG_DEC, "Reset hold on the panel, ignored");
           }
+          // 02 63 55: a press on the panel stopped the scene. 02 62 55 (the
+          // panel changed the scene's mist or light) is only ACKed.
+          if (!is_ack && ptype0 == 0x63 && ptype1 == 0x55)
+            self->scene_stopped_on_panel();
         }
         if (model == ModelType::CLASSIC300S)
         {

@@ -34,6 +34,8 @@ TYPE_MAP = {
     "quiet_trigger": SelectType.QUIET_TRIGGER,
     # Vital Pet Pro only below
     "auto_clean_mode": SelectType.AUTO_CLEAN_MODE,
+    # NeoClassic 650S only below
+    "scene": SelectType.SCENE,
 }
 
 CONFIG_SCHEMA = select.select_schema(LevoitSelect).extend(

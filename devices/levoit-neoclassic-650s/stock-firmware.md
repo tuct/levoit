@@ -26,6 +26,11 @@ come from the `__func__` strings that the code passes to its log call at `0x4201
 | `humidifier_uart_set_auto_preference` | `0x4200e51e` | `5537` |
 | night light / its switch | `0x4200e5b4` / `0x4200e706` | `550B` / `550D` |
 | `humidifier_uart_reset_clean_reminder` | `0x4200ebc6` | `5565` |
+| `humidifier_start_scene_mode` / `_stop_` / `_pause_` | `0x4200d436` / `0x4200d0dc` / `0x4200d3b4` | order of the scene commands |
+| `humidifier_uart_set_scene_mode` | `0x4200e75a` | `5560` |
+| `humidifier_uart_restore_mode_before_scene` | `0x4200ea40` | `5561` |
+| `humidifier_uart_scene_start_end_ctrl` | `0x4200ec3a` | `5566` |
+| `humidifier_scene_update_handle` | `0x4200ecb8` | `5562`, `5563` |
 | `humidifier_uart_data_handle` | `0x42009380` | messages from the MCU |
 | `humidifier_update_dev_status` | `0x4200852c` | status tags 00 to 11 |
 | `humidifier_update_dev_private_status` | `0x4200e098` | status tags 13 to 2B |
@@ -41,7 +46,9 @@ the host tests expect the values that it stored.
 
 ## What the stock ESP does that this component does not
 
-- Schedules, scenes (sleep aid, wake-up, rhythm), device triggers, history and the app's messages.
+- Schedules, device triggers, history and the app's messages.
+- The app's own scenes, with their mist, light and end action, and the pause. Here are only the three light courses
+  (wake-up, sleep aid, rhythm), with the mist as it is.
 - A timer that switches the unit **on**.
 - It resets the cleaning reminder by itself after it reported it. Here it is a button.
 - Total working time.

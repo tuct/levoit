@@ -92,6 +92,7 @@ namespace levoit
             AUTO_CLEAN_AFTER = 24,      // Vital Pet Pro: Auto: clean once this % of the filter is used since the last clean (ESP side)
             NIGHTLIGHT_LOW = 25,        // NeoClassic 650S: brightness of the panel button's first step, % (ESP side)
             NIGHTLIGHT_HIGH = 26,       // NeoClassic 650S: brightness of its second step, % (ESP side)
+            SCENE_MINUTES = 27,         // NeoClassic 650S: how long a scene runs (ESP side)
         };
         // Note: indices 0-11 must stay stable (serialized to preferences)
         // NumberType aliases (flat namespace)
@@ -118,6 +119,7 @@ namespace levoit
         static constexpr NumberType AUTO_CLEAN_AFTER = NumberType::AUTO_CLEAN_AFTER;
         static constexpr NumberType NIGHTLIGHT_LOW = NumberType::NIGHTLIGHT_LOW;
         static constexpr NumberType NIGHTLIGHT_HIGH = NumberType::NIGHTLIGHT_HIGH;
+        static constexpr NumberType SCENE_MINUTES = NumberType::SCENE_MINUTES;
         static constexpr NumberType QUIET_START = NumberType::QUIET_START;
         static constexpr NumberType QUIET_END = NumberType::QUIET_END;
 
@@ -254,6 +256,7 @@ namespace levoit
             DRY_LEVEL = 13,         // Superior 6000S: dry cycle level (Low / High)
             QUIET_TRIGGER = 14,     // Eleva 300X: quiet period trigger, Light (0) / Timer (1) (CMD 02 21 55 key 06)
             AUTO_CLEAN_MODE = 15,   // Vital Pet Pro: auto clean Off (0) / Schedule (1) / Auto (2), run by the ESP
+            SCENE = 16,             // NeoClassic 650S: Off (0) / Wake Up (1) / Sleep Aid (2) / Rhythm (3), ended by the ESP
         };
         static constexpr SelectType AUTO_MODE = SelectType::AUTO_MODE;
         static constexpr SelectType SLEEP_MODE = SelectType::SLEEP_MODE;
@@ -272,6 +275,7 @@ namespace levoit
         static constexpr SelectType DRY_LEVEL = SelectType::DRY_LEVEL;
         static constexpr SelectType QUIET_TRIGGER = SelectType::QUIET_TRIGGER;
         static constexpr SelectType AUTO_CLEAN_MODE = SelectType::AUTO_CLEAN_MODE;
+        static constexpr SelectType SCENE = SelectType::SCENE;
 
 
 
@@ -375,6 +379,10 @@ namespace levoit
             setAutoPreference,        // CMD=02 37 55 PAY=01 01 <3, 5, 6, 7>, from SelectType::AUTO_MODE
             setNightlightWhite,       // CMD=02 0B 55, from send_white_light
             resetCleanReminder,       // CMD=02 65 55 PAY=00 01 00
+            setSceneConfig,           // CMD=02 60 55, mist and light of the scene, from get_scene()
+            setSceneStart,            // CMD=02 66 55 PAY=01 01 00
+            setSceneEnd,              // CMD=02 66 55 PAY=01 01 01
+            setSceneRestore,          // CMD=02 61 55, what ran before the scene, from get_scene()
             COMMAND_TYPE_MAX
 
             // dedicated command for setSleepModeCustom
@@ -470,6 +478,10 @@ namespace levoit
                 "setAutoPreference",
                 "setNightlightWhite",
                 "resetCleanReminder",
+                "setSceneConfig",
+                "setSceneStart",
+                "setSceneEnd",
+                "setSceneRestore",
             };
             static_assert(
                 sizeof(names) / sizeof(names[0]) == COMMAND_TYPE_MAX,

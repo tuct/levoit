@@ -31,9 +31,9 @@ constexpr size_t SELECT_SLOTS = 18;
 constexpr size_t TEXT_SLOTS = 16;
 constexpr size_t BINARY_SLOTS = 16;
 static_assert(static_cast<size_t>(SwitchType::SELF_CLEAN) < SWITCH_SLOTS, "SwitchType outgrew SWITCH_SLOTS");
-static_assert(static_cast<size_t>(NumberType::NIGHTLIGHT_HIGH) < NUMBER_SLOTS, "NumberType outgrew NUMBER_SLOTS");
+static_assert(static_cast<size_t>(NumberType::SCENE_MINUTES) < NUMBER_SLOTS, "NumberType outgrew NUMBER_SLOTS");
 static_assert(static_cast<size_t>(SensorType::CLEAN_PROGRESS) < SENSOR_SLOTS, "SensorType outgrew SENSOR_SLOTS");
-static_assert(static_cast<size_t>(SelectType::AUTO_CLEAN_MODE) < SELECT_SLOTS, "SelectType outgrew SELECT_SLOTS");
+static_assert(static_cast<size_t>(SelectType::SCENE) < SELECT_SLOTS, "SelectType outgrew SELECT_SLOTS");
 static_assert(static_cast<size_t>(TextSensorType::REPORTED_MODE) < TEXT_SLOTS, "TextSensorType outgrew TEXT_SLOTS");
 static_assert(static_cast<size_t>(BinarySensorType::CLEAN_REMINDER) < BINARY_SLOTS, "BinarySensorType outgrew BINARY_SLOTS");
 

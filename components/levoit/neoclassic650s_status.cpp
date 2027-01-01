@@ -112,7 +112,7 @@ namespace levoit
                 break;
             case 0x22:
             {
-                // on, mode, brightness, unused, kelvin high, kelvin low, and on
+                // on, kind (1-3: the light of a scene), brightness, unused, kelvin high, kelvin low, and on
                 // newer MCUs level, low brightness, high brightness
                 if (len < 6)
                     break;
@@ -124,7 +124,7 @@ namespace levoit
                 light.high = len >= 9 && val[8] != 0 ? val[8] : light.low;
                 // The brightness now is that of the level in use, as the stock ESP reads it
                 light.brightness = light.level == 2 ? light.high : light.low;
-                self->publish_white_light(light);
+                self->publish_white_light(light, val[1]);
                 break;
             }
             case 0x29:
@@ -198,6 +198,7 @@ namespace levoit
         else if (mode == 1 && running_level >= 1 && running_level <= 5)
             speed = running_level;
         self->apply_fan_status(power, speed, fan_mode);
+        self->check_scene();
     }
 
     void decode_neoclassic650s_timer(LevoitDevice *self, const uint8_t *payload, size_t payload_len)

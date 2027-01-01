@@ -269,3 +269,53 @@
  193.756  fan: '' >> OFF
  193.756  fan:   Speed: 3
  193.756  fan:   Preset Mode: Auto
+
+
+## Scenes: Sleep Aid for 1 min with the unit off; then on in Auto, Wake Up, Rhythm, Off. The unit reports the light at 20 % all the time
+
+   0.000  levoit: >>> TX: A5.22.15.1F.00.C1.02.60.55.00.01.01.00.06.01.01.07.01.02.0A.02.3C.00.0B.01.64.0C.01.01.0E.02.48.0D.0F.02.34.08
+   0.024  levoit: >>> TX: A5.22.16.07.00.5C.02.66.55.00.01.01.00
+   0.116  select: 'Scene' >> Sleep Aid
+   0.237  light: 'Night Light' >> ON
+   0.237  light:   Brightness: 20%
+   0.237  light:   Color temperature: 181.8 mireds
+   0.237  fan: (fan) >> ON
+   0.237  fan:   Speed: 5
+   0.237  fan:   Preset Mode: Manual
+   0.330  levoit: >>> TX: A5.22.17.04.00.95.02.31.55.00
+  30.205  levoit: >>> TX: A5.22.18.07.00.B6.02.0F.50.00.01.01.00
+  30.303  switch: 'Display' >> OFF
+  60.031  levoit: >>> TX: A5.22.19.1D.00.35.02.61.55.00.01.01.00.02.01.04.03.01.05.04.01.03.05.01.37.06.01.00.08.01.14.07.02.7C.15
+  60.046  levoit: >>> TX: A5.22.1A.07.00.57.02.66.55.00.01.01.01
+  60.287  select: 'Scene' >> Off
+  60.287  light: 'Night Light' >> OFF
+  60.287  fan: (fan) >> OFF
+  60.287  fan:   Speed: 5
+  60.287  fan:   Preset Mode: Auto
+  60.366  levoit: >>> TX: A5.22.1B.04.00.91.02.31.55.00
+  87.608  levoit: >>> TX: A5.22.1C.07.00.C0.02.00.50.00.01.01.01
+  87.734  fan: (fan) >> ON
+  87.734  fan:   Speed: 5
+  87.734  fan:   Preset Mode: Auto
+  87.734  sensor: 'Mist Output' >> 3
+  87.734  binary_sensor: 'Misting' >> ON
+  91.336  sensor: 'Mist Output' >> 5
+  93.818  levoit: >>> TX: A5.22.1D.1A.00.9F.02.60.55.00.01.01.01.02.01.04.04.01.03.05.01.37.06.01.01.07.01.01.0D.02.3C.00
+  93.819  levoit: >>> TX: A5.22.1E.07.00.54.02.66.55.00.01.01.00
+  93.964  select: 'Scene' >> Wake Up
+  93.964  light: 'Night Light' >> ON
+  93.964  light:   Brightness: 20%
+  93.964  light:   Color temperature: 181.8 mireds
+  93.964  sensor: 'Mist Output' >> 3
+  94.080  sensor: 'Mist Output' >> 5
+  94.128  levoit: >>> TX: A5.22.1F.04.00.8D.02.31.55.00
+ 106.042  levoit: >>> TX: A5.22.20.16.00.E9.02.60.55.00.01.01.01.02.01.04.04.01.03.05.01.37.06.01.01.07.01.03
+ 106.054  levoit: >>> TX: A5.22.21.07.00.51.02.66.55.00.01.01.00
+ 106.148  select: 'Scene' >> Rhythm
+ 106.363  levoit: >>> TX: A5.22.22.04.00.8A.02.31.55.00
+ 118.228  levoit: >>> TX: A5.22.23.1D.00.2A.02.61.55.00.01.01.01.02.01.04.03.01.05.04.01.03.05.01.37.06.01.00.08.01.14.07.02.7C.15
+ 118.235  levoit: >>> TX: A5.22.24.07.00.4D.02.66.55.00.01.01.01
+ 118.493  select: 'Scene' >> Off
+ 118.493  light: 'Night Light' >> OFF
+ 118.493  sensor: 'Mist Output' >> 5
+ 118.549  levoit: >>> TX: A5.22.25.04.00.87.02.31.55.00

@@ -46,6 +46,12 @@ select:
     name: "Auto Preference"
     type: auto_mode
     icon: mdi:tune-variant
+  # Off, Wake Up, Sleep Aid, Rhythm. The mist goes on as it is.
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Scene"
+    type: scene
+    icon: mdi:weather-night
 
 number:
   # Auto and Sleep only, as in the stock firmware
@@ -68,6 +74,11 @@ number:
     levoit: neoclassic650s
     name: "Night Light High"
     type: nightlight_high
+  # For the next scene. At the end, what ran before comes back.
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Scene Length"
+    type: scene_minutes
   # Minutes, 0 = off. The ESP counts down and switches the unit off.
   - platform: levoit
     levoit: neoclassic650s

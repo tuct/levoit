@@ -53,6 +53,7 @@ TYPE_MAP = {
     # NeoClassic 650S only below: the night light button's two steps
     "nightlight_low": NumberType.NIGHTLIGHT_LOW,
     "nightlight_high": NumberType.NIGHTLIGHT_HIGH,
+    "scene_minutes": NumberType.SCENE_MINUTES,
 }
 
 # (min_value, max_value, step, extra_props)
@@ -143,6 +144,12 @@ TYPE_RANGE = {
     "nightlight_high": (1.0, 100.0, 1.0, {
         CONF_ICON: "mdi:lightbulb-on",
         CONF_UNIT_OF_MEASUREMENT: "%",
+        CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
+    }),
+    "scene_minutes": (1.0, 240.0, 1.0, {
+        CONF_DEVICE_CLASS: "duration",
+        CONF_UNIT_OF_MEASUREMENT: "min",
+        CONF_ICON: "mdi:timer-sand",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
     # Vital Pet Pro: Auto clean runs once this % of the filter is used

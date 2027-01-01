@@ -85,6 +85,10 @@ namespace esphome
           // time, 2 at the set time once the filter wore by the set %
           this->traits.set_options({"Off", "Schedule", "Auto"});
           break;
+        case SelectType::SCENE:
+          // NeoClassic 650S CMD 02 60 55 tag 07: index = value, 0 = no scene
+          this->traits.set_options({"Off", "Wake Up", "Sleep Aid", "Rhythm"});
+          break;
         case SelectType::FAN_OPERATING_MODE_SELECT:
           if (parent_ && parent_->get_model() == ModelType::CORE200S)
             this->traits.set_options({"Manual", "Sleep"});

@@ -299,6 +299,10 @@ select:
     levoit: dev
     name: "quiet_trigger"
     type: quiet_trigger
+  - platform: levoit
+    levoit: dev
+    name: "scene"
+    type: scene
 
 number:
   - platform: levoit
@@ -393,6 +397,10 @@ number:
     levoit: dev
     name: "nightlight_high"
     type: nightlight_high
+  - platform: levoit
+    levoit: dev
+    name: "scene_minutes"
+    type: scene_minutes
 
 text_sensor:
   - platform: levoit
