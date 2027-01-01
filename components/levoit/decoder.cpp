@@ -140,7 +140,9 @@ namespace levoit
       // our counters. Ahead of the dedup gate: two panel resets in a row carry
       // the same payload.
       // Vital Pet Pro: the same frame from its panel (devices/levoit-vital-pet-pro/uart/session20.txt).
-      if ((model == ModelType::ELEVA300X || model == ModelType::VITALPETPRO) &&
+      // Vital 200S: the same frame, and its status keeps no filter count
+      // (devices/levoit-vital200s/uart/listener/filter_reset_from_device.txt 755.4065).
+      if ((model == ModelType::ELEVA300X || model == ModelType::VITALPETPRO || model == ModelType::VITAL200S) &&
           msg_type == 0x22 && ptype0 == 0x05 && ptype1 == 0x55 &&
           payload_len >= 2 && payload[0] == 0x03)
       {
