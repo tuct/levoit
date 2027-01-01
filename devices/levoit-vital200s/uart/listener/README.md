@@ -13,4 +13,5 @@ listener started), direction, raw bytes.
 | Capture | Length | What was done |
 |---------|--------|---------------|
 | `boot.txt` | 209 s | Start of the listener and the MCU; the first frame of the original module comes at 90.2 s; pairing with a long push of the power key (141.8 s); connection to the VeSync app (192.5 s). 172 frames, every checksum valid |
+| `display_light_lock.txt` | 1595 s | The same listener run as the other two, longer. New from 777 s: Auto and Sleep mode (1183–1393 s); display off and on at the panel (1397–1426 s) and in the app (1438–1440 s); light detection on and off in the app (1443–1446 s); child lock in the app (1447–1449 s) and at the panel (1498–1506 s); light detection on, then the sensor covered (1581–1591 s). Merged from three logs. 802 frames, every checksum valid |
 | `filter_reset_from_device.txt` | 777 s | The same start as `boot.txt` (the listener ran on), then approximately 9 minutes without a change; PM2.5 rises to 212 and falls (250–470 s); filter reset on the panel (755.4 s). 408 frames, every checksum valid |

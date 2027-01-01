@@ -392,6 +392,20 @@ shows a filter reset on the panel.
   `02 04 55 {01 01 64}`, `02 19 50 {01 04 00 00 00 00}`,
   `02 40 51 {01 01 00}`, `02 02 55 {02 01 00 03 02 00 00}`,
   `02 00 50 {01 01 01}`.
+- **Display:** status `0x06` shows if the display is lit, `0x07` is the
+  setting. In Sleep, `0x06` goes to `0` after approximately 6 s and `0x07`
+  stays `1` (1192.7–1198.6). Display off, at the panel or in the app
+  (`02 04 55`), sets both to `0` (1397.6, 1438.5). Refer to
+  [`display_light_lock.txt`](./devices/levoit-vital200s/uart/listener/display_light_lock.txt),
+  also for the two items that follow.
+- **Child lock:** `0x0E` changes in the same way from the app (`02 40 51`,
+  1447.7) and from the panel (1498.6).
+- **Light detection:** the app sends `02 11 55`, and the MCU sets `0x13`. With
+  the sensor covered, `0x17` goes to `1` and `0x06` to `0`; `0x07` stays `1`
+  (1587.2). Without the cover, both go back (1591.1). `0x12` went to `0`
+  together with `0x13` (1446.5), and to `1` 0.6 s after `0x13` (1582.1). But it
+  was also `1` with `0x13` at `0`, from the start of the capture. Its meaning
+  is not known.
 - **Filter reset on the panel:** the MCU sends `02 05 55 {03 01 00}`
   (755.4065), as on the Eleva 300X and the Vital Pet Pro. The module only
   sends the ACK. It sends no filter % to the MCU, in 13 minutes or after the
