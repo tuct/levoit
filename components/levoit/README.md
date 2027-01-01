@@ -378,7 +378,7 @@ dependencies:
   levoit:
     git: https://github.com/tuct/levoit.git
     path: components/levoit
-    version: "1.11.0"   # a tag of this repo
+    version: "1.12.0"   # a tag of this repo
 ```
 
 [tests/idf](../../tests/idf) is the smallest such project; CI builds it on
@@ -683,6 +683,81 @@ Auto mode options per model:
 | On/Off Button Held | binary_sensor | `power_button_held` | `on` from a few seconds into a hold of the On/Off button until you release it (CMD `01 02 D1`). Use it for a long-press action such as a reset. Seen on a Core 300S **Core models** |
 
 ## Change Log
+
+#### ESP Version: 1.12.0 - 2027.01.01
+
+The NeoClassic 650S humidifier is a new model. Every purifier counts the filter
+life as the stock Vital firmware does, and timers run to the end. The Vital 200S
+gets the sleep settings of the VeSync app and its panel filter reset.
+
+**Breaking for the Vital 200S config:** selects replace "Sleep Fan Level
+(5=auto)", "Quick Clean Fan Level", "Daytime Fan Level" and "Daytime Fan Mode".
+Automations that use them need the new entities. The component types stay, so
+custom configs that use them still build. The "Error" entity is gone from this
+config; the value was the air quality.
+
+**Levoit component**
+
+* **Enhancement** · **Filter life**: the stock Vital calculation (#272) on every
+  purifier: wear weighted by PM2.5, a use-time counter that keeps it between the
+  lifetime and 2/3 of it, the stock airflow table on the Vital 100S / 200S,
+  default 8 months ([#279](https://github.com/tuct/levoit/pull/279))
+* **Fix** · **Timer**: shows the last minute and goes to 0 at the end, on Core,
+  Vital, Everest Air, Sprout and Eleva 300X; the Vital 200S shows the time left
+  of a new timer
+  ([`timer_and_reset.txt`](../../devices/levoit-vital200s/uart/listener/timer_and_reset.txt))
+  ([#292](https://github.com/tuct/levoit/pull/292))
+
+**Levoit Core models**
+
+* **Fix** · **Core 200S**: the answer to a `01 61 40` status query is decoded,
+  so a config that sends this query gets the right state back after a command
+  the MCU never got. The component does not send it by itself. Frames in
+  [`startup.txt`](../../devices/levoit-core200s/uart/startup.txt)
+  ([#271](https://github.com/tuct/levoit/pull/271)); the ESP now answers each
+  MCU frame with the same ACK as the stock firmware: type `52`, the MCU's
+  sequence and a trailing `01`, in place of `12` with byte 4 `FF`. Frames in
+  [`startup.txt`](../../devices/levoit-core200s/uart/startup.txt) (#274)
+  ([#275](https://github.com/tuct/levoit/pull/275))
+
+**Levoit Vital models**
+
+* **New** · **Air quality sensor**: the Vital 200S and Eleva 300X get
+  `air_quality_percent`, TLV `0A`: 100 in clean air, falling as PM2.5 rises. It
+  is no sensor error, so the Vital 200S stops reporting "Sensor Error" (#272)
+  ([#280](https://github.com/tuct/levoit/pull/280))
+* **Enhancement** · **Vital 200S custom sleep mode**: white noise stage, fan
+  speeds and daytime work mode as selects, and timers in 1 min steps, as in the
+  VeSync app
+  ([`cmd_from_app_2.txt`](../../devices/levoit-vital200s/uart/listener/cmd_from_app_2.txt)).
+  The selects replace the sleep, quick clean and daytime level numbers and
+  Daytime Fan Mode ([#290](https://github.com/tuct/levoit/pull/290))
+* **Fix** · **Vital 200S**: ACKs use `04 00` and the MCU's sequence, as in all
+  37 stock ACKs of
+  [`boot.txt`](../../devices/levoit-vital200s/uart/listener/boot.txt), recorded
+  with the original module (#274)
+  ([#287](https://github.com/tuct/levoit/pull/287)); the filter reset on the
+  panel (`02 05 55 {03 01 00}`) now resets the filter life, as on the Eleva 300X
+  and the Vital Pet Pro. Frame at 755.4 s of
+  [`filter_reset_from_device.txt`](../../devices/levoit-vital200s/uart/listener/filter_reset_from_device.txt)
+  ([#288](https://github.com/tuct/levoit/pull/288))
+* **Fix** · **Eleva 300X**: ACKs use `04 00` and the MCU's sequence, a report's
+  ACK the sequence of the last MCU command, as in all 349 stock ACKs of
+  [`filter_reset.txt`](../../devices/levoit-eleva-300x/uart/saleae/filter_reset.txt)
+  (#274) ([#281](https://github.com/tuct/levoit/pull/281))
+* **Fix** · **Vital 100S / 200S status**: the Vital 200S display switch follows
+  the display setting (TLV `07`), so it no longer turns off in sleep mode
+  ([baseline](../../docs/MCU_2.0.0_baseline.md)). On both models, a PM2.5 of
+  `0xFFFF` keeps the last reading (#272)
+  ([#276](https://github.com/tuct/levoit/pull/276))
+
+**Levoit humidifiers**
+
+* **New** · **NeoClassic 650S**: `model: NEOCLASSIC650S`; new types
+  `white_nightlight`, `nightlight_low`, `nightlight_high`, `clean_reminder`,
+  `clean_progress`, `reset_clean_reminder`, `scene`, `scene_minutes`. Checked
+  with [MCU frames](../../devices/levoit-neoclassic-650s/uart/)
+  ([#277](https://github.com/tuct/levoit/pull/277))
 
 #### ESP Version: 1.11.0 - 2026.12.23
 

@@ -12,6 +12,125 @@ Changes merged since the last release are collected in
 the next release. `python tools/changelog.py preview` shows them as they will
 appear.
 
+### 2027.01.01 (component 1.12.0)
+
+* **Component [1.12.0](./components/levoit/README.md#change-log)**: the
+  NeoClassic 650S humidifier is a new model, every purifier counts the filter
+  life as the stock Vital firmware does, and timers run to the end. The Vital
+  200S gets the sleep settings of the VeSync app, its panel filter reset and
+  fixes from captures of the original module. The UART listener is a new tool
+  for such captures.
+* **Breaking, Vital 200S config**: selects replace "Sleep Fan Level (5=auto)",
+  "Quick Clean Fan Level", "Daytime Fan Level" and "Daytime Fan Mode". Change
+  the automations that use them
+  ([#290](https://github.com/tuct/levoit/pull/290)). The "Error" entity is gone;
+  the value was the air quality
+  ([#280](https://github.com/tuct/levoit/pull/280)).
+
+**Project**
+
+* **New** · **Vital 200S**: capture of the display, light detection and child
+  lock with the original module
+  ([`display_light_lock.txt`](./devices/levoit-vital200s/uart/listener/display_light_lock.txt)),
+  with the status tags in `LEVOIT_UART.md`
+  ([#291](https://github.com/tuct/levoit/pull/291))
+* **New** · **UART listener**:
+  [`tools/uart-listener/`](./tools/uart-listener/README.md) records the MCU and
+  ESP lines with a spare ESP32, RX only, with a start time for each frame and
+  the lines since its start over Wi-Fi; record helpers write the capture to
+  `devices/<model>/uart/listener/`
+  ([#286](https://github.com/tuct/levoit/pull/286))
+* **New** · **List of missing Levoit models**:
+  [`docs/missing-devices.md`](./docs/missing-devices.md) compares the US and EU
+  range with the supported models, with model codes and FCC filings; the FCC
+  link for the Sprout air purifier now points to its own filing
+  ([#282](https://github.com/tuct/levoit/pull/282))
+* **Enhancement** · **List of missing Levoit models**: The
+  [README](./README.md#levoit-models-not-supported-yet) names the smart Levoit
+  models that are not supported yet, with a link to the full list
+  ([#284](https://github.com/tuct/levoit/pull/284))
+* **Fix** · **UART listener**: the history replay is paced to approximately 50
+  lines/s, as a full history at approximately 160 lines/s lost blocks of 26 and
+  39 lines over Wi-Fi; `record.py` keeps each line by its number, so a later
+  replay or a second log (`--log` more than one time) fills a gap
+  ([#289](https://github.com/tuct/levoit/pull/289))
+
+**Levoit component**
+
+* **Enhancement** · **Filter life**: on every purifier it is counted as the
+  stock Vital firmware does (#272): the wear follows PM2.5, and the use time
+  keeps it between the lifetime and 2/3 of it. The default lifetime is now 8
+  months ([#279](https://github.com/tuct/levoit/pull/279))
+* **Fix** · **Timer**: shows the last minute and goes to 0 at the end, on Core,
+  Vital, Everest Air, Sprout and Eleva 300X; the Vital 200S shows the time left
+  of a new timer
+  ([`timer_and_reset.txt`](./devices/levoit-vital200s/uart/listener/timer_and_reset.txt))
+  ([#292](https://github.com/tuct/levoit/pull/292))
+* **Fix** · **Device guides**: the Vital 200S guide notes that a Vital 200S-P
+  can have MCU TX on the pad adjacent to R18 (#245); the Superior 6000S page
+  shows the LEH-S602S-WUS photos as the two sides of one board (#78)
+  ([#269](https://github.com/tuct/levoit/pull/269))
+
+**Levoit Core models**
+
+* **Fix** · **Core 200S**: the answer to a `01 61 40` status query is decoded,
+  so a config that sends this query gets the right state back after a command
+  the MCU never got. The component does not send it by itself. Frames in
+  [`startup.txt`](./devices/levoit-core200s/uart/startup.txt)
+  ([#271](https://github.com/tuct/levoit/pull/271)); the ESP now answers each
+  MCU frame with the same ACK as the stock firmware: type `52`, the MCU's
+  sequence and a trailing `01`, in place of `12` with byte 4 `FF`. Frames in
+  [`startup.txt`](./devices/levoit-core200s/uart/startup.txt) (#274)
+  ([#275](https://github.com/tuct/levoit/pull/275))
+
+**Levoit Vital models**
+
+* **New** · **Eleva 300X**: decoded frames of the other 18 Logic 2 captures, one
+  `.txt` file adjacent to each `.sal` in
+  [`devices/levoit-eleva-300x/uart/saleae/`](./devices/levoit-eleva-300x/uart/saleae/),
+  so the frames can be read without Logic 2
+  ([#283](https://github.com/tuct/levoit/pull/283))
+* **New** · **Air quality sensor**: the Vital 200S and Eleva 300X get
+  `air_quality_percent`, TLV `0A`: 100 in clean air, falling as PM2.5 rises. It
+  is no sensor error, so the Vital 200S stops reporting "Sensor Error" (#272)
+  ([#280](https://github.com/tuct/levoit/pull/280))
+* **Enhancement** · **Vital 200S custom sleep mode**: white noise stage, fan
+  speeds and daytime work mode as selects, and timers in 1 min steps, as in the
+  VeSync app
+  ([`cmd_from_app_2.txt`](./devices/levoit-vital200s/uart/listener/cmd_from_app_2.txt)).
+  The selects replace the sleep, quick clean and daytime level numbers and
+  Daytime Fan Mode ([#290](https://github.com/tuct/levoit/pull/290))
+* **Enhancement** · **Vital 200S Pro stock firmware notes**: the command table
+  names the factory, test, status query and filter LED commands from the
+  decompile in #272, and marks which of them a capture shows
+  ([findings](./docs/STOCK_FIRMWARE_FINDINGS.md#33-identified-key--cmd-mappings))
+  ([#278](https://github.com/tuct/levoit/pull/278))
+* **Fix** · **Vital 200S**: ACKs use `04 00` and the MCU's sequence, as in all
+  37 stock ACKs of
+  [`boot.txt`](./devices/levoit-vital200s/uart/listener/boot.txt), recorded with
+  the original module (#274) ([#287](https://github.com/tuct/levoit/pull/287));
+  the filter reset on the panel (`02 05 55 {03 01 00}`) now resets the filter
+  life, as on the Eleva 300X and the Vital Pet Pro. Frame at 755.4 s of
+  [`filter_reset_from_device.txt`](./devices/levoit-vital200s/uart/listener/filter_reset_from_device.txt)
+  ([#288](https://github.com/tuct/levoit/pull/288))
+* **Fix** · **Eleva 300X**: ACKs use `04 00` and the MCU's sequence, a report's
+  ACK the sequence of the last MCU command, as in all 349 stock ACKs of
+  [`filter_reset.txt`](./devices/levoit-eleva-300x/uart/saleae/filter_reset.txt)
+  (#274) ([#281](https://github.com/tuct/levoit/pull/281))
+* **Fix** · **Vital 100S / 200S status**: the Vital 200S display switch follows
+  the display setting (TLV `07`), so it no longer turns off in sleep mode
+  ([baseline](./docs/MCU_2.0.0_baseline.md)). On both models, a PM2.5 of
+  `0xFFFF` keeps the last reading (#272)
+  ([#276](https://github.com/tuct/levoit/pull/276))
+
+**Levoit humidifiers**
+
+* **New** · **NeoClassic 650S**: add `model: NEOCLASSIC650S` (LUH-N651S, MCU
+  1.0.05) for the original module: mist 1–5, target humidity, night light,
+  display, timer, from the stock ESP firmware and [MCU
+  frames](./devices/levoit-neoclassic-650s/uart/)
+  ([#277](https://github.com/tuct/levoit/pull/277))
+
 ### 2026.12.23 (component 1.11.0)
 
 * **Component [1.11.0](./components/levoit/README.md#change-log)**: the component
