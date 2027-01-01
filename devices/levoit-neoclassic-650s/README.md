@@ -38,7 +38,9 @@ misting, target reached, fault and the cleaning progress.
   the ESP clears it. The panel shows it.
 - **Night light**: the panel button steps through low, high and off. The MCU
   stores only these two brightness values. *Night Light Low* and *High* set
-  them. A brightness from the light entity lasts until the light goes off.
+  them. At the first start they take the values the MCU has; *High* is 100 %
+  when that is not above *Low*. A brightness from the light entity lasts until
+  the light goes off.
 - **Scene**: Wake Up, Sleep Aid or Rhythm. The MCU changes the light and the mist
   goes on as it is. After *Scene Length*, or when you select Off, the state from
   before comes back. A control from Home Assistant, or a tank without water, also ends the scene.
@@ -122,13 +124,15 @@ same, add this to the `ota:` entry:
 
 ![The Wi-Fi board with its points numbered: flashing holes 1 IO0 (GPIO9), 2 RXD0, 3 TXD0, 4 GND, 5 EN, 6 and 7 3V3; pins to the main board A TX (GPIO19), B RX (GPIO18), C GND, D 3V3](images/04-wifi-board-pinout.jpg)
 
-1. Connect a 3.3 V USB-UART adapter: its TX on 2, its RX on 3, GND on 4, 3.3 V
+1. Scrape the epoxy off the flashing holes that you use. It covers the contacts
+   and insulates them.
+2. Connect a 3.3 V USB-UART adapter: its TX on 2, its RX on 3, GND on 4, 3.3 V
    on 6. Do not touch the four soldered pins adjacent to the holes.
-2. Hold 1 to GND while you power the board. Then release it.
-3. Back up the stock firmware first, into `stock-firmware/` here, which git
+3. Hold 1 to GND while you power the board. Then release it.
+4. Back up the stock firmware first, into `stock-firmware/` here, which git
    ignores. Do not commit or share it. It holds the Wi-Fi credentials and the
    cloud keys of the unit.
-4. Flash, then remove all wires before you plug the unit in.
+5. Flash, then remove all wires before you plug the unit in.
 
 There is no reset line, so use `--before no-reset --after no-reset` with
 esptool. If the adapter drops off USB, its 3.3 V output is too weak: that

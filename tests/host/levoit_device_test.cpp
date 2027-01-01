@@ -3099,6 +3099,13 @@ static void test_neoclassic650s_light_steps() {
   rig.device.on_number_command(NumberType::NIGHTLIGHT_HIGH, 80);
   CHECK(values(*rig.platform.last_with(0x0B, 0x55)) == (Bytes{1, 2, 20, 80, 80}));
   CHECK(rig.platform.prefs[LevoitDevice::PREF_NIGHTLIGHT_HIGH] == 80);
+  // An MCU with 20 % for both: the high step starts at 100 % and is sent
+  Rig equal("NEOCLASSIC650S");
+  equal.device.begin();
+  equal.feed(neo(0x22, 1, 0x30, 0x55, "22 09 00 00 14 00 15 7C 01 14 14"), 1000);
+  CHECK(equal.host.numbers[NumberType::NIGHTLIGHT_LOW] == 20 && equal.host.numbers[NumberType::NIGHTLIGHT_HIGH] == 100);
+  CHECK(equal.platform.prefs[LevoitDevice::PREF_NIGHTLIGHT_HIGH] == 100);
+  CHECK(values(*equal.platform.last_with(0x0B, 0x55)) == (Bytes{0, 1, 20, 100, 20}));
   // After a restart the saved steps win over what the MCU has
   Rig again("NEOCLASSIC650S");
   again.platform.prefs = rig.platform.prefs;

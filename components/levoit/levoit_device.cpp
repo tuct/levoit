@@ -216,9 +216,11 @@ namespace levoit
             host_->white_light_changed(light.on, light.brightness, light.kelvin);
             if (light_low_ == 0)
             {
-                // First start: the steps are what the MCU has
+                // First start: the steps are what the MCU has. Without a high
+                // step above the low one (an MCU can hold 20 % for both, and
+                // then the button's second step changes nothing) it is 100 %.
                 light_low_ = light.low < 1 || light.low > 100 ? 20 : light.low;
-                light_high_ = light.high < 1 || light.high > 100 ? 100 : light.high;
+                light_high_ = light.high <= light_low_ || light.high > 100 ? 100 : light.high;
                 platform_->save_u32(PREF_NIGHTLIGHT_LOW, light_low_);
                 platform_->save_u32(PREF_NIGHTLIGHT_HIGH, light_high_);
             }
