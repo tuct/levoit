@@ -90,6 +90,10 @@ switch:
     type: quick_clean
   - platform: levoit
     levoit: levoitvital200
+    name: "White Noise Preset"
+    type: white_noise
+  - platform: levoit
+    levoit: levoitvital200
     name: "Daytime Preset"
     type: daytime_enabled
 
@@ -122,20 +126,12 @@ number:
     type: sleep_minutes
   - platform: levoit
     levoit: levoitvital200
-    name: "Sleep Fan Level (5=auto)"
-    type: sleep_fan_level
-  - platform: levoit
-    levoit: levoitvital200
     name: "Quick Clean Minutes"
     type: quick_clean_minutes
   - platform: levoit
     levoit: levoitvital200
-    name: "Quick Clean Fan Level"
-    type: quick_clean_fan_level
-  - platform: levoit
-    levoit: levoitvital200
-    name: "Daytime Fan Level"
-    type: daytime_fan_level
+    name: "White Noise Minutes"
+    type: white_noise_minutes
 
 sensor:
   - platform: levoit
@@ -179,8 +175,20 @@ select:
     type: sleep_preference
   - platform: levoit
     levoit: levoitvital200
-    name: "Daytime Fan Mode"
-    type: daytime_fan_mode
+    name: "Quick Clean Fan Speed"
+    type: quick_clean_fan_speed
+  - platform: levoit
+    levoit: levoitvital200
+    name: "White Noise Fan Speed"
+    type: white_noise_fan_speed
+  - platform: levoit
+    levoit: levoitvital200
+    name: "Sleep Fan Speed"
+    type: sleep_fan_speed
+  - platform: levoit
+    levoit: levoitvital200
+    name: "Daytime Work Mode"
+    type: daytime_work_mode
 
 text_sensor:
   - platform: levoit

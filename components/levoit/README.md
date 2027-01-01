@@ -405,7 +405,7 @@ uart:
 
 
 ## Known Issues & TODO
-- [ ] Implement custom sleep mode settings for Vital series
+- [x] Implement custom sleep mode settings (Vital 200S)
 - [ ] Model-specific room size validation based on CADR ratings
 - [x] Verify Core 300S/400S protocol differences (MCU version dependency)
 - [x] WiFi LED control and status indication after connection
@@ -499,6 +499,20 @@ The Eleva 300X speaks the Vital protocol, with a few additions. Its MCU pushes s
 
 The MCU runs the quiet period itself. For the Timer trigger, it needs the local time. It asks for the time at boot (`02 22 55`). Give the `levoit:` block a `time_id` (for example, Home Assistant or SNTP time). The component then answers that request and sends the time again after every clock sync. The timer uses the Vital `timer` number. The MCU pushes its countdown as a REPORT every second. The ESP estimates the filter life, as for the other models. The `reset_filter_stats` button also sends the stock reset pair to the MCU (`02 05 55` + `03 00`, then `04 01 00` = not a genuine filter). A filter reset on the panel of the unit (`02 05 55` + `03 01 00` from the MCU) resets the ESP counters. At boot, the component reports "not a genuine filter" (`04 01 00`), as a stock unit with an unlinked filter does. The protocol notes are in [the Eleva 300X folder](../../devices/levoit-eleva-300x/PROTOCOL.md).
 
+
+#### Custom Sleep Mode (Vital 200S)
+
+In the custom sleep mode, the unit does these stages in sequence: quick clean, white noise, sleep, daytime. The entities have the options of the VeSync app.
+
+| Feature | Type | Config Key | Description |
+|---------|----|------------|-------------|
+| Sleep Mode Type | select | `sleep_preference` | Default / Custom1 / Custom2. With Default, the MCU ignores changes to the settings below (TLV `0x18`) |
+| Quick Clean | switch, number, select | `quick_clean`, `quick_clean_minutes`, `quick_clean_fan_speed` | On/off, minutes, fan speed Minimum / 1–4 (TLV `0x19`–`0x1B`) |
+| White Noise | switch, number, select | `white_noise`, `white_noise_minutes`, `white_noise_fan_speed` | On/off, minutes, fan speed Minimum / 1–4. It is fan noise, not a speaker (TLV `0x1C`–`0x1E`) |
+| Sleep | number, select | `sleep_minutes`, `sleep_fan_speed` | Minutes, fan speed Minimum / 1–4 / Auto (TLV `0x20`, `0x1F`) |
+| Daytime | switch, select | `daytime_enabled`, `daytime_work_mode` | On: the unit continues after sleep. Off: the unit goes off. Work mode Auto / 1–4 / Pet (TLV `0x21`–`0x23`) |
+
+The earlier types `quick_clean_fan_level`, `sleep_fan_level`, `daytime_fan_level` and `daytime_fan_mode` continue to work in your own configurations.
 
 #### OasisMist 450S (humidifier)
 

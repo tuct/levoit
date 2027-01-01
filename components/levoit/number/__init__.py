@@ -30,6 +30,7 @@ TYPE_MAP = {
     "quick_clean_fan_level": NumberType.QUICK_CLEAN_FAN_LEVEL,
     "daytime_fan_level": NumberType.DAYTIME_FAN_LEVEL,
     "white_noise_min": NumberType.WHITE_NOISE_MIN,
+    "white_noise_minutes": NumberType.WHITE_NOISE_MIN,
     "sleep_mode_min": NumberType.SLEEP_MODE_MIN,
     "sleep_minutes": NumberType.SLEEP_MODE_MIN,
     "sleep_fan_level": NumberType.SLEEP_FAN_LEVEL,
@@ -96,7 +97,9 @@ TYPE_RANGE = {
         CONF_ICON: "mdi:volume-high",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    "sleep_minutes": (0.0, 720.0, 30.0, {
+    # Vital 200S: the VeSync app sets these timers in steps of 1 min, sleep up to
+    # 11 h 59 min (devices/levoit-vital200s/uart/listener/cmd_from_app_2.txt 605.1237)
+    "sleep_minutes": (0.0, 719.0, 1.0, {
         CONF_DEVICE_CLASS: "duration",
         CONF_UNIT_OF_MEASUREMENT: "min",
         CONF_ICON: "mdi:sleep",
@@ -107,7 +110,13 @@ TYPE_RANGE = {
         CONF_ICON: "mdi:fan",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
-    "quick_clean_minutes": (5.0, 60.0, 5.0, {
+    "white_noise_minutes": (1.0, 719.0, 1.0, {
+        CONF_DEVICE_CLASS: "duration",
+        CONF_UNIT_OF_MEASUREMENT: "min",
+        CONF_ICON: "mdi:waveform",
+        CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
+    }),
+    "quick_clean_minutes": (1.0, 719.0, 1.0, {
         CONF_DEVICE_CLASS: "duration",
         CONF_UNIT_OF_MEASUREMENT: "min",
         CONF_ICON: "mdi:broom",
