@@ -680,6 +680,21 @@ static void test_acks() {
   CHECK(acks(eleva.platform, 0x00, 0x55).back()[4] == 0x00);
   CHECK(messageUpCounter == 93);
 
+  // Vital 200S (listener/boot.txt): the stock ESP's ACK to the status push at
+  // 90.2495 and to the power key at 141.8031, byte for byte.
+  Rig vital200("VITAL200S");
+  vital200.feed(hex("A5 22 D4 6C 00 33 02 00 55 00 00 01 01 01 03 05 00 01 02 01 01 03 01 01 04 01 00 05 01 01"
+                    " 06 01 00 07 01 01 08 01 00 09 01 01 0A 01 64 0B 02 01 00 0E 01 00 0F 01 00 10 02 7E 00"
+                    " 11 02 00 00 12 01 01 13 01 00 16 01 00 17 01 00 18 01 00 19 01 01 1A 02 05 00 1B 01 03"
+                    " 1C 01 01 1D 02 2D 00 1E 01 01 20 02 E0 01 1F 01 05 21 01 01 22 01 02 23 01 01"),
+                1000);
+  CHECK(acks(vital200.platform, 0x00, 0x55).size() == 1);
+  CHECK(acks(vital200.platform, 0x00, 0x55).back() == hex("A5 12 D4 04 00 19 02 00 55 00"));
+  vital200.feed(hex("A5 22 E3 07 00 B5 02 42 51 00 01 01 02"), 2000);
+  CHECK(acks(vital200.platform, 0x42, 0x51).size() == 1);
+  CHECK(acks(vital200.platform, 0x42, 0x51).back() == hex("A5 12 E3 04 00 CC 02 42 51 00"));
+  CHECK(messageUpCounter == 93);
+
   // Superior MCU 1.0.9 accepts pv=02 with the existing outgoing counter.
   // status_acks.txt: incoming sequence 2C, ACK sequence 18; no retry follows.
   Rig superior("SUPERIOR6000S");
