@@ -68,9 +68,10 @@ WStameris4 ran it on the original modules of two LUH-N651S-WUS (ESPHome
 - A restart of the ESP while it misted.
 - The power button held for 5 s and for 15 s.
 
-On the second unit, on 2027-01-01, Home Assistant showed the status, the
-sensors, the night light and power going on and off, and the missing tank. Its
-MCU version was not read.
+On the second unit, on 2027-01-01, every control from Home Assistant, the scenes,
+the timer, the stop at the target humidity, a restart while it misted, an update
+over Wi-Fi while it misted, and the alarm for the missing tank worked too. Its
+panel buttons were not tested one by one, and its MCU version was not read.
 
 Not tried: the tank running dry while it mists, a fault, the cleaning reminder
 when it is due, and an added ESP32.
