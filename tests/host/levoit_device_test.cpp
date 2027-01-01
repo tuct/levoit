@@ -275,6 +275,24 @@ static void test_refused_command() {
   CHECK(rig.host.fan_reports == 2);
 }
 
+// Core 200S, frames from devices/levoit-core200s/uart/startup.txt (MCU 2.0.11). This MCU
+// pushes status only on a change, so a command it never got is followed by no push at all. The
+// answer to a 01 61 40 status query is an ACK (0x12) that carries the same 12-byte status.
+static void test_core200s_query_reply() {
+  Rig rig("CORE200S");
+  rig.feed(hex("A5 22 00 10 00 11 01 60 40 00 0B 00 02 01 00 03 64 01 00 00 00 00"), 1000);
+  CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 3);
+  CHECK(rig.host.texts[TextSensorType::MCU_VERSION] == "2.0.11");
+
+  rig.device.on_fan_command(0, -1, -1);  // off, lost on the way
+  CHECK(rig.device.state().fan.power == 0);
+
+  Bytes reply = hex("A5 12 08 10 00 00 01 61 40 00 0B 00 02 01 00 03 64 00 00 00 00 00");
+  reply[5] = levoit_checksum(reply.data(), reply.size());
+  rig.feed(reply, 121000);
+  CHECK(rig.device.state().fan.power == 1 && rig.host.fan_power == 1 && rig.host.fan_speed == 3);
+}
+
 // begin(): counters restored through the platform, the Core 300S asks for its
 // status once if nothing arrived, CADR tracking runs on the device state.
 static void test_capabilities() {
@@ -2446,6 +2464,7 @@ int main() {
   test_command();
   test_dedup();
   test_refused_command();
+  test_core200s_query_reply();
   test_capabilities();
   test_set_filter_percent();
   test_begin_and_tracking();
