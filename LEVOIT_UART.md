@@ -387,6 +387,9 @@ shows a filter reset on the panel.
   ACKs together.
 - **Connection:** while the module connects, the Wi-Fi LED blinks fast. When
   it is connected, the LED is on.
+- **Filter reset in the app:** the module sends `02 05 55 {03 00}`
+  ([`timer_and_reset.txt`](./devices/levoit-vital200s/uart/listener/timer_and_reset.txt)
+  1865.1), as on the Vital Pet Pro.
 - **After the connection to the app:** in 350 ms, the module sends its
   stored state: `02 02 55 {01 01 00}`, `02 03 55 {01 01 01}`,
   `02 04 55 {01 01 64}`, `02 19 50 {01 04 00 00 00 00}`,
@@ -565,3 +568,12 @@ Decode (MCU→ESP): `m² = raw / (10.764 × factor)` where factor = 1.3 (Vital) 
 | Vital request | `02 1A 50` | empty |
 
 The timer status that the MCU pushes contains the remaining seconds and the initial seconds. Core sends both as two LE32 values. Core200S sends only the remaining seconds.
+
+Vital 200S ([`timer_and_reset.txt`](./devices/levoit-vital200s/uart/listener/timer_and_reset.txt)):
+
+- The MCU does not push a new timer. The original module asks for it every 10 s
+  with `02 1A 50` (1746.2–1796.2).
+- At the end, the MCU pushes `02 1B 50` with tag `0x01` = the time as set and
+  tag `0x02` = 0 (1805.5), and turns the unit off. The module sends no power off.
+- When the module cancels a timer, the MCU pushes `02 1B 50` with both tags at 0
+  (1816.2).

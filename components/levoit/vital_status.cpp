@@ -44,52 +44,24 @@ namespace levoit
         ESP_LOGW(TAG_VITAL, "TLV extraction failed (payload_len=%u)", (unsigned)payload_len);
         return;
       }
-      // Map Vital response to compoenent state
+      // 0x01 = the time as set, 0x02 = the time left, both LE32 seconds. The
+      // Eleva 300X pushes 0x02 first (uart/saleae/timer.txt 50.7804), so read
+      // both before the state changes.
+      uint32_t initial_sec = 0, remaining_sec = 0;
+      bool has_remaining = false;
       for (const auto &t : tlvs)
       {
-        switch (t.tag)
+        if (t.tag == 0x01)
+          initial_sec = t.value_u32;
+        else if (t.tag == 0x02)
         {
-        case 0x01:
-        {
-          uint16_t initial_min = (uint16_t)t.value_u32 / 60;
-          ESP_LOGV(TAG_VITAL, "Initial=%u (0x%04X), min = %u", (unsigned)t.value_u32, (unsigned)t.value_u32, initial_min);
-          if (self != nullptr){
-            self->publish_number(NumberType::TIMER, initial_min);
-            self->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(initial_min));
-          }
-            
-
-          break;
-        }
-        case 0x02:
-        {
-          uint16_t remaining_min = (uint16_t)t.value_u32 / 60;
-
-          if (self != nullptr)
-          {
-            self->publish_sensor(SensorType::TIMER_CURRENT, remaining_min);
-            self->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(remaining_min));
-            if (remaining_min > 0)
-            {
-              self->start_timer();
-            }
-            else
-            {
-              if (self->is_timer_active()){
-                self->stop_timer();
-                self->publish_number(NumberType::TIMER, 0); // set to 0 when timer ends
-              }
-              self->set_timer_stop_pending(false);  // MCU confirmed timer off
-            }
-          }
-
-          ESP_LOGV(TAG_VITAL, "remaining=%u (0x%04X), min = %u", (unsigned)t.value_u32, (unsigned)t.value_u32, remaining_min);
-          break;
-        }
-        default:
-          break;
+          remaining_sec = t.value_u32;
+          has_remaining = true;
         }
       }
+      ESP_LOGV(TAG_VITAL, "Timer: remaining=%u sec, initial=%u sec", (unsigned)remaining_sec, (unsigned)initial_sec);
+      if (self != nullptr && has_remaining)
+        self->apply_mcu_timer(remaining_sec, initial_sec);
     }
     void decode_vital_status(LevoitDevice *self,
                              ModelType model,
