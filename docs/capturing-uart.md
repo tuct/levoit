@@ -44,6 +44,14 @@ The ESP32 and MCU communicate over UART at **115200 baud, 8N1**. Refer to [Levoi
 
 7. In Logic 2, use **Export Data** → export the analyzer results as a text/CSV file (not the `.sal` session). A plain text file with the decoded HLA output is sufficient.
 
+### Capturing without a logic analyzer
+
+A spare ESP32 can record the two lines instead of a logic analyzer. The
+[UART listener](../tools/uart-listener/README.md) receives only, so the
+module keeps control of the device. It gives each frame its start time, and
+it writes the same text format as the decoded Logic 2 captures. Use it for
+long recordings, or if you do not have a logic analyzer.
+
 ### Decoding with the Logic 2 HLA
 
 The folder [`logic2/levoit_uart/`](../logic2/levoit_uart/) contains a High-Level Analyzer for the Levoit UART protocol.
