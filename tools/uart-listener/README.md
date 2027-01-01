@@ -114,6 +114,21 @@ gets the lines from the start, also when it connects some seconds after the
 power on. The recorder drops the lines that it has already. If the history
 no longer holds the first lines, the header of the capture file says so.
 
+The listener sends the history at approximately 50 lines each second, so the
+log stream over Wi-Fi keeps up. A full history (approximately 700 lines)
+takes approximately 14 s. Frames that come during the replay go into the
+history, and the listener sends them after the replay, in their order.
+
+If the header gives `lost` lines, record the same period again, then merge
+the two raw logs. The recorder keeps each line of the listener one time, and
+a line from the second log fills a gap in the first:
+
+```
+python tools/uart-listener/record.py --log tools/uart-listener/logs/a.log --log tools/uart-listener/logs/b.log merged.txt
+```
+
+The logs must come from the same start of the listener (the same boot id).
+
 Times in the capture file are seconds since the listener started. With the
 5V of the device as the supply, the listener starts with the device, so the
 times are approximately the seconds since the power on. The header gives the
