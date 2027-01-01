@@ -360,6 +360,36 @@ Vital commands use flat TLV payloads (the same tag/len/value format as status).
 | Wi-Fi LED on | `02 18 50` | `{01 01 01  02 02 7D 00  03 02 7D 00  04 01 00}` | |
 | Wi-Fi LED off | `02 18 50` | `{01 01 00  02 02 F4 01  03 02 F4 01  04 01 00}` | |
 | Wi-Fi LED blink | `02 18 50` | `{01 01 02  02 02 F4 01  03 02 F4 01  04 01 00}` | |
+| Wi-Fi LED blink fast | `02 18 50` | `{01 01 02  02 02 7D 00  03 02 7D 00  04 01 00}` | while the original module connects (Vital 200S) |
+
+### Vital 200S, original module
+
+This section comes from one capture of a Vital 200S with its original module,
+made with the [UART listener](./tools/uart-listener/README.md):
+[`boot.txt`](./devices/levoit-vital200s/uart/listener/boot.txt). It shows the
+start of the module, pairing, and the connection to the VeSync app.
+
+- **ACK:** `A5 12 <MCU seq> 04 00 <cs> 02 xx xx 00`. The ACK carries the MCU's
+  sequence number, as on the Vital 100S. All 37 ACKs in the capture have this
+  format. They come 2.5 ms to 20 ms after the frame (median 11.6 ms).
+- **No ACK:** the MCU sends the status push 4 times, at intervals of 0.5 s.
+  It sends the next status push 5 s later, with the next sequence number.
+- **With ACKs:** the MCU sends each status push 1 time, every 5 s and after a
+  change.
+- **Commands:** the original module sends a command only after the MCU's ACK
+  of the previous command. The MCU's ACK comes 4 ms to 48 ms after the
+  command.
+- **Pairing:** a long push of the power key sends `02 42 51 {01 01 02}`, then
+  `{01 01 03}` approximately 0.7 s later. The module sets the Wi-Fi LED to
+  blink. Then the module sends no ACK for 3.7 s, and after that it sends all
+  ACKs together.
+- **Connection:** while the module connects, the Wi-Fi LED blinks fast. When
+  it is connected, the LED is on.
+- **After the connection to the app:** in 350 ms, the module sends its
+  stored state: `02 02 55 {01 01 00}`, `02 03 55 {01 01 01}`,
+  `02 04 55 {01 01 64}`, `02 19 50 {01 04 00 00 00 00}`,
+  `02 40 51 {01 01 00}`, `02 02 55 {02 01 00 03 02 00 00}`,
+  `02 00 50 {01 01 01}`.
 
 ---
 
