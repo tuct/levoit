@@ -126,7 +126,7 @@ levoit:
   id: air_purifier
   model: CORE300S  # Options: VITAL100S, VITAL200S, CORE200S, CORE300S, CORE400S,
                    #          CORE600S, SPROUT, EVERESTAIR, SUPERIOR6000S, ELEVA300X,
-                   #          LV600S, OASISMIST450S, CLASSIC300S, VITALPETPRO
+                   #          LV600S, OASISMIST450S, CLASSIC300S, VITALPETPRO, NEOCLASSIC650S
 ```
 
 #### Step 5: Compile and Flash
@@ -218,6 +218,7 @@ levoit:
   id: air_purifier
   model: CORE300S  # or VITAL100S, VITAL200S, CORE200S, CORE400S, CORE600S,
                    #    SPROUT, EVERESTAIR, ELEVA300X, VITALPETPRO, SUPERIOR6000S (humidifier),
+                   #    NEOCLASSIC650S (humidifier),
                    #    LV600S, OASISMIST450S, CLASSIC300S (humidifiers, uart at 9600)
 
 fan:
@@ -461,6 +462,7 @@ The available speed levels and presets depend on the model.
 | Vital Pet Pro | 1–3 | Auto, Manual, Sleep |
 | OasisMist 450S | 1–9 (mist level) | Auto, Manual |
 | Classic 300S | 1–9 (mist level) | Auto, Manual, Sleep |
+| NeoClassic 650S | 1–5 (mist level) | Auto, Manual, Sleep |
 
 The `fan_operating_mode` select exposes the active fan mode as a normal ESPHome select. It is for dashboards that do not render fan presets directly. It stays synchronized with the MCU fan-mode status. It uses the same model-specific Manual / Sleep / Auto / Pet / Turbo modes as the fan preset path.
 
@@ -535,6 +537,29 @@ Use `model: CLASSIC300S`, with the UART at **9600** baud. The decode comes from 
 | Water Tank Empty, Tank Removed, Humidifying, Target Reached | binary_sensor | `water_tank_empty`, `tank_removed`, `humidifying`, `target_reached` | |
 | Fault, Error Message | binary_sensor, text_sensor | `mcu_fault`, `error_message` | The MCU's error code (`E1`), from [Taxom's protocol notes](../../devices/levoit-classic-300s/PROTOCOL.md#other-work), not seen in a capture |
 | Power Button Held | binary_sensor | `power_button_held` | On at approximately 5 s into a hold. Off on release or at 15 s. The component does not reset anything at 15 s |
+
+
+#### NeoClassic 650S (humidifier)
+
+Use `model: NEOCLASSIC650S`, with the UART at 115200 baud. The commands and the status fields come from the stock ESP firmware of a LUH-N651S-WUS ([PROTOCOL.md](../../devices/levoit-neoclassic-650s/PROTOCOL.md)). There is no capture of the stock ESP. The [frames of the MCU](../../devices/levoit-neoclassic-650s/uart/), version 1.0.05, come from a run with this component. The entities are in [common.yaml](../../devices/levoit-neoclassic-650s/common.yaml). It runs on the original modules of two units.
+
+| Feature | Type | Config Key | Description |
+|---------|----|------------|-------------|
+| Humidifier | fan | — | Power, mist level 1–5 as the speed, Manual / Sleep / Auto as the preset (CMD `02 00 50`, `02 33 55`, `02 32 55`). The component refuses a mode or a level without water or tank, as the stock ESP does |
+| Night Light | light | `type: white_nightlight` | White light, 1–100 %, 1700–5500 K (CMD `02 0B 55`). A brightness from the light entity lasts until the light goes off |
+| Night Light Low, High | number | `nightlight_low`, `nightlight_high` | The two brightness steps of the panel button, 1–100 % |
+| Target Humidity | number | `humidity_target` | 20–90 % (CMD `02 36 55`). Set `min_value`/`max_value` in YAML. Auto and Sleep only. In Manual or when off, the component sends nothing and the number goes back |
+| Auto Preference | select | `auto_mode` | Smart / Turbo / Moderate / Gentle (CMD `02 37 55`). It does not change the mode. Refused when off |
+| Timer | number | `timer` | Minutes. The timer runs on the ESP, as on the stock firmware, and ends with a power off. The MCU shows it (CMD `02 19 50`) |
+| Scene | select | `scene` | Off / Wake Up / Sleep Aid / Rhythm (CMD `02 60 55`, `02 66 55`, `02 61 55`). The MCU brightens the light gradually, dims it gradually, or pulses it; the mist goes on as it is. At the end, the state from before comes back. From the stock firmware. The status does not show what the light does |
+| Scene Length | number | `scene_minutes` | 1–240 minutes, 15 at first. For the next scene. The ESP counts and saves it |
+| Display | switch | `display` | The display setting (CMD `02 0F 50`). Refused when off and in Sleep |
+| Humidity, Temperature, Mist Level | sensor | `humidity`, `temperature`, `mist_level` | Mist level is 0 when the unit does not mist |
+| Cleaning Progress, Cleaning Due | sensor, binary_sensor | `clean_progress`, `clean_reminder` | Status tags `2A` and `29` |
+| Reset Cleaning Reminder | button | `reset_clean_reminder` | CMD `02 65 55` |
+| Water Tank Empty, Tank Removed, Humidifying, Target Reached | binary_sensor | `water_tank_empty`, `tank_removed`, `humidifying`, `target_reached` | The MCU reports the tank only when the unit is on |
+| Fault, Error Message | binary_sensor, text_sensor | `mcu_fault`, `error_message` | Status tags `2B` and `11`, from the stock firmware, not seen in a capture |
+| Power Button Held | binary_sensor | `power_button_held` | On at approximately 5 s into a hold (CMD `02 42 51`). Off after the hold or at 15 s. The component does not reset anything at 15 s |
 
 
 #### Vital Pet Pro

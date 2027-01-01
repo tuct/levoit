@@ -10,6 +10,7 @@ on:
       - 'tests/host/**'
       - 'devices/levoit-lv600s/uart/*.csv'
       - 'devices/levoit-vital-pet-pro/uart/*.txt'
+      - 'devices/levoit-neoclassic-650s/uart/*.txt'
       - '.github/workflows/host-tests.yml'
   push:
     branches: [main]
@@ -18,6 +19,7 @@ on:
       - 'tests/host/**'
       - 'devices/levoit-lv600s/uart/*.csv'
       - 'devices/levoit-vital-pet-pro/uart/*.txt'
+      - 'devices/levoit-neoclassic-650s/uart/*.txt'
       - '.github/workflows/host-tests.yml'
   workflow_dispatch:
 
@@ -55,6 +57,7 @@ jobs:
             components/levoit/superior_status.cpp \
             components/levoit/oasismist_status.cpp \
             components/levoit/classic300s_status.cpp \
+            components/levoit/neoclassic650s_status.cpp \
             components/levoit/lv600s_status.cpp \
             components/levoit/core_commands.cpp \
             components/levoit/vital_commands.cpp \
@@ -62,6 +65,7 @@ jobs:
             components/levoit/superior_commands.cpp \
             components/levoit/oasismist_commands.cpp \
             components/levoit/classic300s_commands.cpp \
+            components/levoit/neoclassic650s_commands.cpp \
             components/levoit/tlv.cpp \
             components/levoit/levoit_message.cpp \
             -o /tmp/levoit-device-test

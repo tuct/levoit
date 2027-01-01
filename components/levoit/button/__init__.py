@@ -12,12 +12,17 @@ ButtonType = levoit_core_ns.enum("ButtonType")
 
 TYPE_MAP = {
     "reset_filter_stats": ButtonType.RESET_FILTER_STATS,
+    "reset_clean_reminder": ButtonType.RESET_CLEAN_REMINDER,
 }
 
 TYPE_PROPS = {
     "reset_filter_stats": {
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
         CONF_ICON: "mdi:air-filter",
+    },
+    "reset_clean_reminder": {
+        CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
+        CONF_ICON: "mdi:broom",
     },
 }
 

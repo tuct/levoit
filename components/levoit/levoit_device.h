@@ -9,6 +9,7 @@
 // counters. See docs/shared-core.md, step 3.
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
 #include <vector>
@@ -97,6 +98,45 @@ class LevoitDevice {
   void send_nightlight_color(bool on, uint8_t red, uint8_t green, uint8_t blue);
   const NightlightColor &get_pending_nightlight() const { return pending_nightlight_; }
 
+  // NeoClassic 650S night light. The panel steps through low, high and off,
+  // and the MCU keeps a brightness for each; level says which one is in use.
+  struct WhiteLight {
+    bool on{false};
+    uint8_t brightness{100};  // 1-100 %, now
+    uint16_t kelvin{3000};    // 1700-5500
+    uint8_t level{1};         // 1 low, 2 high
+    uint8_t low{100};
+    uint8_t high{100};
+    bool operator==(const WhiteLight &o) const {
+      return on == o.on && brightness == o.brightness && kelvin == o.kelvin && level == o.level && low == o.low &&
+             high == o.high;
+    }
+  };
+  // The MCU has no brightness apart from the two levels the panel button steps
+  // through, so a brightness set here overwrites the level in use. It is put
+  // back once the light goes off (sync_light_levels_).
+  void send_white_light(bool on, uint8_t brightness, uint16_t kelvin);
+  const WhiteLight &get_pending_white_light() const { return pending_white_light_; }
+
+  // NeoClassic 650S scene. The MCU runs the light's course, the ESP ends the
+  // scene and puts back what ran before, which is kept here.
+  struct Scene {
+    uint8_t type{0};  // 0 none, 1 wake up, 2 sleep aid, 3 rhythm: tag 07 of 02 60 55
+    uint16_t seconds{0};
+    bool power{false};
+    uint8_t mode{1};  // the MCU's: 1 Manual, 2 Sleep, 4 Auto
+    uint8_t level{3};
+    uint8_t preference{3};
+    uint8_t target{50};
+    WhiteLight light{};
+  };
+  const Scene &get_scene() const { return scene_; }
+  // The MCU stopped the scene for a press on the panel (02 63 55)
+  void scene_stopped_on_panel();
+  // After a status: a scene ends without water or tank, with a fault, or when
+  // the unit was switched off
+  void check_scene();
+
   // Last decoded Superior drying countdown, in seconds.
   uint16_t get_dry_remaining() const { return dry_remaining_; }
   void set_dry_remaining(uint16_t seconds) { dry_remaining_ = seconds; }
@@ -113,6 +153,15 @@ class LevoitDevice {
   void publish_sprout_light(bool on, float brightness, float color_temp, bool breathing);
   // OasisMist 450S: hands the host the night light when it changed
   void publish_nightlight_color(bool on, uint8_t red, uint8_t green, uint8_t blue);
+  // NeoClassic 650S: hands the host the night light when it changed. course: 0
+  // steady, or the scene whose light the MCU runs
+  void publish_white_light(const WhiteLight &light, uint8_t course = 0);
+  // NeoClassic 650S: the MCU set (or cleared, 0) the timer
+  void apply_timer_report(uint32_t seconds);
+  void reset_clean_reminder() {
+    this->sendCommand(CommandType::resetCleanReminder);
+    this->request_status_soon_();
+  }
   // power/speed/mode are the same signed values the fan entity takes: -1
   // means "not reported in this frame, leave the field alone". Do not narrow
   // these - the Vital and Superior decoders rely on that sentinel.
@@ -325,6 +374,8 @@ class LevoitDevice {
       case ModelType::EVERESTAIR:
       case ModelType::VITALPETPRO:
         return 3;
+      case ModelType::NEOCLASSIC650S:
+        return 5;
       case ModelType::SUPERIOR6000S:
       case ModelType::LV600S:
       case ModelType::OASISMIST450S:
@@ -338,7 +389,7 @@ class LevoitDevice {
   bool has_air_quality() const {
     return this->model_ != ModelType::CORE200S && this->model_ != ModelType::SUPERIOR6000S &&
            this->model_ != ModelType::LV600S && this->model_ != ModelType::OASISMIST450S &&
-           this->model_ != ModelType::CLASSIC300S;
+           this->model_ != ModelType::CLASSIC300S && this->model_ != ModelType::NEOCLASSIC650S;
   }
   // get_model_name() returns the configured key ("CORE300S"); this is "Core 300S".
   const char *display_name() const {
@@ -356,6 +407,7 @@ class LevoitDevice {
       case ModelType::ELEVA300X: return "Eleva 300X";
       case ModelType::OASISMIST450S: return "OasisMist 450S";
       case ModelType::CLASSIC300S: return "Classic 300S";
+      case ModelType::NEOCLASSIC650S: return "NeoClassic 650S";
       case ModelType::VITALPETPRO: return "Vital Pet Pro";
       default: return "Levoit";
     }
@@ -395,6 +447,10 @@ class LevoitDevice {
   static constexpr const char *PREF_AUTO_CLEAN_TIME = "levoit_ac_time";
   static constexpr const char *PREF_AUTO_CLEAN_AFTER = "levoit_ac_after";
   static constexpr const char *PREF_AUTO_CLEAN_BASE = "levoit_ac_base";
+  // NeoClassic 650S: brightness of the night light button's two steps
+  static constexpr const char *PREF_NIGHTLIGHT_LOW = "levoit_nl_low";
+  static constexpr const char *PREF_NIGHTLIGHT_HIGH = "levoit_nl_high";
+  static constexpr const char *PREF_SCENE_MINUTES = "levoit_scene_min";
   static constexpr const char *PREF_AUTO_CLEAN_LAST = "levoit_ac_last";
 
  protected:
@@ -420,6 +476,20 @@ class LevoitDevice {
   void parse_rx_();
   // Core models: the filter LED follows FILTER_LOW
   void sync_filter_led_(float filter_left);
+  // Send a built frame. NeoClassic 650S: queued, one at a time, the next one
+  // after the MCU's ACK; 2 s without one repeats it, three times at most, the
+  // stock ESP's own numbers. Other models: sent at once, as before.
+  void transmit_(const std::vector<uint8_t> &message);
+  void transmit_next_();
+  void transmit_tick_(uint32_t now);
+  // NeoClassic 650S: when the stock ESP refuses mode and mist level
+  bool mist_blocked_(bool auto_mode) const {
+    return this->get_binary_sensor_state(BinarySensorType::TANK_REMOVED) ||
+           (!auto_mode && this->get_binary_sensor_state(BinarySensorType::WATER_TANK_EMPTY)) ||
+           this->get_binary_sensor_state(BinarySensorType::MCU_FAULT);
+  }
+  // NeoClassic 650S: ask for the status shortly, once for several commands
+  void request_status_soon_();
   // Filter accounting: add the time since the last tick, weighted by the
   // current CADR; save when an hour of wear or of runtime completes
   void accrue_filter_(uint32_t now);
@@ -455,6 +525,22 @@ class LevoitDevice {
   NightlightColor pending_nightlight_{};
   NightlightColor reported_nightlight_{};
   bool nightlight_reported_{false};
+  // NeoClassic 650S
+  WhiteLight pending_white_light_{};
+  WhiteLight reported_white_light_{};
+  bool white_light_reported_{false};
+  void sync_light_levels_();
+  void start_scene_(uint8_t type);
+  void end_scene_(bool restore);
+  Scene scene_{};
+  uint8_t light_course_{0};
+  uint8_t light_low_{0};   // what the button's steps should be; 0 until known
+  uint8_t light_high_{0};
+  bool light_override_{false};  // a brightness from the host is showing
+  std::deque<std::vector<uint8_t>> tx_queue_;  // front: the frame waiting for its ACK when tx_waiting_
+  bool tx_waiting_{false};
+  uint8_t tx_repeats_{0};
+  uint32_t tx_sent_ms_{0};
   // Eleva 300X
   ElevaAutoConfig eleva_auto_config_{};
   uint32_t pending_local_time_{0};   // local epoch for setElevaLocalTime

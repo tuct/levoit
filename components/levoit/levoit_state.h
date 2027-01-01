@@ -25,17 +25,17 @@ namespace levoit {
 // Enough slots for every entry of the enums in types.h, with headroom. An
 // index past the end is ignored by the setters and reads as unknown.
 constexpr size_t SWITCH_SLOTS = 18;
-constexpr size_t NUMBER_SLOTS = 26;
-constexpr size_t SENSOR_SLOTS = 21;
+constexpr size_t NUMBER_SLOTS = 28;
+constexpr size_t SENSOR_SLOTS = 22;
 constexpr size_t SELECT_SLOTS = 18;
 constexpr size_t TEXT_SLOTS = 16;
-constexpr size_t BINARY_SLOTS = 14;
+constexpr size_t BINARY_SLOTS = 16;
 static_assert(static_cast<size_t>(SwitchType::SELF_CLEAN) < SWITCH_SLOTS, "SwitchType outgrew SWITCH_SLOTS");
-static_assert(static_cast<size_t>(NumberType::AUTO_CLEAN_AFTER) < NUMBER_SLOTS, "NumberType outgrew NUMBER_SLOTS");
-static_assert(static_cast<size_t>(SensorType::AIR_QUALITY_PERCENT) < SENSOR_SLOTS, "SensorType outgrew SENSOR_SLOTS");
-static_assert(static_cast<size_t>(SelectType::AUTO_CLEAN_MODE) < SELECT_SLOTS, "SelectType outgrew SELECT_SLOTS");
+static_assert(static_cast<size_t>(NumberType::SCENE_MINUTES) < NUMBER_SLOTS, "NumberType outgrew NUMBER_SLOTS");
+static_assert(static_cast<size_t>(SensorType::CLEAN_PROGRESS) < SENSOR_SLOTS, "SensorType outgrew SENSOR_SLOTS");
+static_assert(static_cast<size_t>(SelectType::SCENE) < SELECT_SLOTS, "SelectType outgrew SELECT_SLOTS");
 static_assert(static_cast<size_t>(TextSensorType::REPORTED_MODE) < TEXT_SLOTS, "TextSensorType outgrew TEXT_SLOTS");
-static_assert(static_cast<size_t>(BinarySensorType::SELF_CLEAN_PAUSED) < BINARY_SLOTS, "BinarySensorType outgrew BINARY_SLOTS");
+static_assert(static_cast<size_t>(BinarySensorType::CLEAN_REMINDER) < BINARY_SLOTS, "BinarySensorType outgrew BINARY_SLOTS");
 
 template<typename T> struct StateSlot {
   T value{};
@@ -146,6 +146,12 @@ class LevoitHost {
     (void) red;
     (void) green;
     (void) blue;
+  }
+  // NeoClassic 650S night light: on/off, brightness 1-100 %, colour temperature
+  virtual void white_light_changed(bool on, uint8_t brightness, uint16_t kelvin) {
+    (void) on;
+    (void) brightness;
+    (void) kelvin;
   }
 };
 

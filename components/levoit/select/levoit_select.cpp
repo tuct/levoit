@@ -33,6 +33,8 @@ namespace esphome
             this->traits.set_options({"Default", "Quiet", "Room Size", "ECO"});
           else if (parent_ && parent_->get_model() == ModelType::VITALPETPRO)
             this->traits.set_options({"Quiet", "Balanced", "Performance"});  // fan modes 08, 09, 0A
+          else if (parent_ && parent_->get_model() == ModelType::NEOCLASSIC650S)
+            this->traits.set_options({"Smart", "Turbo", "Moderate", "Gentle"});  // 02 37 55: 3, 5, 6, 7
           else
             this->traits.set_options({"Default", "Quiet", "Room Size"});
           break;
@@ -83,6 +85,10 @@ namespace esphome
           // time, 2 at the set time once the filter wore by the set %
           this->traits.set_options({"Off", "Schedule", "Auto"});
           break;
+        case SelectType::SCENE:
+          // NeoClassic 650S CMD 02 60 55 tag 07: index = value, 0 = no scene
+          this->traits.set_options({"Off", "Wake Up", "Sleep Aid", "Rhythm"});
+          break;
         case SelectType::FAN_OPERATING_MODE_SELECT:
           if (parent_ && parent_->get_model() == ModelType::CORE200S)
             this->traits.set_options({"Manual", "Sleep"});
@@ -95,7 +101,7 @@ namespace esphome
           else if (parent_ && parent_->get_model() == ModelType::EVERESTAIR)
             this->traits.set_options({"Manual", "Sleep", "Auto", "Turbo"});
           else if (parent_ && (parent_->get_model() == ModelType::ELEVA300X || parent_->get_model() == ModelType::CLASSIC300S ||
-                               parent_->get_model() == ModelType::VITALPETPRO))
+                               parent_->get_model() == ModelType::VITALPETPRO || parent_->get_model() == ModelType::NEOCLASSIC650S))
             this->traits.set_options({"Manual", "Sleep", "Auto"});
           else
             this->traits.set_options({"Manual"});

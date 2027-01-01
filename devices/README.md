@@ -14,6 +14,7 @@
 
 Humidifiers:
 * [Levoit Superior 6000S](./levoit-superior-6000s) – Custom ESPHome Firmware
+* [Levoit NeoClassic 650S](./levoit-neoclassic-650s) – Custom ESPHome Firmware
 * [Levoit LV600S](./levoit-lv600s) – Custom ESPHome Firmware, separate `lv600s_humidifier` component
 
 Philips (`philips` component):

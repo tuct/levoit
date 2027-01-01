@@ -1,0 +1,179 @@
+# Do not use this file directly, it is included in the device yaml files.
+# Put common configuration here.
+#
+# Levoit NeoClassic 650S: ultrasonic humidifier, `model: NEOCLASSIC650S`.
+
+uart:
+  - id: uart_mcu
+    tx_pin:
+      number: ${tx_pin}
+      inverted: false
+    rx_pin:
+      number: ${rx_pin}
+      inverted: false
+    baud_rate: 115200
+
+levoit:
+  id: neoclassic650s
+  model: NEOCLASSIC650S
+
+# Mist level 1-5. Modes: Manual, Sleep, Auto.
+fan:
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Humidifier"
+    id: mist
+    icon: mdi:air-humidifier
+
+light:
+  - platform: levoit
+    type: white_nightlight
+    levoit: neoclassic650s
+    name: "Night Light"
+    default_transition_length: 0s
+
+switch:
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Display"
+    type: display
+    icon: mdi:brightness-7
+
+select:
+  # Used in Auto; picking one does not change the mode. Refused while off.
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Auto Preference"
+    type: auto_mode
+    icon: mdi:tune-variant
+  # Off, Wake Up, Sleep Aid, Rhythm. The mist goes on as it is.
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Scene"
+    type: scene
+    icon: mdi:weather-night
+
+number:
+  # Auto and Sleep only, as in the stock firmware
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Target Humidity"
+    type: humidity_target
+    icon: mdi:water-percent
+    unit_of_measurement: "%"
+    min_value: 20
+    max_value: 90
+    step: 1
+  # The night light button's first and second step. The light's own slider
+  # does not change them: they come back when the light goes off.
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Night Light Low"
+    type: nightlight_low
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Night Light High"
+    type: nightlight_high
+  # For the next scene. At the end, what ran before comes back.
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Scene Length"
+    type: scene_minutes
+  # Minutes, 0 = off. The ESP counts down and switches the unit off.
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Timer"
+    type: timer
+    icon: mdi:timer-outline
+
+sensor:
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Humidity"
+    type: humidity
+    # The sensor flips between two readings every second: average 30 s, and
+    # report a change of 1 % or more
+    filters:
+      - throttle_average: 30s
+      - delta: 1.0
+      - round: 0
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Temperature"
+    type: temperature
+    filters:
+      - throttle_average: 30s
+      - delta: 0.4
+  # The level it runs at now, 0 when idle
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Mist Level"
+    type: mist_level
+    icon: mdi:weather-fog
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Timer Remaining"
+    type: timer_current
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Cleaning Progress"
+    type: clean_progress
+
+binary_sensor:
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Water Tank Empty"
+    type: water_tank_empty
+    device_class: problem
+    icon: mdi:water-off
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Water Tank Removed"
+    type: tank_removed
+    device_class: problem
+    icon: mdi:cup-off
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Humidifying"
+    type: humidifying
+    device_class: running
+  # On in Auto or Sleep, and not misting because it is humid enough
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Target Reached"
+    type: target_reached
+    icon: mdi:water-check
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Fault"
+    type: mcu_fault
+    device_class: problem
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Cleaning Due"
+    type: clean_reminder
+
+text_sensor:
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "MCU Version"
+    type: mcu_version
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "ESP Version"
+    type: esp_version
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Model"
+    type: model
+    icon: mdi:air-humidifier
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Error"
+    type: error_message
+
+button:
+  - platform: levoit
+    levoit: neoclassic650s
+    name: "Reset Cleaning Reminder"
+    type: reset_clean_reminder

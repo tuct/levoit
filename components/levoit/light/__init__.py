@@ -8,12 +8,15 @@ from .. import Levoit, CONF_LEVOIT_ID, levoit_ns
 
 LevoitSproutLight = levoit_ns.class_("LevoitSproutLight", light.LightOutput)
 LevoitNightlight = levoit_ns.class_("LevoitNightlight", light.LightOutput)
+LevoitWhiteNightlight = levoit_ns.class_("LevoitWhiteNightlight", light.LightOutput)
 
 TYPE_SPROUT = "sprout"
 TYPE_NIGHTLIGHT = "nightlight"
+TYPE_WHITE_NIGHTLIGHT = "white_nightlight"
 
 # `type` picks the light: the Sprout LED ring (the default, so existing
-# configs keep working) or the OasisMist 450S RGB night light.
+# configs keep working), the OasisMist 450S RGB night light or the NeoClassic
+# 650S white one.
 CONFIG_SCHEMA = cv.typed_schema(
     {
         TYPE_SPROUT: light.light_schema(LevoitSproutLight, LightType.BRIGHTNESS_ONLY).extend(
@@ -22,6 +25,11 @@ CONFIG_SCHEMA = cv.typed_schema(
             }
         ),
         TYPE_NIGHTLIGHT: light.light_schema(LevoitNightlight, LightType.RGB).extend(
+            {
+                cv.Required(CONF_LEVOIT_ID): cv.use_id(Levoit),
+            }
+        ),
+        TYPE_WHITE_NIGHTLIGHT: light.light_schema(LevoitWhiteNightlight, LightType.BRIGHTNESS_ONLY).extend(
             {
                 cv.Required(CONF_LEVOIT_ID): cv.use_id(Levoit),
             }
@@ -47,5 +55,7 @@ async def to_code(config):
     cg.add(var.set_parent(parent))
     if config[CONF_TYPE] == TYPE_NIGHTLIGHT:
         cg.add(parent.register_nightlight(var))
+    elif config[CONF_TYPE] == TYPE_WHITE_NIGHTLIGHT:
+        cg.add(parent.register_white_nightlight(var))
     else:
         cg.add(parent.register_light(var))

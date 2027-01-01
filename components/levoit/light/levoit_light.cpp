@@ -141,5 +141,48 @@ void LevoitNightlight::apply_from_mcu(bool on, uint8_t red, uint8_t green, uint8
   call.perform();
 }
 
+light::LightTraits LevoitWhiteNightlight::get_traits() {
+  auto traits = light::LightTraits();
+  traits.set_supported_color_modes({light::ColorMode::COLOR_TEMPERATURE});
+  traits.set_min_mireds(1000000.0f / 5500.0f);
+  traits.set_max_mireds(1000000.0f / 1700.0f);
+  return traits;
+}
+
+void LevoitWhiteNightlight::write_state(light::LightState *state) {
+  // Until the MCU has reported, the state here is ESPHome's restored one at
+  // boot; sending it would change the light by itself.
+  if (parent_ == nullptr || !reported_) return;
+  // During a transition ESPHome writes every loop; send the end value only.
+  if (state->is_transformer_active()) return;
+  const auto &values = state->current_values;
+  const bool on = values.is_on();
+  const uint8_t brightness =
+      static_cast<uint8_t>(std::min(100.0f, std::max(1.0f, values.get_brightness() * 100.0f + 0.5f)));
+  const float mireds = values.get_color_temperature();
+  const uint16_t kelvin = mireds > 0.0f ? static_cast<uint16_t>(1000000.0f / mireds + 0.5f) : reported_kelvin_;
+  const int kelvin_off_by = static_cast<int>(kelvin) - static_cast<int>(reported_kelvin_);
+  // Nothing to send when the light only shows what the MCU reported
+  if (on == reported_on_ &&
+      (!on || (brightness == reported_brightness_ && kelvin_off_by >= -5 && kelvin_off_by <= 5)))
+    return;
+  ESP_LOGD(TAG, "Night light %s: %u %% %u K", on ? "on" : "off", brightness, kelvin);
+  parent_->send_white_light(on, brightness, kelvin);
+}
+
+void LevoitWhiteNightlight::apply_from_mcu(bool on, uint8_t brightness, uint16_t kelvin) {
+  reported_ = true;
+  reported_on_ = on;
+  reported_brightness_ = brightness;
+  reported_kelvin_ = kelvin;
+  if (state_ == nullptr || state_->is_transformer_active()) return;
+  auto call = state_->make_call();
+  call.set_transition_length(0);
+  call.set_state(on);
+  if (on && brightness > 0) call.set_brightness(brightness / 100.0f);
+  if (on && kelvin >= 1700 && kelvin <= 5500) call.set_color_temperature(1000000.0f / kelvin);
+  call.perform();
+}
+
 }  // namespace levoit_component
 }  // namespace esphome

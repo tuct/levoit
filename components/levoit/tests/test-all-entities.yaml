@@ -187,6 +187,10 @@ sensor:
     levoit: dev
     name: "mist_level"
     type: mist_level
+  - platform: levoit
+    levoit: dev
+    name: "clean_progress"
+    type: clean_progress
 
 binary_sensor:
   - platform: levoit
@@ -237,6 +241,10 @@ binary_sensor:
     levoit: dev
     name: "quiet_active"
     type: quiet_active
+  - platform: levoit
+    levoit: dev
+    name: "clean_reminder"
+    type: clean_reminder
 
 select:
   - platform: levoit
@@ -295,6 +303,10 @@ select:
     levoit: dev
     name: "quiet_trigger"
     type: quiet_trigger
+  - platform: levoit
+    levoit: dev
+    name: "scene"
+    type: scene
 
 number:
   - platform: levoit
@@ -381,6 +393,18 @@ number:
     levoit: dev
     name: "quiet_end"
     type: quiet_end
+  - platform: levoit
+    levoit: dev
+    name: "nightlight_low"
+    type: nightlight_low
+  - platform: levoit
+    levoit: dev
+    name: "nightlight_high"
+    type: nightlight_high
+  - platform: levoit
+    levoit: dev
+    name: "scene_minutes"
+    type: scene_minutes
 
 text_sensor:
   - platform: levoit
@@ -425,3 +449,7 @@ button:
     levoit: dev
     name: "reset_filter_stats"
     type: reset_filter_stats
+  - platform: levoit
+    levoit: dev
+    name: "reset_clean_reminder"
+    type: reset_clean_reminder

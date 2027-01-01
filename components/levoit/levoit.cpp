@@ -291,6 +291,18 @@ namespace esphome
 #endif
         }
 
+        void Levoit::white_light_changed(bool on, uint8_t brightness, uint16_t kelvin)
+        {
+#ifdef USE_LEVOIT_LIGHT
+            if (white_nightlight_ != nullptr)
+                white_nightlight_->apply_from_mcu(on, brightness, kelvin);
+#else
+            (void) on;
+            (void) brightness;
+            (void) kelvin;
+#endif
+        }
+
         // ===== LevoitPlatform =====
 
         void Levoit::write(const uint8_t *data, size_t len)
