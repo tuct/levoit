@@ -171,7 +171,7 @@ namespace levoit
         {
             const int faults = (errors == -1 ? 0 : errors) & ~0x09;
             const int other = exception == -1 ? 0 : exception;
-            char text[32] = "Ok";
+            char text[48] = "Ok";
             if (faults & 0x02)
                 snprintf(text, sizeof(text), "Dry burning");
             else if (faults != 0 || other != 0)
