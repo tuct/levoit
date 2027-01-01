@@ -11,6 +11,7 @@ Reads `wiring.json` in the device folder and writes, next to it in images/:
     wiring-xiao-s3.jpg   the same for a Seeed XIAO ESP32-S3
     wiring-flash.jpg     a USB-UART adapter on the original module's UART0, to
                          back up or flash it; IO0 and EN touched to GND by hand
+                         (flash.boot "power": IO0 only, held at power-on)
 
 The board points in wiring.json are pixel positions in the photo, of points
 measured or used on a unit; say where they come from in the device's guide.
@@ -676,7 +677,7 @@ def add_esp(folder: Path, spec: dict, chip: str) -> None:
         d = spec["rx_divider"]
         rows.append(("blue", f"Divider for {rx}: {d['top']} in the MCU TX wire, then {' + '.join(d['bottom'])} from {rx} to GND. {d['why']}"))
     y = cv.legend(40, low2 + 40 if sides else max(py1, by1) + (150 if down else 30), rows)
-    cv.text((40, y + 10), f"{spec['source']} XIAO pins: the -{chip} config.", 13, fill=MUTED)
+    cv.text((40, y + 10), f"{spec['source']} {spec.get('xiao_source', f'XIAO pins: the -{chip} config.')}", 13, fill=MUTED)
     cv.save(folder / "images" / f"wiring-xiao-{chip}.jpg")
 
 
@@ -692,7 +693,8 @@ def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dic
     f = spec["flash"]
     ax0, ay0, _ax1, _ay1 = adapter
     px1 = board.box[2]
-    boxes = point_boxes(cv, board, {p for p, *_x in feeds} | {f["io0"], "EN", f["touch"]}, texts)
+    tap_en = f.get("boot") != "power"
+    boxes = point_boxes(cv, board, {p for p, *_x in feeds} | {f["io0"], f["touch"]} | ({"EN"} if tap_en else set()), texts)
     cols = [px1 + 30 + 28 * k for k in range(len(feeds))]
     to_adapter = [i for i, feed in enumerate(feeds) if feed[1] != "+5V"]
     slots = [ay0 + 40 + 40 * k for k in range(len(to_adapter))]
@@ -714,7 +716,8 @@ def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dic
 
     n = range(len(feeds))
     wires, rows = min((make(o, c) for o in permutations(range(len(to_adapter))) for c in permutations(n)), key=lambda m: _score(problems(m[0], boxes), m[0]))
-    io, en, touch = board.at(f["io0"]), board.at("EN"), board.at(f["touch"])
+    io, touch = board.at(f["io0"]), board.at(f["touch"])
+    en = board.at("EN") if tap_en else io
     side = -12 if touch[0] > max(io[0], en[0]) else 12
 
     def touch_path(name, lane):
@@ -722,15 +725,21 @@ def flash_sides(cv: Canvas, board: Board, spec: dict, feeds, adapter, texts: dic
         last = v[-1] if v else p
         return [p, *v, (last[0], lane), (touch[0] + side, lane)]
 
-    cands = [[("IO0 touch", "IO0", {f["io0"], f["touch"]}, touch_path(f["io0"], touch[1] + a)),
-              ("EN touch", "EN", {"EN", f["touch"]}, touch_path("EN", touch[1] - a))] for a in (-10, 10)]
+    def touches_at(a):
+        out = [("IO0 touch", "IO0", {f["io0"], f["touch"]}, touch_path(f["io0"], touch[1] + a))]
+        if tap_en:
+            out.append(("EN touch", "EN", {"EN", f["touch"]}, touch_path("EN", touch[1] - a)))
+        return out
+
+    cands = [touches_at(a) for a in (-10, 10)]
     touches = min(cands, key=lambda w: _score(problems(wires + w, boxes), w))
     for warning in sorted(set(problems(wires + touches, boxes))):
         print(f"  {spec['title']} flash: {warning}")
     for (_name, _net, _ends, line), colour in zip(wires, [c for _p, _pin, c in feeds] + ["black"]):
         cv.wire(line, colour)
     cv.wire(touches[0][3], "purple", dashed=True, width=5)
-    cv.wire(touches[1][3], "green", dashed=True, width=5)
+    if tap_en:
+        cv.wire(touches[1][3], "green", dashed=True, width=5)
     return rows
 
 
@@ -748,11 +757,16 @@ def flash(folder: Path, spec: dict) -> None:
     supply = f.get("supply")
     if supply and not sides:
         raise SystemExit("flash.supply needs layout route sides")
+    # flash.boot "power": IO0 held to GND while the board gets power; EN is not used
+    tap_en = f.get("boot") != "power"
+    if not tap_en and not sides:
+        raise SystemExit("flash.boot needs layout route sides")
+    how = "Hold IO0 to GND, tap EN to GND: download mode." if tap_en else "Hold IO0 to GND while the board gets power: download mode."
     if supply:
         cv.text((40, 66), "A 3.3 V USB-UART adapter on the module's UART0 and a 5 V supply on the board's own 5 V pad (the adapter's 3V3", 16, fill=MUTED)
-        cv.text((40, 90), "stays unconnected), unit unplugged from mains. Hold IO0 to GND, tap EN to GND: download mode.", 16, fill=MUTED)
+        cv.text((40, 90), "stays unconnected), unit unplugged from mains. " + how, 16, fill=MUTED)
     else:
-        cv.text((40, 66), "A 3.3 V USB-UART adapter on the module's UART0, unit unplugged from mains. Hold IO0 to GND, tap EN to GND: download mode.", 16, fill=MUTED)
+        cv.text((40, 66), "A 3.3 V USB-UART adapter on the module's UART0, unit unplugged from mains. " + how, 16, fill=MUTED)
     board_line(cv, spec, 118 if supply else 94)
     board = Board(cv, folder, spec, 40, 260, width)
     px0, py0, px1, py1 = board.box
@@ -810,7 +824,6 @@ def flash(folder: Path, spec: dict) -> None:
     for name, y in rows.items():
         cv.g.rectangle(cv.s(ax0 - 6, y - 8, ax0 + 10, y + 8), fill=(214, 175, 90), outline=INK, width=K)
         cv.text((ax0 + 18, y), name + ("  (not connected)" if supply and name == "3V3" else ""), 14, True, fill=(236, 239, 241), anchor="lm")
-    io, en, touch = board.at(f["io0"]), board.at("EN"), board.at(f["touch"])
     if not sides:
         # IO0 and EN are done by hand against a GND point: dotted, not wires
         io, en, touch = board.at(f["io0"]), board.at("EN"), board.at(f["touch"])
@@ -825,13 +838,16 @@ def flash(folder: Path, spec: dict) -> None:
             side = -12 if touch[0] > ex else 12
             cv.wire([en, (ex, en[1]), (ex, touch[1]), (touch[0] + side, touch[1])], "green", dashed=True, width=5)
     for point, colour in ((gnd, "black"), (v33, "red"), (f["txd0"], "blue"), (f["rxd0"], "yellow"), (f["io0"], "purple"), ("EN", "green"), (f["touch"], "black")):
+        if point == "EN" and not tap_en:
+            continue
         cv.ring(board.at(point), colour)
     board.label(cv, gnd, "black")
     board.label(cv, v33, "red")
     board.label(cv, f["txd0"], "blue")
     board.label(cv, f["rxd0"], "yellow")
     board.label(cv, f["io0"], "purple", io_tag)
-    board.label(cv, "EN", "green", en_tag)
+    if tap_en:
+        board.label(cv, "EN", "green", en_tag)
     board.label(cv, f["touch"], "black")
     pts = spec["points"]
     v33_name = pts[v33].get("name", pts[v33]["label"])
@@ -841,8 +857,12 @@ def flash(folder: Path, spec: dict) -> None:
         ("black", f"GND: {gnd_name} → adapter GND{', and the supply −' if supply else ''}"),
         ("blue", f"{pts[f['txd0']]['label']} pad → adapter RX"),
         ("yellow", f"adapter TX → {pts[f['rxd0']]['label']} pad"),
-        ("purple", f"by hand: hold IO0 against the {touch_label} ..."),
-        ("green", "... and tap EN against it once: the module starts in its ROM bootloader"),
+        *([
+            ("purple", f"by hand: hold IO0 against the {touch_label} ..."),
+            ("green", "... and tap EN against it once: the module starts in its ROM bootloader"),
+        ] if tap_en else [
+            ("purple", f"by hand: hold IO0 against the {touch_label} while you connect the adapter to USB, then release it"),
+        ]),
     ])
     # `chip` in wiring.json: the original module's chip for esptool (esp32, esp32c3, ...)
     cv.text((40, y + 10), f"esptool --chip {spec.get('chip', 'esp32')} --before no-reset --after no-reset read-flash 0 ALL stock.bin   (twice, and compare)", 14, True, fill=MUTED)

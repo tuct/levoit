@@ -136,6 +136,10 @@ same, add this to the `ota:` entry:
 
 ![The Wi-Fi board with its points numbered: flashing holes 1 IO0 (GPIO9), 2 RXD0, 3 TXD0, 4 GND, 5 EN, 6 and 7 3V3; pins to the main board A TX (GPIO19), B RX (GPIO18), C GND, D 3V3](images/04-wifi-board-pinout.jpg)
 
+The same holes, connected to a USB-UART adapter:
+
+![Back up or flash the original ESP32: a 3.3 V USB-UART adapter with its TX on hole 2 (RXD0), RX on hole 3 (TXD0), GND on hole 4 and 3V3 on hole 6; IO0 (hole 1) is held against the module shield while the adapter is connected to USB](images/wiring-flash.jpg)
+
 1. Scrape the epoxy off the flashing holes that you use. It covers the contacts
    and insulates them.
 2. Connect a 3.3 V USB-UART adapter: its TX on 2, its RX on 3, GND on 4, 3.3 V
@@ -152,8 +156,24 @@ happened once here. Use a separate 3.3 V supply with the grounds joined.
 
 ## 4. Add your own ESP32
 
-Nobody has tried this on the NeoClassic 650S. The levels on the UART lines are
-not measured.
+> ⚠️ **Nobody has tried this on the NeoClassic 650S.** The diagrams come from the
+> points in [Figure 4](#figure-4--points-on-the-wi-fi-board). The levels on the
+> UART lines are not measured. Measure pin B (MCU TX) against GND first. Do not
+> connect it directly if it is above 3.6 V, because this damages the ESP32.
+
+The original module stays on the board, with EN (hole 5) connected to GND. EN is
+known from the board label only. Supply the added ESP32 from hole 6 (3.3 V).
+
+| Signal | Point | XIAO ESP32-C3 | XIAO ESP32-S3 |
+|--------|-------|---------------|---------------|
+| 3.3 V | Hole 6 | 3V3 | 3V3 |
+| GND | Hole 4 | GND | GND |
+| MCU TX | Pin B | D3 (`rx_pin: GPIO5`) | D4 (`rx_pin: GPIO5`) |
+| MCU RX | Pin A | D2 (`tx_pin: GPIO4`) | D3 (`tx_pin: GPIO4`) |
+
+![Add a Seeed XIAO ESP32-C3: hole 6 to 3V3, hole 4 to GND, pin B (MCU TX) to D3, D2 to pin A (MCU RX), and EN (hole 5) to GND](images/wiring-xiao-c3.jpg)
+
+![Add a Seeed XIAO ESP32-S3: hole 6 to 3V3, hole 4 to GND, pin B (MCU TX) to D4, D3 to pin A (MCU RX), and EN (hole 5) to GND](images/wiring-xiao-s3.jpg)
 
 ## 5. Assembly
 
