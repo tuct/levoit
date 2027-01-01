@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Write the log of the UART listener to a capture file.
+
+Live, from the listener's USB port (stop with Ctrl+C):
+    python tools/uart-listener/record.py --port COM5 cold_boot.txt
+
+From a log that is already saved (for example `esphome logs ... > x.log`):
+    python tools/uart-listener/record.py --log x.log cold_boot.txt
+
+The capture file has the format of the decoded Logic 2 captures: a header,
+then one frame on each line, time (s), direction, raw bytes. Times start at
+the first line. A line that is not a valid frame has a note after the bytes.
+When recording live, the raw log is also written to <capture>.log, so the
+capture can be made again with --log.
+"""
+
+import argparse
+import re
+import sys
+
+LINE = re.compile(
+    r"\[uart_listener(?::\d+)?\]:\s+(\d+) (-?\d+) ([ME]) ([FPR]) ([0-9A-F]{2}(?: [0-9A-F]{2})*)"
+)
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+WARN = re.compile(r"\[uart_listener(?::\d+)?\]:\s+(Line queue full.*|.*receive errors)")
+DIRECTION = {"M": "MCU->ESP", "E": "ESP->MCU"}
+
+
+def checksum_ok(b):
+    if len(b) < 6 or b[0] != 0xA5 or int.from_bytes(b[3:5], "little") + 6 != len(b):
+        return False
+    return (0xFF - (sum(b) - b[5])) & 0xFF == b[5]
+
+
+class Capture:
+    def __init__(self):
+        self.rows = []
+        self.notes = []
+        self.t0 = None
+        self.last_no = None
+        self.counts = {"frames": 0, "bad": 0, "partial": 0, "raw": 0, "lost": 0}
+
+    def add(self, text):
+        text = ANSI.sub("", text)
+        m = LINE.search(text)
+        if not m:
+            w = WARN.search(text)
+            if w:
+                self.notes.append(w.group(1))
+            return None
+        no, t_us, d, kind, hexs = int(m[1]), int(m[2]), m[3], m[4], m[5]
+        if self.last_no is not None and no != self.last_no + 1:
+            if no <= self.last_no:
+                self.notes.append(f"listener restarted at line {len(self.rows) + 1}")
+                self.t0 = None
+            else:
+                self.counts["lost"] += no - self.last_no - 1
+        self.last_no = no
+        if self.t0 is None:
+            self.t0 = t_us - (self.rows[-1][0] * 1e6 if self.rows else 0)
+        t = (t_us - self.t0) / 1e6
+        b = bytes.fromhex(hexs)
+        note = ""
+        if kind == "F":
+            self.counts["frames"] += 1
+            if not checksum_ok(b):
+                self.counts["bad"] += 1
+                note = "\t(bad checksum)"
+        elif kind == "P":
+            self.counts["partial"] += 1
+            note = "\t(partial frame)"
+        else:
+            self.counts["raw"] += 1
+            note = "\t(not a frame)"
+        row = (t, DIRECTION[d], hexs, note)
+        self.rows.append(row)
+        return row
+
+    def write(self, path, title):
+        c = self.counts
+        summary = f"{c['frames']} frames, " + (
+            "every checksum valid" if c["bad"] == 0 else f"{c['bad']} with a bad checksum"
+        )
+        extra = [f"{c[k]} {k} lines" for k in ("partial", "raw", "lost") if c[k]]
+        hdr = [
+            f"# {title}, decoded frames",
+            "# Source: tools/uart-listener (ESP32, RX only), MCU TX = MCU->ESP, ESP TX = ESP->MCU, 115200 8N1.",
+            "# One frame per line: time (s), direction, raw bytes. " + ", ".join([summary] + extra) + ".",
+        ] + [f"# Note: {n}" for n in self.notes]
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(hdr) + "\n")
+            for t, d, hexs, note in self.rows:
+                f.write(f"{t:9.4f}\t{d}\t{hexs}{note}\n")
+        return summary + ("" if not extra else ", " + ", ".join(extra))
+
+
+def from_port(cap, port, baud, log_path):
+    try:
+        import serial
+    except ImportError:
+        sys.exit("pyserial is missing: pip install pyserial (ESPHome already installs it)")
+    ser = serial.Serial()
+    ser.port = port
+    ser.baudrate = baud
+    ser.timeout = 0.2
+    # Keep DTR and RTS low: on the ESP32 USB port they reset the chip.
+    ser.dtr = False
+    ser.rts = False
+    ser.open()
+    print(f"Recording from {port}. Press Ctrl+C to stop.", file=sys.stderr)
+    pending = b""
+    with open(log_path, "w", encoding="utf-8", newline="\n") as log:
+        try:
+            while True:
+                pending += ser.read(4096)
+                *lines, pending = pending.split(b"\n")
+                for raw in lines:
+                    text = raw.decode("utf-8", "replace").rstrip("\r")
+                    log.write(text + "\n")
+                    row = cap.add(text)
+                    if row:
+                        print(f"{row[0]:9.4f}  {row[1]}  {row[2][:60]}{row[3]}", file=sys.stderr)
+        except KeyboardInterrupt:
+            pass
+    ser.close()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--port", help="the listener's serial port, for example COM5 or /dev/ttyACM0")
+    src.add_argument("--log", help="a saved log of the listener")
+    ap.add_argument("--baud", type=int, default=115200, help="serial speed of the logger (USB ignores it)")
+    ap.add_argument("--title", help="first header line, for example 'Vital 200S cold_boot'")
+    ap.add_argument("out", help="the capture file to write, for example cold_boot.txt")
+    a = ap.parse_args()
+
+    cap = Capture()
+    if a.port:
+        from_port(cap, a.port, a.baud, a.out + ".log")
+    else:
+        with open(a.log, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                cap.add(line.rstrip("\r\n"))
+    if not cap.rows:
+        sys.exit("No listener lines found.")
+    summary = cap.write(a.out, a.title or a.out.rsplit(".", 1)[0])
+    print(f"{a.out}: {summary}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

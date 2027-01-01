@@ -1,0 +1,28 @@
+# Passive listener for the two UART lines between a Levoit MCU and its
+# Wi-Fi module. It only receives: connect its two RX pins and GND, nothing
+# else. It logs every frame with its start time over USB; record.py writes
+# the log to a capture file. Refer to README.md.
+
+esphome:
+  name: uart-listener
+
+esp32:
+  board: seeed_xiao_esp32c3
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+logger:
+  # Keep the logger on USB: the ESP32-C3 has two UARTs, the listener uses both.
+  hardware_uart: USB_SERIAL_JTAG
+  level: INFO
+  # A frame of 512 bytes is one log line of approximately 1,600 characters.
+  tx_buffer_size: 2048
+
+uart_listener:
+  mcu_tx_pin: GPIO3  # XIAO D1, to the MCU TX line (MCU->ESP)
+  esp_tx_pin: GPIO4  # XIAO D2, to the ESP TX line (ESP->MCU)
