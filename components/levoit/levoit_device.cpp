@@ -2053,10 +2053,13 @@ namespace levoit
             }
 
             // Vital Pet Pro: the stock ESP's ACK carries the MCU's sequence
-            // (devices/levoit-vital-pet-pro/uart/session1.txt 6.776 / 6.788)
+            // (devices/levoit-vital-pet-pro/uart/session1.txt 6.776 / 6.788).
+            // Eleva 300X: the same, 04 00 and the MCU's sequence in all 349
+            // stock ACKs of devices/levoit-eleva-300x/uart/saleae/filter_reset.txt.
             const bool echo_sequence = this->model_ == ModelType::CORE600S ||
                                        this->model_ == ModelType::VITAL100S ||
-                                       this->model_ == ModelType::VITALPETPRO;
+                                       this->model_ == ModelType::VITALPETPRO ||
+                                       this->model_ == ModelType::ELEVA300X;
             const uint8_t length_high = echo_sequence ? 0x00 : 0xFF;
             std::vector<uint8_t> message = {0xA5, 0x12, 0xFF, 0x04, length_high, 0x00, pv, ptype0, ptype1, 0x00};
 
