@@ -28,6 +28,7 @@
 #include "../../components/levoit/superior_commands.h"
 #include "../../components/levoit/oasismist_commands.h"
 #include "../../components/levoit/classic300s_commands.h"
+#include "../../components/levoit/neoclassic650s_commands.h"
 #include "../../components/levoit/vital_commands.h"
 
 using namespace levoit;
@@ -154,6 +155,14 @@ struct FakeHost : LevoitHost {
     nightlight_reports++;
     nightlight_on = on;
     nightlight_rgb = {r, g, b};
+  }
+  bool white_on{false};
+  int white_brightness{-1}, white_kelvin{-1}, white_reports{0};
+  void white_light_changed(bool on, uint8_t brightness, uint16_t kelvin) override {
+    white_reports++;
+    white_on = on;
+    white_brightness = brightness;
+    white_kelvin = kelvin;
   }
 };
 
@@ -2459,6 +2468,573 @@ static void test_vitalpetpro_timer() {
   CHECK(rig.platform.last_with(0x1A, 0x50) == nullptr);
 }
 
+// ---- NeoClassic 650S ----
+// No capture of the stock ESP exists. The expected bytes below are what the stock
+// firmware's own functions produce when run in an emulator (image built
+// 2026-08-17), and the two status frames decode to the values its decoder stores
+// for them. test_neoclassic650s_capture() replays the frames of a real MCU.
+
+// A well-formed 650S frame around these TLV bytes
+static Bytes neo(uint8_t control, uint8_t seq, uint8_t op_low, uint8_t op_high, const char *tlv, uint8_t code = 0) {
+  Bytes f = build_levoit_message({0x02, op_low, op_high}, hex(tlv), seq, control);
+  f[9] = code;
+  levoit_finalize_message(f, seq);
+  return f;
+}
+
+// The MCU's ACK to the last command sent
+static void neo_ack(Rig &rig, uint32_t now) {
+  const Bytes sent = rig.platform.tx.back();
+  rig.feed(neo(0x12, sent[2], sent[7], sent[8], ""), now);
+}
+
+// ACKs every command sequence that could be in flight
+static void neo_ack_any(Rig &rig) {
+  for (int seq = 0; seq < 256; seq++)
+    rig.feed(neo(0x12, static_cast<uint8_t>(seq), 0x00, 0x50, ""), rig.platform.now + 1);
+}
+
+static const char *const NEO_STATUS_AUTO = "A5 22 07 55 00 F5 02 30 55 00 00 01 01 01 03 09 00 01 02 01 01 03 01 00 04 01 00 05 02 01 01 06 01 01 07 01 01 08 01 37 09 01 29 0A 01 16 0B 04 04 00 00 00 0C 01 03 0E 01 00 11 01 00 13 01 06 15 01 02 1E 02 C7 02 22 09 01 00 50 00 0F A0 02 14 50 29 01 01 2A 01 23 2B 01 00";
+static const char *const NEO_STATUS_REFILL = "A5 22 07 46 00 2C 02 30 55 00 01 03 09 00 01 02 01 01 03 01 01 04 01 01 05 02 00 00 07 01 00 08 01 0A 09 01 26 0B 04 01 00 00 00 0C 01 05 11 01 00 13 01 09 15 01 05 1E 02 9E 02 22 06 00 00 28 00 0B B8 29 01 00 2A 01 00 2B 01 09";
+
+static void test_neoclassic650s_commands() {
+  Rig rig("NEOCLASSIC650S");
+  messageUpCounter = 0x42;
+  const struct {
+    CommandType cmd;
+    const char *frame;
+  } rows[] = {
+      {CommandType::setDeviceON, "A5 22 42 07 00 9A 02 00 50 00 01 01 01"},
+      {CommandType::setDeviceOFF, "A5 22 42 07 00 9B 02 00 50 00 01 01 00"},
+      {CommandType::setDeviceFanLvl1, "A5 22 42 07 00 62 02 33 55 00 01 01 01"},
+      {CommandType::setDeviceFanLvl2, "A5 22 42 07 00 61 02 33 55 00 01 01 02"},
+      {CommandType::setDeviceFanLvl3, "A5 22 42 07 00 60 02 33 55 00 01 01 03"},
+      {CommandType::setDeviceFanLvl4, "A5 22 42 07 00 5F 02 33 55 00 01 01 04"},
+      {CommandType::setDeviceFanLvl5, "A5 22 42 07 00 5E 02 33 55 00 01 01 05"},
+      {CommandType::setFanModeManual, "A5 22 42 07 00 63 02 32 55 00 01 01 01"},
+      {CommandType::setFanModeSleep, "A5 22 42 07 00 62 02 32 55 00 01 01 02"},
+      {CommandType::setFanModeAuto, "A5 22 42 07 00 60 02 32 55 00 01 01 04"},
+      {CommandType::setDisplayOn, "A5 22 42 07 00 8B 02 0F 50 00 01 01 01"},
+      {CommandType::setDisplayOff, "A5 22 42 07 00 8C 02 0F 50 00 01 01 00"},
+      {CommandType::setNightlightOff, "A5 22 42 07 00 89 02 0D 55 00 01 01 00"},
+      {CommandType::requestHumidifierStatus, "A5 22 42 04 00 6A 02 31 55 00"},
+      {CommandType::resetCleanReminder, "A5 22 42 07 00 32 02 65 55 00 00 01 00"},
+      {CommandType::setWifiLedOn, "A5 22 42 12 00 6F 02 18 50 00 01 01 01 02 02 7D 00 03 02 7D 00 04 01 00"},
+      {CommandType::setWifiLedBlinking, "A5 22 42 12 00 7E 02 18 50 00 01 01 02 02 02 F4 01 03 02 F4 01 04 01 00"},
+      {CommandType::setWifiLedOff, "A5 22 42 12 00 D4 02 18 50 00 01 01 00 02 02 4B 00 03 02 4B 00 04 01 00"},
+  };
+  for (const auto &row : rows)
+    CHECK(build_neoclassic650s_command(&rig.device, row.cmd) == hex(row.frame));
+  const struct {
+    uint32_t option;
+    const char *frame;
+  } prefs[] = {
+      {0, "A5 22 42 07 00 5C 02 37 55 00 01 01 03"},
+      {1, "A5 22 42 07 00 5A 02 37 55 00 01 01 05"},
+      {2, "A5 22 42 07 00 59 02 37 55 00 01 01 06"},
+      {3, "A5 22 42 07 00 58 02 37 55 00 01 01 07"},
+  };
+  for (const auto &row : prefs) {
+    rig.device.publish_select(SelectType::AUTO_MODE, row.option);
+    CHECK(build_neoclassic650s_command(&rig.device, CommandType::setAutoPreference) == hex(row.frame));
+  }
+  rig.device.publish_number(NumberType::HUMIDITY_TARGET, 50);
+  CHECK(build_neoclassic650s_command(&rig.device, CommandType::setHumidityTarget) == hex("A5 22 42 07 00 2E 02 36 55 00 01 01 32"));
+  rig.device.publish_number(NumberType::HUMIDITY_TARGET, 90);
+  CHECK(build_neoclassic650s_command(&rig.device, CommandType::setHumidityTarget) == hex("A5 22 42 07 00 06 02 36 55 00 01 01 5A"));
+  // The stock ESP sends nothing outside 20-90
+  rig.device.publish_number(NumberType::HUMIDITY_TARGET, 91);
+  CHECK(build_neoclassic650s_command(&rig.device, CommandType::setHumidityTarget).empty());
+  rig.device.publish_number(NumberType::HUMIDITY_TARGET, 19);
+  CHECK(build_neoclassic650s_command(&rig.device, CommandType::setHumidityTarget).empty());
+  CHECK(build_neoclassic650s_command(&rig.device, CommandType::setDeviceFanLvl6).empty());
+  CHECK(build_neoclassic650s_command(&rig.device, CommandType::setDisplayLockOn).empty());
+}
+
+static void test_neoclassic650s_status() {
+  Rig rig("NEOCLASSIC650S");
+  CHECK(rig.device.speed_count() == 5 && rig.device.has_auto() && !rig.device.has_air_quality());
+  rig.feed(hex(NEO_STATUS_AUTO), 1000);
+  // Answered with the MCU's sequence, protocol 02, no error
+  CHECK(rig.platform.tx.size() == 1);
+  CHECK(rig.platform.tx.back() == neo(0x12, 0x07, 0x30, 0x55, ""));
+  // Auto at running level 3; the fan keeps the Manual level, 2
+  CHECK(rig.host.fan_power == 1 && rig.host.fan_speed == 2 && rig.host.fan_mode == 2);
+  CHECK(rig.host.sensors[SensorType::MIST_LEVEL] == 3);
+  CHECK(rig.host.texts[TextSensorType::MCU_VERSION] == "1.0.09");
+  CHECK(rig.host.binaries[BinarySensorType::TANK_REMOVED] == false);
+  CHECK(rig.host.binaries[BinarySensorType::WATER_TANK_EMPTY] == false);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == true);
+  CHECK(rig.host.switches[SwitchType::DISPLAY] == true);
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 55);
+  CHECK(rig.host.sensors[SensorType::HUMIDITY] == 41);
+  CHECK(std::fabs(rig.host.sensors[SensorType::TEMPERATURE] - 21.7f) < 0.01f);  // 71.1 F
+  CHECK(rig.host.selects[SelectType::AUTO_MODE] == 2);                          // 6, Moderate
+  CHECK(rig.host.white_on && rig.host.white_brightness == 80 && rig.host.white_kelvin == 4000);
+  CHECK(rig.host.binaries[BinarySensorType::CLEAN_REMINDER] == true);
+  CHECK(rig.host.sensors[SensorType::CLEAN_PROGRESS] == 35);
+  CHECK(rig.host.binaries[BinarySensorType::MCU_FAULT] == false);
+  CHECK(rig.host.texts[TextSensorType::ERROR_MESSAGE] == "Ok");
+
+  // Tank off and empty: both error bits (09) have sensors and are no fault.
+  // Target 10 and preference 9 are out of range and ignored, as in stock.
+  rig.feed(hex(NEO_STATUS_REFILL), 2000);
+  CHECK(rig.host.binaries[BinarySensorType::TANK_REMOVED] == true);
+  CHECK(rig.host.binaries[BinarySensorType::WATER_TANK_EMPTY] == true);
+  CHECK(rig.host.binaries[BinarySensorType::HUMIDIFYING] == false);
+  CHECK(rig.host.binaries[BinarySensorType::MCU_FAULT] == false);
+  CHECK(rig.host.texts[TextSensorType::ERROR_MESSAGE] == "Ok");
+  CHECK(rig.host.sensors[SensorType::MIST_LEVEL] == 0);
+  CHECK(rig.host.fan_mode == 0 && rig.host.fan_speed == 5);
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 55);
+  CHECK(rig.host.selects[SelectType::AUTO_MODE] == 2);
+  CHECK(!rig.host.white_on && rig.host.white_brightness == 40 && rig.host.white_kelvin == 3000);
+
+  // Target reached: on, in Auto or Sleep, tank and water there, not misting
+  const struct {
+    const char *tlv;
+    bool reached;
+  } stops[] = {{"02 01 01 03 01 00 04 01 00 07 01 00 0B 04 04 00 00 00", true},
+               {"02 01 01 03 01 00 04 01 00 07 01 01 0B 04 04 00 00 00", false},
+               {"02 01 01 03 01 00 04 01 00 07 01 00 0B 04 02 00 00 00", true},
+               {"02 01 01 03 01 00 04 01 00 07 01 00 0B 04 01 00 00 00", false},
+               {"02 01 01 03 01 01 04 01 00 07 01 00 0B 04 04 00 00 00", false},
+               {"02 01 01 03 01 00 04 01 01 07 01 00 0B 04 04 00 00 00", false},
+               {"02 01 00 03 01 00 04 01 00 07 01 00 0B 04 04 00 00 00", false}};
+  for (const auto &row : stops) {
+    Rig stop("NEOCLASSIC650S");
+    stop.feed(neo(0x22, 1, 0x30, 0x55, row.tlv), 1000);
+    CHECK(stop.host.binaries[BinarySensorType::TARGET_REACHED] == row.reached);
+  }
+
+  // Real faults
+  rig.feed(neo(0x22, 8, 0x30, 0x55, "02 01 01 2B 01 03"), 3000);
+  CHECK(rig.host.binaries[BinarySensorType::MCU_FAULT] == true);
+  CHECK(rig.host.texts[TextSensorType::ERROR_MESSAGE] == "Dry burning");
+  rig.feed(neo(0x22, 9, 0x30, 0x55, "02 01 01 2B 01 04 11 01 05"), 4000);
+  CHECK(rig.host.texts[TextSensorType::ERROR_MESSAGE] == "Fault (bits 04, code 5)");
+  // A report with neither field leaves the fault alone
+  rig.feed(neo(0x22, 10, 0x30, 0x55, "02 01 01 09 01 2A"), 5000);
+  CHECK(rig.host.binaries[BinarySensorType::MCU_FAULT] == true);
+  CHECK(rig.host.sensors[SensorType::HUMIDITY] == 42);
+
+  // Fields that do not add up: nothing is taken from the report
+  rig.feed(neo(0x22, 11, 0x30, 0x55, "02 01 00 09 05 2B"), 6000);
+  CHECK(rig.host.fan_power == 1 && rig.host.sensors[SensorType::HUMIDITY] == 42);
+  rig.feed(neo(0x22, 12, 0x30, 0x55, "02"), 7000);
+  rig.feed(neo(0x22, 13, 0x30, 0x55, ""), 8000);
+  CHECK(rig.host.fan_power == 1);
+  // The power button, and the 15 s reset hold, which changes nothing here
+  rig.feed(neo(0x22, 14, 0x42, 0x51, "01 01 02"), 9000);
+  CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == true);
+  rig.feed(neo(0x22, 15, 0x42, 0x51, "01 01 03"), 9500);
+  CHECK(rig.host.binaries[BinarySensorType::POWER_BUTTON_HELD] == false);
+  const size_t before = rig.platform.tx.size();
+  rig.feed(neo(0x22, 16, 0x43, 0x51, ""), 9900);
+  CHECK(rig.platform.tx.size() == before + 1);  // the ACK only
+}
+
+// The frames of a real MCU (1.0.05) from devices/levoit-neoclassic-650s/uart/,
+// in order, with the state the entities should show after some of them
+static void test_neoclassic650s_capture() {
+  std::ifstream input("devices/levoit-neoclassic-650s/uart/esphome-capture.txt");
+  CHECK(input.is_open());
+  Rig rig("NEOCLASSIC650S");
+  auto &h = rig.host;
+  using B = BinarySensorType;
+  unsigned sent = 0, received = 0, checked = 0;
+  std::string line;
+  while (std::getline(input, line)) {
+    std::istringstream row(line);
+    std::string stamp, direction, rest;
+    if (line[0] == '#' || !(row >> stamp >> direction) || (direction != "MCU->ESP" && direction != "ESP->MCU"))
+      continue;
+    std::getline(row, rest);
+    const auto packet = hex(rest.c_str());
+    CHECK(packet.size() >= 10 && levoit_checksum(packet.data(), packet.size()) == packet[5]);
+    if (direction == "ESP->MCU") {
+      sent++;
+      continue;
+    }
+    received++;
+    const size_t acks = rig.platform.tx.size();
+    rig.feed(packet, static_cast<uint32_t>(std::stod(stamp) * 1000) + 1000);
+    // Every message is answered, an ACK is not. At 88.67 the high step is the
+    // 50 % the host had asked for. This rig did not ask, so it sets 100 % again.
+    const bool restores = stamp == "88.67";
+    CHECK(rig.platform.tx.size() == acks + (packet[1] == 0x22 ? 1 : 0) + (restores ? 1 : 0));
+    if (restores)
+      CHECK(rig.platform.tx.back()[7] == 0x0B && rig.platform.tx.back()[21] == 100);
+
+    const auto at = [&](const char *time) {
+      if (stamp != time)
+        return false;
+      checked++;
+      return true;
+    };
+    if (at("0.00")) {  // off
+      CHECK(h.fan_power == 0 && h.fan_mode == 2 && h.fan_speed == 5);
+      CHECK(h.texts[TextSensorType::MCU_VERSION] == "1.0.05");
+      CHECK(h.numbers[NumberType::HUMIDITY_TARGET] == 55 && h.sensors[SensorType::HUMIDITY] == 38);
+      CHECK(std::fabs(h.sensors[SensorType::TEMPERATURE] - 21.3f) < 0.01f);
+      CHECK(h.selects[SelectType::AUTO_MODE] == 0 && h.switches[SwitchType::DISPLAY] == true);
+      CHECK(h.binaries[B::HUMIDIFYING] == false && h.binaries[B::TARGET_REACHED] == false);
+    }
+    if (at("17.94"))  // Manual 3
+      CHECK(h.fan_power == 1 && h.fan_mode == 0 && h.fan_speed == 3 && h.sensors[SensorType::MIST_LEVEL] == 3);
+    if (at("26.87"))  // Sleep: runs at 1, Manual 5 is kept
+      CHECK(h.fan_mode == 1 && h.fan_speed == 5 && h.sensors[SensorType::MIST_LEVEL] == 1);
+    if (at("88.67"))  // night light high 50 % at 2200 K
+      CHECK(h.white_on && h.white_brightness == 50 && h.white_kelvin == 2200);
+    if (at("114.81"))  // target 20 % reached
+      CHECK(h.binaries[B::HUMIDIFYING] == false && h.binaries[B::TARGET_REACHED] == true);
+    if (at("284.62"))  // Sleep, panel dark by itself: the setting stays on
+      CHECK(h.fan_mode == 1 && h.switches[SwitchType::DISPLAY] == true);
+    if (at("311.11")) {  // tank lifted: not misting, not "target reached", no fault
+      CHECK(h.binaries[B::TANK_REMOVED] == true && h.binaries[B::WATER_TANK_EMPTY] == false);
+      CHECK(h.binaries[B::HUMIDIFYING] == false && h.binaries[B::TARGET_REACHED] == false);
+      CHECK(h.binaries[B::MCU_FAULT] == false);
+    }
+    if (at("317.34"))
+      CHECK(h.binaries[B::TANK_REMOVED] == false && h.binaries[B::HUMIDIFYING] == true);
+    if (at("336.71") || at("409.73"))
+      CHECK(h.binaries[B::POWER_BUTTON_HELD] == true);
+    if (at("340.63") || at("419.75"))  // 5142 03; after a 15 s hold only 5143
+      CHECK(h.binaries[B::POWER_BUTTON_HELD] == false);
+  }
+  CHECK(sent == 41 && received == 279 && checked == 12);
+}
+
+// One command at a time, the next after the ACK; 2 s, three repeats
+static void test_neoclassic650s_queue() {
+  Rig rig("NEOCLASSIC650S");
+  rig.device.begin();
+  rig.platform.network = NetworkState::CONNECTING;
+  CHECK(rig.platform.fire("neoclassic650s_boot_status"));
+  auto &tx = rig.platform.tx;
+  // A timer left on the panel is cleared first, then the status is asked for;
+  // the timer entities read 0, not unknown
+  CHECK(rig.host.numbers.count(NumberType::TIMER) == 1 && rig.host.numbers[NumberType::TIMER] == 0);
+  CHECK(rig.host.sensors.count(SensorType::TIMER_CURRENT) == 1 && rig.host.sensors[SensorType::TIMER_CURRENT] == 0);
+  CHECK(tx.size() == 1 && tx[0][7] == 0x19 && tx[0].back() == 0);
+  rig.feed(neo(0x12, tx[0][2], 0x19, 0x50, ""), 50);
+  CHECK(tx.size() == 2 && tx[1][7] == 0x31);
+  tx.erase(tx.begin());
+  rig.device.sendCommand(CommandType::setDisplayOff);
+  rig.device.sendCommand(CommandType::setDeviceON);
+  CHECK(tx.size() == 1);  // both wait
+  // An ACK for another sequence number does not release the queue
+  rig.feed(neo(0x12, tx[0][2] + 1, 0x31, 0x55, ""), 100);
+  CHECK(tx.size() == 1);
+  // The status comes back in the ACK and is not itself acknowledged
+  rig.feed(neo(0x12, tx[0][2], 0x31, 0x55, "02 01 01 09 01 30"), 200);
+  CHECK(rig.host.fan_power == 1 && rig.host.sensors[SensorType::HUMIDITY] == 48);
+  CHECK(rig.platform.acks() == 0);
+  CHECK(tx.size() == 2 && tx[1][7] == 0x0F);
+  // No answer: the same frame again at 2 s steps, then the next command
+  const Bytes display = tx[1];
+  auto count = [&](const Bytes &f) { return std::count(tx.begin(), tx.end(), f); };
+  for (uint32_t t = 300; t <= 8100; t += 100) {
+    rig.platform.now = t;
+    rig.device.tick(t);
+  }
+  CHECK(count(display) == 4);
+  CHECK(rig.platform.last_with(0x00, 0x50) == nullptr);
+  rig.platform.now = 8300;
+  rig.device.tick(8300);
+  CHECK(rig.platform.last_with(0x00, 0x50) != nullptr);
+  // Off passes what is waiting, and drops it
+  {
+    Rig off("NEOCLASSIC650S");
+    off.device.sendCommand(CommandType::setDisplayOn);
+    off.device.sendCommand(CommandType::setFanModeAuto);
+    off.device.sendCommand(CommandType::setDeviceFanLvl5);
+    off.device.sendCommand(CommandType::setDeviceOFF);
+    neo_ack(off, 10);
+    CHECK(off.platform.tx.size() == 2 && off.platform.tx.back()[7] == 0x00 && off.platform.tx.back().back() == 0);
+    neo_ack(off, 20);
+    CHECK(off.platform.tx.size() == 2);
+  }
+  // A refusal releases the queue too
+  rig.device.sendCommand(CommandType::setDisplayOn);
+  const Bytes on = *rig.platform.last_with(0x00, 0x50);
+  rig.feed(neo(0x52, on[2], 0x00, 0x50, "", 0x16), 8400);
+  // whatever else tick() queued (the Wi-Fi light) goes first; answer it all
+  for (uint32_t t = 8500; t < 9000; t += 100)
+    neo_ack(rig, t);
+  CHECK(rig.platform.last_with(0x0F, 0x50)->back() == 0x01);
+}
+
+static void test_neoclassic650s_control() {
+  Rig rig("NEOCLASSIC650S");
+  auto &tx = rig.platform.tx;
+  uint32_t now = 1000;
+  // Answers everything in flight; returns the commands sent since `from`
+  auto drain = [&](size_t from) {
+    std::string ops;
+    for (size_t i = from; i < tx.size(); i++) {
+      if (tx[i][1] != 0x22)
+        continue;
+      char b[32];
+      std::snprintf(b, sizeof(b), "%02X:%02X ", tx[i][7], tx[i].size() > 10 ? tx[i].back() : 0);
+      ops += b;
+      const Bytes sent = tx[i];
+      rig.feed(neo(0x12, sent[2], sent[7], sent[8], ""), ++now);
+    }
+    return ops;
+  };
+  rig.feed(hex(NEO_STATUS_AUTO), ++now);
+  size_t from = tx.size();
+  // A level in Auto: Manual, then the level
+  rig.device.on_fan_command(-1, 4, -1);
+  CHECK(drain(from) == "32:01 33:04 ");
+  // Already Manual: the level alone
+  from = tx.size();
+  rig.device.on_fan_command(-1, 1, -1);
+  CHECK(drain(from) == "33:01 ");
+  // Target: refused in Manual, the number goes back
+  from = tx.size();
+  rig.device.on_number_command(NumberType::HUMIDITY_TARGET, 60);
+  CHECK(drain(from).empty());
+  CHECK(rig.host.numbers[NumberType::HUMIDITY_TARGET] == 55);
+  // While off, a mode switches the unit on first
+  rig.feed(neo(0x22, 20, 0x30, 0x55, "02 01 00 0B 04 01 00 00 00"), ++now);
+  from = tx.size();
+  rig.device.on_fan_command(-1, -1, 1);
+  CHECK(drain(from) == "00:01 32:02 ");
+  // Off stays one command
+  from = tx.size();
+  rig.device.on_fan_command(0, -1, -1);
+  CHECK(drain(from) == "00:00 ");
+  // In Sleep and on, the target goes out and the status is asked for after it
+  rig.feed(neo(0x22, 21, 0x30, 0x55, "02 01 01 0B 04 02 00 00 00"), ++now);
+  from = tx.size();
+  rig.device.on_number_command(NumberType::HUMIDITY_TARGET, 60);
+  CHECK(rig.platform.fire("neoclassic650s_status"));
+  CHECK(drain(from) == "36:3C 31:00 ");
+  // Auto preference (Turbo, 5): on its own, the mode stays
+  from = tx.size();
+  rig.device.on_select_command(SelectType::AUTO_MODE, 1);
+  CHECK(rig.platform.fire("neoclassic650s_status"));
+  CHECK(drain(from) == "37:05 31:00 ");
+  // and it never switches the unit on
+  {
+    Rig off("NEOCLASSIC650S");
+    off.feed(neo(0x22, 1, 0x30, 0x55, "02 01 00 13 01 03"), 1000);
+    off.device.on_select_command(SelectType::AUTO_MODE, 1);
+    CHECK(off.platform.last_with(0x37, 0x55) == nullptr && off.platform.last_with(0x00, 0x50) == nullptr);
+  }
+  // Night light: the level in use (2, high) takes the brightness, low keeps 20
+  rig.feed(neo(0x22, 22, 0x30, 0x55, "22 09 00 00 50 00 0F A0 02 14 50"), ++now);
+  from = tx.size();
+  messageUpCounter = 0x42;
+  rig.device.send_white_light(true, 80, 4000);
+  CHECK(tx.back() == hex("A5 22 42 17 00 F8 02 0B 55 00 01 01 01 05 01 02 06 01 14 07 01 50 02 01 50 03 02 A0 0F"));
+  drain(from);
+  from = tx.size();
+  rig.device.send_white_light(true, 0, 9000);  // clamped to 1 % and 5500 K
+  CHECK(tx.back() == neo(0x22, tx.back()[2], 0x0B, 0x55, "01 01 01 05 01 02 06 01 14 07 01 01 02 01 01 03 02 7C 15"));
+  drain(from);
+  from = tx.size();
+  rig.device.send_white_light(false, 50, 3000);
+  CHECK(drain(from) == "0D:00 ");
+  CHECK(rig.platform.fire("neoclassic650s_status"));
+  from = tx.size();
+  rig.device.reset_clean_reminder();
+  drain(tx.size() - 1);
+  CHECK(rig.platform.last_with(0x65, 0x55) != nullptr);
+}
+
+// What the stock ESP refuses: 11605000, 11606000, 11018000, 11005000
+static void test_neoclassic650s_protections() {
+  const char *const blocked[] = {"03 01 01", "04 01 01", "2B 01 02", "11 01 05"};
+  for (const char *field : blocked) {
+    Rig rig("NEOCLASSIC650S");
+    rig.feed(hex(NEO_STATUS_AUTO), 1000);
+    rig.feed(neo(0x22, 8, 0x30, 0x55, field), 2000);
+    const size_t before = rig.platform.tx.size();
+    rig.host.fan_reports = 0;
+    rig.device.on_fan_command(-1, 5, -1);
+    rig.device.on_fan_command(-1, -1, 0);
+    CHECK(rig.platform.tx.size() == before);
+    // Auto is refused too, except for an empty tank
+    rig.device.on_fan_command(-1, -1, 2);
+    const bool empty_only = std::strcmp(field, "04 01 01") == 0;
+    CHECK((rig.platform.last_with(0x32, 0x55) != nullptr) == empty_only);
+    for (int i = 0; i < 2; i++)
+      neo_ack_any(rig);
+    rig.platform.tx.clear();
+    CHECK(rig.platform.last_with(0x32, 0x55) == nullptr && rig.platform.last_with(0x33, 0x55) == nullptr);
+    CHECK(rig.host.fan_mode == 2 && rig.host.fan_speed == 2);  // the entity goes back
+    // Off always works, and so does on
+    rig.device.on_fan_command(0, -1, -1);
+    CHECK(rig.platform.last_with(0x00, 0x50) != nullptr && rig.platform.last_with(0x00, 0x50)->back() == 0);
+    // Off together with a level: the off goes out, the level does not
+    rig.device.on_fan_command(0, 3, -1);
+    CHECK(rig.platform.last_with(0x33, 0x55) == nullptr);
+    // Water back: commands go out again
+    rig.platform.tx.clear();
+    neo_ack_any(rig);
+    rig.feed(neo(0x22, 9, 0x30, 0x55, "02 01 01 03 01 00 04 01 00 2B 01 00 11 01 00"), 3000);
+    for (int i = 0; i < 6; i++)
+      neo_ack_any(rig);
+    rig.device.on_fan_command(-1, 5, -1);
+    for (int i = 0; i < 6; i++)
+      neo_ack_any(rig);
+    CHECK(rig.platform.last_with(0x33, 0x55) != nullptr);
+  }
+  // No target without water
+  Rig rig("NEOCLASSIC650S");
+  rig.feed(hex(NEO_STATUS_AUTO), 1000);
+  rig.feed(neo(0x22, 8, 0x30, 0x55, "04 01 01"), 2000);
+  rig.device.on_number_command(NumberType::HUMIDITY_TARGET, 70);
+  CHECK(rig.platform.last_with(0x36, 0x55) == nullptr && rig.host.numbers[NumberType::HUMIDITY_TARGET] == 55);
+  // Display: with the unit on, not in Sleep
+  rig.device.on_switch_command(SwitchType::DISPLAY, false);
+  CHECK(rig.platform.last_with(0x0F, 0x50) != nullptr);
+  for (const char *state : {"02 01 01 0B 04 02 00 00 00", "02 01 00 0B 04 01 00 00 00"}) {
+    Rig dark("NEOCLASSIC650S");
+    dark.feed(neo(0x22, 8, 0x30, 0x55, state), 1000);
+    dark.feed(neo(0x22, 9, 0x30, 0x55, "05 02 01 00"), 1100);
+    dark.device.on_switch_command(SwitchType::DISPLAY, false);
+    CHECK(dark.platform.last_with(0x0F, 0x50) == nullptr && dark.host.switches[SwitchType::DISPLAY] == true);
+  }
+  // Nothing the MCU reports makes the ESP send anything but the ACK
+  for (const char *field : {"03 01 01", "04 01 01", "2B 01 0F", "11 01 05", "02 01 00", "0B 04 02 00 00 00", "05 02 00 00"}) {
+    Rig quiet("NEOCLASSIC650S");
+    quiet.feed(hex(NEO_STATUS_AUTO), 1000);
+    quiet.feed(neo(0x22, 8, 0x30, 0x55, field), 2000);
+    CHECK(quiet.platform.tx.size() == 2 && quiet.platform.acks() == 2);
+  }
+}
+
+// The button's two steps survive a brightness set from the host
+static void test_neoclassic650s_light_steps() {
+  Rig rig("NEOCLASSIC650S");
+  auto &tx = rig.platform.tx;
+  uint32_t now = 1000;
+  uint8_t seq = 40;
+  auto report = [&](const char *light) { rig.feed(neo(0x22, seq++, 0x30, 0x55, light), now += 100); };
+  // ACK what is in flight until nothing new is sent; the 02 0B 55 frames' values
+  auto drain = [&] {
+    for (size_t n = 0; n != tx.size();) {
+      n = tx.size();
+      const Bytes *last = nullptr;
+      for (const auto &f : tx)
+        if (f[1] == 0x22) last = &f;
+      if (last != nullptr) {
+        const Bytes sent = *last;
+        rig.feed(neo(0x12, sent[2], sent[7], sent[8], ""), now += 10);
+      }
+    }
+  };
+  // {on, level, low, high, brightness} of a 02 0B 55 frame
+  auto values = [](const Bytes &f) { return Bytes{f[12], f[15], f[18], f[21], f[24]}; };
+  // First report: taken over and saved, nothing sent
+  report("22 09 00 00 14 00 15 7C 01 14 64");  // off, low 20, high 100
+  CHECK(rig.host.numbers[NumberType::NIGHTLIGHT_LOW] == 20 && rig.host.numbers[NumberType::NIGHTLIGHT_HIGH] == 100);
+  CHECK(rig.platform.prefs[LevoitDevice::PREF_NIGHTLIGHT_LOW] == 20);
+  CHECK(rig.platform.last_with(0x0B, 0x55) == nullptr);
+  // The slider at 70 % overwrites low for now and is left alone
+  rig.device.send_white_light(true, 70, 4000);
+  CHECK(values(*rig.platform.last_with(0x0B, 0x55)) == (Bytes{1, 1, 70, 100, 70}));
+  drain();
+  size_t sent = tx.size();
+  report("22 09 01 00 46 00 0F A0 01 46 64");
+  CHECK(tx.size() == sent + 1);  // the ACK only
+  CHECK(rig.host.numbers[NumberType::NIGHTLIGHT_LOW] == 20);
+  // Off from the host: the steps go back first, then off
+  rig.device.send_white_light(false, 70, 4000);
+  CHECK(values(*rig.platform.last_with(0x0B, 0x55)) == (Bytes{0, 1, 20, 100, 20}));
+  drain();
+  CHECK(rig.platform.last_with(0x0D, 0x55) != nullptr);
+  report("22 09 00 00 14 00 0F A0 01 14 64");
+  // Off from the panel after the slider: the report triggers it
+  rig.device.send_white_light(true, 70, 4000);
+  drain();
+  report("22 09 01 00 46 00 0F A0 01 46 64");
+  tx.clear();
+  report("22 09 00 00 46 00 0F A0 01 46 64");
+  drain();
+  CHECK(values(*rig.platform.last_with(0x0B, 0x55)) == (Bytes{0, 1, 20, 100, 20}));
+  // The MCU ignored that: nothing is repeated on the same report, and the next
+  // tap is corrected
+  tx.clear();
+  report("22 09 00 00 46 00 0F A0 01 46 64");
+  CHECK(rig.platform.last_with(0x0B, 0x55) == nullptr);
+  report("22 09 01 00 46 00 0F A0 01 46 64");
+  drain();
+  CHECK(values(*rig.platform.last_with(0x0B, 0x55)) == (Bytes{1, 1, 20, 100, 20}));
+  report("22 09 01 00 14 00 0F A0 01 14 64");
+  // A brightness equal to a step picks that step, and overwrites nothing
+  rig.device.send_white_light(true, 100, 4000);
+  CHECK(values(*rig.platform.last_with(0x0B, 0x55)) == (Bytes{1, 2, 20, 100, 100}));
+  drain();
+  report("22 09 01 00 64 00 0F A0 02 14 64");
+  // Changing a step: saved, sent, and it shows at once when in use
+  rig.device.on_number_command(NumberType::NIGHTLIGHT_HIGH, 80);
+  CHECK(values(*rig.platform.last_with(0x0B, 0x55)) == (Bytes{1, 2, 20, 80, 80}));
+  CHECK(rig.platform.prefs[LevoitDevice::PREF_NIGHTLIGHT_HIGH] == 80);
+  // After a restart the saved steps win over what the MCU has
+  Rig again("NEOCLASSIC650S");
+  again.platform.prefs = rig.platform.prefs;
+  again.device.begin();
+  again.feed(neo(0x22, 1, 0x30, 0x55, "22 09 00 00 64 00 0F A0 01 64 64"), 1000);
+  CHECK(again.host.numbers[NumberType::NIGHTLIGHT_LOW] == 20 && again.host.numbers[NumberType::NIGHTLIGHT_HIGH] == 80);
+  CHECK(values(*again.platform.last_with(0x0B, 0x55)) == (Bytes{0, 1, 20, 80, 20}));
+  // but a light that is on keeps its brightness over the restart, until it goes off
+  Rig lit("NEOCLASSIC650S");
+  lit.platform.prefs = rig.platform.prefs;
+  lit.device.begin();
+  lit.feed(neo(0x22, 1, 0x30, 0x55, "22 09 01 00 3C 00 0F A0 01 3C 50"), 1000);
+  CHECK(lit.host.white_brightness == 60 && lit.platform.last_with(0x0B, 0x55) == nullptr);
+  lit.feed(neo(0x22, 2, 0x30, 0x55, "22 09 00 00 3C 00 0F A0 01 3C 50"), 2000);
+  CHECK(values(*lit.platform.last_with(0x0B, 0x55)) == (Bytes{0, 1, 20, 80, 20}));
+}
+
+static void test_neoclassic650s_timer() {
+  Rig rig("NEOCLASSIC650S");
+  auto &tx = rig.platform.tx;
+  rig.platform.network = NetworkState::CONNECTING;
+  rig.feed(hex(NEO_STATUS_AUTO), 1000);
+  messageUpCounter = 0x42;
+  rig.platform.now = 1000;
+  rig.device.on_number_command(NumberType::TIMER, 60);
+  CHECK(tx.back() == hex("A5 22 42 0A 00 5E 02 19 50 00 01 04 10 0E 00 00"));
+  neo_ack(rig, 1001);
+  // Replacing it: 0 first, then the new one
+  rig.device.on_number_command(NumberType::TIMER, 30);
+  CHECK(tx.back()[7] == 0x19 && tx.back()[12] == 0x00 && tx.back()[13] == 0x00);
+  neo_ack(rig, 1002);
+  CHECK(tx.back()[12] == 0x08 && tx.back()[13] == 0x07);  // 1800
+  neo_ack(rig, 1003);
+  // Counts down here, sends nothing meanwhile, then power off and 0
+  auto timers = [&] { size_t n = 0; for (auto &f : tx) n += f[7] == 0x19 && f[1] == 0x22; return n; };
+  const size_t sent = timers();
+  auto run = [&](uint32_t t) {
+    rig.platform.now = t;
+    rig.device.tick(t);
+    for (int i = 0; i < 6; i++)
+      neo_ack(rig, t);
+  };
+  for (uint32_t t = 62000; t < 1800000; t += 60000)
+    run(t);
+  CHECK(timers() == sent);
+  CHECK(rig.platform.last_with(0x00, 0x50) == nullptr);
+  CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 1);
+  run(1802000);
+  CHECK(rig.platform.last_with(0x00, 0x50) != nullptr && rig.platform.last_with(0x00, 0x50)->back() == 0);
+  CHECK(timers() == sent + 1);
+  CHECK(rig.host.numbers[NumberType::TIMER] == 0);
+  // Set by the MCU: taken over, not sent back. 0 clears it.
+  const size_t now_sent = timers();
+  rig.feed(neo(0x22, 30, 0x1B, 0x50, "01 04 10 0E 00 00 02 04 10 0E 00 00"), 1900000);
+  CHECK(rig.host.numbers[NumberType::TIMER] == 60);
+  rig.feed(neo(0x22, 31, 0x1B, 0x50, "01 04 00 00 00 00 02 04 00 00 00 00"), 1900500);
+  CHECK(rig.host.numbers[NumberType::TIMER] == 0);
+  CHECK(timers() == now_sent);
+}
+
 int main() {
   test_superior_capture();
   test_superior_dry_controls_capture();
@@ -2493,6 +3069,14 @@ int main() {
   test_classic300s_status();
   test_classic300s_commands();
   test_classic300s_timer();
+  test_neoclassic650s_commands();
+  test_neoclassic650s_status();
+  test_neoclassic650s_capture();
+  test_neoclassic650s_queue();
+  test_neoclassic650s_control();
+  test_neoclassic650s_protections();
+  test_neoclassic650s_light_steps();
+  test_neoclassic650s_timer();
   test_vitalpetpro_status();
   test_vitalpetpro_commands();
   test_vitalpetpro_filter();

@@ -53,6 +53,9 @@ namespace esphome
                 }
                 break;
             }
+            case ButtonType::RESET_CLEAN_REMINDER:
+                this->parent_->device().reset_clean_reminder();
+                break;
             default:
                 ESP_LOGW(TAG, "Unhandled button type");
                 break;

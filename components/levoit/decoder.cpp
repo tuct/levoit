@@ -5,6 +5,7 @@
 #include "superior_status.h"
 #include "oasismist_status.h"
 #include "classic300s_status.h"
+#include "neoclassic650s_status.h"
 #include "levoit_log.h"
 #include "types.h"
 
@@ -80,6 +81,8 @@ namespace levoit
     {
       if (model == ModelType::ELEVA300X && msg_type == 0x02)
         return ptype0 == 0x00 && ptype1 == 0x55;
+      if (model == ModelType::NEOCLASSIC650S)
+        return (msg_type & 0x10) == 0 && ptype0 == 0x30 && ptype1 == 0x55;
       if (msg_type != 0x22)
         return false;
       return (ptype0 == 0x00 && ptype1 == 0x55) || // Vital / Sprout / EverestAir / Eleva
@@ -110,7 +113,8 @@ namespace levoit
       //only if (0x22)
       // Eleva 300X: the MCU pushes status (02 00 55), sensor (02 23 55) and
       // auto-config (02 21 55) frames as REPORT (0x02); the stock ESP ACKs those too.
-      if (msg_type == 0x22 || (model == ModelType::ELEVA300X && msg_type == 0x02))
+      // NeoClassic 650S: the stock ESP ACKs every message that is not itself an ACK
+      if (msg_type == 0x22 || ((model == ModelType::ELEVA300X || model == ModelType::NEOCLASSIC650S) && msg_type == 0x02))
       {
         if (model == ModelType::SUPERIOR6000S && ptype0 == 0x44 && ptype1 == 0x55)
           self->ackFilterReset(ptype0, ptype1);
@@ -346,6 +350,32 @@ namespace levoit
               (msg_type == 0x12 && ptype0 == 0x10 && ptype1 == 0x41))
           {
             decode_oasismist_status(self, payload, payload_len);
+          }
+        }
+        if (model == ModelType::NEOCLASSIC650S)
+        {
+          // NeoClassic 650S: status pushed as 02 30 55, and the same fields in
+          // the ACK to the 02 31 55 request
+          const bool is_ack = (msg_type & 0x10) != 0;
+          if (ptype1 == 0x55 && ptype0 == (is_ack ? 0x31 : 0x30))
+            decode_neoclassic650s_status(self, payload, payload_len);
+          if (!is_ack && ptype0 == 0x1B && ptype1 == 0x50)
+            decode_neoclassic650s_timer(self, payload, payload_len);
+          // Power button held: 02 starts the stock ESP's Wi-Fi setup, 03 ends it
+          if (!is_ack && ptype0 == 0x42 && ptype1 == 0x51 && payload_len >= 3 && payload[0] == 0x01)
+          {
+            if (payload[2] == 0x02)
+              self->publish_binary_sensor(BinarySensorType::POWER_BUTTON_HELD, true);
+            else if (payload[2] == 0x03)
+              self->publish_binary_sensor(BinarySensorType::POWER_BUTTON_HELD, false);
+          }
+          // 02 43 51 makes the stock ESP factory reset itself. Nothing is erased
+          // here. The MCU sends no 03 after it, so the hold ends with it
+          // (devices/levoit-neoclassic-650s/uart/esphome-capture.txt, 419.75).
+          if (!is_ack && ptype0 == 0x43 && ptype1 == 0x51)
+          {
+            self->publish_binary_sensor(BinarySensorType::POWER_BUTTON_HELD, false);
+            ESP_LOGI(TAG_DEC, "Reset hold on the panel, ignored");
           }
         }
         if (model == ModelType::CLASSIC300S)

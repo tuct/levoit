@@ -1,0 +1,271 @@
+# ESPHome log of the first evening on a LUH-N651S-WUS, MCU link of the original
+# ESP32-C3-SOLO-1. NOT a capture of the stock ESP: '>>> TX' is what this component
+# sent, the [S] lines are entity states decoded from what the MCU answered. The
+# MCU's own bytes were not logged; esphome-capture.txt has them. Seconds since the start of each part.
+
+
+## First boot on ESPHome; night light, power on without a tank, display, ESP restart
+
+   0.000  levoit: >>> TX: A5.22.16.17.00.2E.02.0B.55.00.01.01.01.05.01.01.06.01.64.07.01.01.02.01.64.03.02.7C.15
+   0.124  light: 'Night Light' >> ON
+   0.124  light:   Brightness: 100%
+   0.124  light:   Color temperature: 181.8 mireds
+   0.327  levoit: >>> TX: A5.22.17.04.00.95.02.31.55.00
+   4.019  levoit: >>> TX: A5.22.18.17.00.1B.02.0B.55.00.01.01.01.05.01.01.06.01.64.07.01.01.02.01.64.03.02.97.0B
+   4.145  light: 'Night Light' >> ON
+   4.145  light:   Brightness: 100%
+   4.145  light:   Color temperature: 337.0 mireds
+   4.326  levoit: >>> TX: A5.22.19.04.00.93.02.31.55.00
+   5.494  levoit: >>> TX: A5.22.1A.17.00.22.02.0B.55.00.01.01.01.05.01.01.06.01.64.07.01.01.02.01.64.03.02.89.10
+   5.611  light: 'Night Light' >> ON
+   5.611  light:   Brightness: 100%
+   5.611  light:   Color temperature: 236.2 mireds
+   5.798  levoit: >>> TX: A5.22.1B.04.00.91.02.31.55.00
+   6.823  levoit: >>> TX: A5.22.1C.17.00.28.02.0B.55.00.01.01.01.05.01.01.06.01.64.07.01.01.02.01.64.03.02.7C.15
+   6.926  light: 'Night Light' >> ON
+   6.926  light:   Brightness: 100%
+   6.926  light:   Color temperature: 181.8 mireds
+   7.148  levoit: >>> TX: A5.22.1D.04.00.8F.02.31.55.00
+   7.831  levoit: >>> TX: A5.22.1E.07.00.AD.02.0D.55.00.01.01.00
+   7.953  light: 'Night Light' >> OFF
+   8.126  levoit: >>> TX: A5.22.1F.04.00.8D.02.31.55.00
+  19.544  levoit: The display can only be switched with the unit on and not in Sleep
+  19.644  switch: 'Display' >> ON
+  21.424  levoit: The display can only be switched with the unit on and not in Sleep
+  23.621  levoit: on_fan_command: power=1 speed_level=-1 mode=-1
+  23.622  levoit: >>> TX: A5.22.20.07.00.BC.02.00.50.00.01.01.01
+  23.721  fan: '' >> ON
+  23.721  fan:   Speed: 5
+  23.721  fan:   Preset Mode: Auto
+  23.721  sensor: 'Mist Output' >> 5
+  23.721  binary_sensor: 'Water Tank Empty' >> ON
+  23.721  binary_sensor: 'Water Tank Removed' >> ON
+  23.721  binary_sensor: 'Misting' >> ON
+  23.879  sensor: 'Mist Output' >> 0
+  23.879  binary_sensor: 'Misting' >> OFF
+  27.522  levoit: >>> TX: A5.22.21.07.00.AD.02.0F.50.00.01.01.00
+  27.536  switch: 'Display' >> OFF
+  30.590  levoit: >>> TX: A5.22.22.07.00.AB.02.0F.50.00.01.01.01
+  30.607  levoit: >>> TX: A5.22.23.12.00.8E.02.18.50.00.01.01.01.02.02.7D.00.03.02.7D.00.04.01.00
+  30.713  switch: 'Display' >> ON
+  33.769  restart: Restarting device
+  39.340  levoit: >>> TX: A5.22.13.12.00.03.02.18.50.00.01.01.00.02.02.4B.00.03.02.4B.00.04.01.00
+  39.862  levoit: >>> TX: A5.22.14.12.00.9D.02.18.50.00.01.01.01.02.02.7D.00.03.02.7D.00.04.01.00
+  83.525  fan: '' >> OFF
+  83.525  fan:   Speed: 5
+  83.525  fan:   Preset Mode: Auto
+  83.525  binary_sensor: 'Water Tank Empty' >> OFF
+  83.525  binary_sensor: 'Water Tank Removed' >> OFF
+
+## Panel without a tank; refused mode and level; night light button; 15 s power hold
+
+   0.000  sensor: 'Mist Output' >> 5
+   0.000  fan: '' >> ON
+   0.000  fan:   Speed: 5
+   0.000  fan:   Preset Mode: Auto
+   0.000  binary_sensor: 'Water Tank Empty' >> ON
+   0.000  binary_sensor: 'Water Tank Removed' >> ON
+   0.000  binary_sensor: 'Misting' >> ON
+   0.125  sensor: 'Mist Output' >> 0
+   0.125  binary_sensor: 'Misting' >> OFF
+  42.286  levoit: on_fan_command: power=-1 speed_level=3 mode=0
+  42.291  levoit: No mode or mist level without water and tank, or with a fault
+  42.476  fan: '' >> ON
+  42.476  fan:   Speed: 5
+  42.476  fan:   Preset Mode: Auto
+  56.042  levoit: on_fan_command: power=-1 speed_level=-1 mode=1
+  56.045  levoit: No mode or mist level without water and tank, or with a fault
+  56.183  fan: '' >> ON
+  56.183  fan:   Speed: 5
+  56.183  fan:   Preset Mode: Auto
+  64.576  levoit: on_fan_command: power=0 speed_level=-1 mode=-1
+  64.583  levoit: >>> TX: A5.22.16.07.00.C7.02.00.50.00.01.01.00
+  64.690  fan: '' >> OFF
+  64.690  fan:   Speed: 5
+  64.690  fan:   Preset Mode: Auto
+  64.881  binary_sensor: 'Water Tank Empty' >> OFF
+  64.882  binary_sensor: 'Water Tank Removed' >> OFF
+  86.077  light: 'Night Light' >> ON
+  86.077  light:   Brightness: 100%
+  86.077  light:   Color temperature: 181.8 mireds
+  87.399  light: 'Night Light' >> ON
+  87.399  light:   Brightness: 1%
+  87.399  light:   Color temperature: 181.8 mireds
+  89.715  light: 'Night Light' >> OFF
+ 272.056  levoit.decoder: Reset hold on the panel, ignored
+ 276.304  sensor: 'Mist Output' >> 5
+ 276.305  fan: '' >> ON
+ 276.305  fan:   Speed: 5
+ 276.305  fan:   Preset Mode: Auto
+ 276.305  binary_sensor: 'Water Tank Empty' >> ON
+ 276.305  binary_sensor: 'Water Tank Removed' >> ON
+ 276.305  binary_sensor: 'Misting' >> ON
+ 276.446  sensor: 'Mist Output' >> 0
+ 276.447  binary_sensor: 'Misting' >> OFF
+
+## Night light steps: 60 % from the host, then off
+
+   0.000  levoit: >>> TX: A5.22.17.17.00.6B.02.0B.55.00.01.01.00.05.01.01.06.01.14.07.01.64.02.01.14.03.02.7C.15
+   0.014  levoit: >>> TX: A5.22.18.07.00.B3.02.0D.55.00.01.01.00
+   0.091  light: 'Night Light' >> OFF
+   0.204  light: 'Night Light' >> OFF
+   0.318  levoit: >>> TX: A5.22.19.04.00.93.02.31.55.00
+  12.748  levoit: >>> TX: A5.22.1A.17.00.17.02.0B.55.00.01.01.01.05.01.01.06.01.3C.07.01.64.02.01.3C.03.02.7C.15
+  12.842  light: 'Night Light' >> ON
+  12.842  light:   Brightness: 60%
+  12.842  light:   Color temperature: 181.8 mireds
+  12.949  light: 'Night Light' >> ON
+  12.949  light:   Brightness: 60%
+  12.949  light:   Color temperature: 181.8 mireds
+  13.067  levoit: >>> TX: A5.22.1B.04.00.91.02.31.55.00
+ 316.306  levoit: on_fan_command: power=1 speed_level=-1 mode=-1
+ 316.321  levoit: >>> TX: A5.22.1C.07.00.C0.02.00.50.00.01.01.01
+ 316.429  fan: '' >> ON
+ 316.429  fan:   Speed: 5
+ 316.429  fan:   Preset Mode: Auto
+ 316.429  sensor: 'Mist Output' >> 1
+ 316.429  binary_sensor: 'Misting' >> ON
+ 316.473  levoit: >>> TX: A5.22.1D.07.00.35.02.36.55.00.01.01.50
+ 316.573  number: 'Target Humidity' >> 80.00
+ 316.614  levoit: on_fan_command: power=-1 speed_level=-1 mode=2
+ 316.645  levoit: >>> TX: A5.22.1E.07.00.84.02.32.55.00.01.01.04
+ 316.645  levoit: >>> TX: A5.22.1F.07.00.7D.02.37.55.00.01.01.05
+ 316.726  select: 'Auto Preference' >> Turbo
+ 316.900  sensor: 'Mist Output' >> 5
+ 316.959  levoit: >>> TX: A5.22.20.04.00.8C.02.31.55.00
+ 331.429  levoit: >>> TX: A5.22.21.07.00.63.02.36.55.00.01.01.1E
+ 331.523  number: 'Target Humidity' >> 30.00
+ 331.523  sensor: 'Mist Output' >> 1
+ 331.706  levoit: >>> TX: A5.22.22.04.00.8A.02.31.55.00
+ 346.789  sensor: 'Mist Output' >> 0
+ 346.789  binary_sensor: 'Misting' >> OFF
+ 357.508  levoit: on_fan_command: power=-1 speed_level=3 mode=0
+ 357.515  levoit: >>> TX: A5.22.23.07.00.82.02.32.55.00.01.01.01
+ 357.534  levoit: >>> TX: A5.22.24.07.00.7E.02.33.55.00.01.01.03
+ 357.677  fan: '' >> ON
+ 357.677  fan:   Speed: 5
+ 357.677  fan:   Preset Mode: Manual
+ 357.677  sensor: 'Mist Output' >> 5
+ 357.677  binary_sensor: 'Misting' >> ON
+ 357.798  sensor: 'Mist Output' >> 3
+ 357.799  fan: '' >> ON
+ 357.799  fan:   Speed: 3
+ 357.799  fan:   Preset Mode: Manual
+ 371.559  restart: Restarting device
+ 377.068  levoit: >>> TX: A5.22.15.12.00.01.02.18.50.00.01.01.00.02.02.4B.00.03.02.4B.00.04.01.00
+ 377.584  levoit: >>> TX: A5.22.16.12.00.9B.02.18.50.00.01.01.01.02.02.7D.00.03.02.7D.00.04.01.00
+ 394.880  levoit: >>> TX timer update: 60 sec remaining
+ 394.902  levoit: ESP timer started: 60 seconds
+ 394.968  number: 'Timer' >> 1.00
+ 394.968  sensor: 'Timer Remaining' >> 1 min
+ 454.893  levoit: ESP timer finished, turning off device
+ 454.893  levoit: ESP timer stopped
+ 454.906  levoit: >>> TX: A5.22.18.07.00.C5.02.00.50.00.01.01.00
+ 454.906  levoit: >>> TX timer update: 0 sec remaining
+ 454.993  number: 'Timer' >> 0.00
+ 454.994  sensor: 'Timer Remaining' >> 0 min
+ 455.128  light: 'Night Light' >> OFF
+ 455.129  sensor: 'Mist Output' >> 0
+ 455.129  fan: '' >> OFF
+ 455.129  fan:   Speed: 3
+ 455.129  fan:   Preset Mode: Manual
+ 455.129  binary_sensor: 'Misting' >> OFF
+ 487.797  levoit: on_fan_command: power=1 speed_level=-1 mode=2
+ 487.826  levoit: >>> TX: A5.22.1A.07.00.C2.02.00.50.00.01.01.01
+ 487.844  levoit: >>> TX: A5.22.1B.07.00.87.02.32.55.00.01.01.04
+ 487.929  fan: '' >> ON
+ 487.929  fan:   Speed: 3
+ 487.929  fan:   Preset Mode: Auto
+ 487.981  levoit: >>> TX: A5.22.1C.07.00.4F.02.36.55.00.01.01.37
+ 488.045  sensor: 'Mist Output' >> 1
+ 488.045  binary_sensor: 'Misting' >> ON
+ 488.045  number: 'Target Humidity' >> 55.00
+ 488.096  levoit: on_fan_command: power=-1 speed_level=-1 mode=2
+ 488.132  levoit: >>> TX: A5.22.1D.07.00.85.02.32.55.00.01.01.04
+ 488.132  levoit: >>> TX: A5.22.1E.07.00.7C.02.37.55.00.01.01.07
+ 488.171  sensor: 'Mist Output' >> 5
+ 488.171  select: 'Auto Preference' >> Gentle
+ 488.359  sensor: 'Mist Output' >> 1
+ 488.462  levoit: >>> TX: A5.22.1F.04.00.8D.02.31.55.00
+ 502.403  levoit: on_fan_command: power=0 speed_level=-1 mode=-1
+ 502.403  levoit: >>> TX: A5.22.20.07.00.BD.02.00.50.00.01.01.00
+ 510.065  fan: '' >> OFF
+ 510.065  fan:   Speed: 3
+ 510.065  fan:   Preset Mode: Auto
+
+## Three commands at once; target below the reading; Manual 3 and ESP restart; 1 min timer
+
+   0.000  levoit: on_fan_command: power=1 speed_level=-1 mode=-1
+   0.020  levoit: >>> TX: A5.22.1C.07.00.C0.02.00.50.00.01.01.01
+   0.121  fan: '' >> ON
+   0.121  fan:   Speed: 5
+   0.121  fan:   Preset Mode: Auto
+   0.121  sensor: 'Mist Output' >> 1
+   0.121  binary_sensor: 'Misting' >> ON
+   0.166  levoit: >>> TX: A5.22.1D.07.00.35.02.36.55.00.01.01.50
+   0.267  number: 'Target Humidity' >> 80.00
+   0.307  levoit: on_fan_command: power=-1 speed_level=-1 mode=2
+   0.336  levoit: >>> TX: A5.22.1E.07.00.84.02.32.55.00.01.01.04
+   0.336  levoit: >>> TX: A5.22.1F.07.00.7D.02.37.55.00.01.01.05
+   0.418  select: 'Auto Preference' >> Turbo
+   0.591  sensor: 'Mist Output' >> 5
+   0.655  levoit: >>> TX: A5.22.20.04.00.8C.02.31.55.00
+  15.120  levoit: >>> TX: A5.22.21.07.00.63.02.36.55.00.01.01.1E
+  15.215  number: 'Target Humidity' >> 30.00
+  15.216  sensor: 'Mist Output' >> 1
+  15.400  levoit: >>> TX: A5.22.22.04.00.8A.02.31.55.00
+  30.481  sensor: 'Mist Output' >> 0
+  30.482  binary_sensor: 'Misting' >> OFF
+  41.204  levoit: on_fan_command: power=-1 speed_level=3 mode=0
+  41.211  levoit: >>> TX: A5.22.23.07.00.82.02.32.55.00.01.01.01
+  41.220  levoit: >>> TX: A5.22.24.07.00.7E.02.33.55.00.01.01.03
+  41.379  fan: '' >> ON
+  41.379  fan:   Speed: 5
+  41.379  fan:   Preset Mode: Manual
+  41.379  sensor: 'Mist Output' >> 5
+  41.379  binary_sensor: 'Misting' >> ON
+  41.492  sensor: 'Mist Output' >> 3
+  41.493  fan: '' >> ON
+  41.493  fan:   Speed: 3
+  41.493  fan:   Preset Mode: Manual
+  55.252  restart: Restarting device
+  60.762  levoit: >>> TX: A5.22.15.12.00.01.02.18.50.00.01.01.00.02.02.4B.00.03.02.4B.00.04.01.00
+  61.275  levoit: >>> TX: A5.22.16.12.00.9B.02.18.50.00.01.01.01.02.02.7D.00.03.02.7D.00.04.01.00
+  78.572  levoit: >>> TX timer update: 60 sec remaining
+  78.593  levoit: ESP timer started: 60 seconds
+  78.659  number: 'Timer' >> 1.00
+  78.659  sensor: 'Timer Remaining' >> 1 min
+ 138.586  levoit: ESP timer finished, turning off device
+ 138.592  levoit: ESP timer stopped
+ 138.600  levoit: >>> TX: A5.22.18.07.00.C5.02.00.50.00.01.01.00
+ 138.600  levoit: >>> TX timer update: 0 sec remaining
+ 138.685  number: 'Timer' >> 0.00
+ 138.685  sensor: 'Timer Remaining' >> 0 min
+ 138.822  light: 'Night Light' >> OFF
+ 138.822  sensor: 'Mist Output' >> 0
+ 138.822  fan: '' >> OFF
+ 138.822  fan:   Speed: 3
+ 138.822  fan:   Preset Mode: Manual
+ 138.822  binary_sensor: 'Misting' >> OFF
+ 171.497  levoit: on_fan_command: power=1 speed_level=-1 mode=2
+ 171.517  levoit: >>> TX: A5.22.1A.07.00.C2.02.00.50.00.01.01.01
+ 171.537  levoit: >>> TX: A5.22.1B.07.00.87.02.32.55.00.01.01.04
+ 171.620  fan: '' >> ON
+ 171.620  fan:   Speed: 3
+ 171.620  fan:   Preset Mode: Auto
+ 171.672  levoit: >>> TX: A5.22.1C.07.00.4F.02.36.55.00.01.01.37
+ 171.736  sensor: 'Mist Output' >> 1
+ 171.736  binary_sensor: 'Misting' >> ON
+ 171.736  number: 'Target Humidity' >> 55.00
+ 171.790  levoit: on_fan_command: power=-1 speed_level=-1 mode=2
+ 171.825  levoit: >>> TX: A5.22.1D.07.00.85.02.32.55.00.01.01.04
+ 171.825  levoit: >>> TX: A5.22.1E.07.00.7C.02.37.55.00.01.01.07
+ 171.866  sensor: 'Mist Output' >> 5
+ 171.866  select: 'Auto Preference' >> Gentle
+ 172.052  sensor: 'Mist Output' >> 1
+ 172.154  levoit: >>> TX: A5.22.1F.04.00.8D.02.31.55.00
+ 186.096  levoit: on_fan_command: power=0 speed_level=-1 mode=-1
+ 186.096  levoit: >>> TX: A5.22.20.07.00.BD.02.00.50.00.01.01.00
+ 193.756  fan: '' >> OFF
+ 193.756  fan:   Speed: 3
+ 193.756  fan:   Preset Mode: Auto

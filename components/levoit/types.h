@@ -19,6 +19,7 @@ namespace levoit
             LV600S = 10,       // Fixed-layout humidifier status at 9600 baud
             OASISMIST450S = 11, // Humidifier, 28-byte status 01 11 41 at 9600 baud (devices/levoit-oasismist-450s/uart)
             CLASSIC300S = 12,   // Humidifier, 16-byte status 01 85 40 at 9600 baud (devices/levoit-classic-300s/uart)
+            NEOCLASSIC650S = 14, // Humidifier, TLV status 02 30 55 at 115200 baud (devices/levoit-neoclassic-650s/PROTOCOL.md)
             VITALPETPRO = 13,   // Vital protocol with tags of its own: Auto 08/09/0A, self clean, TVOC (devices/levoit-vital-pet-pro/uart)
         };
 
@@ -89,6 +90,8 @@ namespace levoit
             WARM_LEVEL = 22,            // LV600S: retained warm mist level (0–3)
             AUTO_CLEAN_TIME = 23,       // Vital Pet Pro: auto clean time of day, minutes after midnight (ESP side; a time entity in ESPHome)
             AUTO_CLEAN_AFTER = 24,      // Vital Pet Pro: Auto: clean once this % of the filter is used since the last clean (ESP side)
+            NIGHTLIGHT_LOW = 25,        // NeoClassic 650S: brightness of the panel button's first step, % (ESP side)
+            NIGHTLIGHT_HIGH = 26,       // NeoClassic 650S: brightness of its second step, % (ESP side)
         };
         // Note: indices 0-11 must stay stable (serialized to preferences)
         // NumberType aliases (flat namespace)
@@ -113,6 +116,8 @@ namespace levoit
         static constexpr NumberType WARM_LEVEL = NumberType::WARM_LEVEL;
         static constexpr NumberType AUTO_CLEAN_TIME = NumberType::AUTO_CLEAN_TIME;
         static constexpr NumberType AUTO_CLEAN_AFTER = NumberType::AUTO_CLEAN_AFTER;
+        static constexpr NumberType NIGHTLIGHT_LOW = NumberType::NIGHTLIGHT_LOW;
+        static constexpr NumberType NIGHTLIGHT_HIGH = NumberType::NIGHTLIGHT_HIGH;
         static constexpr NumberType QUIET_START = NumberType::QUIET_START;
         static constexpr NumberType QUIET_END = NumberType::QUIET_END;
 
@@ -138,6 +143,7 @@ namespace levoit
             SELF_CLEAN_REMAINING = 17, // Vital Pet Pro: seconds left of the running self clean (status TLV 0x2F)
             AUTO_CLEAN_FILTER_USED = 18, // Vital Pet Pro: % of the filter used since the last self clean (ESP side)
             FAN_OUTPUT = 19,    // Superior 6000S: fan level the MCU runs now, 0 when idle (status TLV 0x0C)
+            CLEAN_PROGRESS = 20, // NeoClassic 650S: cleaning progress, % (status TLV 0x2A)
         };
         // SensorType aliases (flat namespace)
         static constexpr SensorType AQI = SensorType::AQI;
@@ -160,6 +166,7 @@ namespace levoit
         static constexpr SensorType SELF_CLEAN_REMAINING = SensorType::SELF_CLEAN_REMAINING;
         static constexpr SensorType AUTO_CLEAN_FILTER_USED = SensorType::AUTO_CLEAN_FILTER_USED;
         static constexpr SensorType FAN_OUTPUT = SensorType::FAN_OUTPUT;
+        static constexpr SensorType CLEAN_PROGRESS = SensorType::CLEAN_PROGRESS;
 
         enum class BinarySensorType : uint8_t {
             FILTER_LOW = 0,
@@ -176,6 +183,7 @@ namespace levoit
             MCU_CONNECTION = 11, // LV600S: fresh validated MCU status
             TARGET_REACHED = 12, // OasisMist 450S, Classic 300S: auto-off stopped misting at the target
             SELF_CLEAN_PAUSED = 13, // Vital Pet Pro: a self clean was paused and can still be resumed (status TLV 0x16 = 0x80)
+            CLEAN_REMINDER = 14,    // NeoClassic 650S: the unit asks to be cleaned (status TLV 0x29)
         };
         static constexpr BinarySensorType FILTER_LOW = BinarySensorType::FILTER_LOW;
         static constexpr BinarySensorType COVER_OPEN = BinarySensorType::COVER_OPEN;
@@ -191,11 +199,14 @@ namespace levoit
         static constexpr BinarySensorType MCU_CONNECTION = BinarySensorType::MCU_CONNECTION;
         static constexpr BinarySensorType TARGET_REACHED = BinarySensorType::TARGET_REACHED;
         static constexpr BinarySensorType SELF_CLEAN_PAUSED = BinarySensorType::SELF_CLEAN_PAUSED;
+        static constexpr BinarySensorType CLEAN_REMINDER = BinarySensorType::CLEAN_REMINDER;
 
         enum class ButtonType : uint8_t {
             RESET_FILTER_STATS = 0,
+            RESET_CLEAN_REMINDER = 1, // NeoClassic 650S (CMD 02 65 55)
         };
         static constexpr ButtonType RESET_FILTER_STATS = ButtonType::RESET_FILTER_STATS;
+        static constexpr ButtonType RESET_CLEAN_REMINDER = ButtonType::RESET_CLEAN_REMINDER;
         
         enum class TextSensorType : uint8_t
         {
@@ -360,6 +371,10 @@ namespace levoit
             setSelfCleanStart,        // CMD=02 07 55 PAY=01 01 01 (resumes a paused run)
             setSelfCleanPause,        // CMD=02 07 55 PAY=01 01 02
             setDisplaySetting,        // CMD=02 19 55 PAY=01 01 <on> 02 01 <mode> 03 04 <start> 04 04 <end>
+            // NeoClassic 650S
+            setAutoPreference,        // CMD=02 37 55 PAY=01 01 <3, 5, 6, 7>, from SelectType::AUTO_MODE
+            setNightlightWhite,       // CMD=02 0B 55, from send_white_light
+            resetCleanReminder,       // CMD=02 65 55 PAY=00 01 00
             COMMAND_TYPE_MAX
 
             // dedicated command for setSleepModeCustom
@@ -452,6 +467,9 @@ namespace levoit
                 "setSelfCleanStart",
                 "setSelfCleanPause",
                 "setDisplaySetting",
+                "setAutoPreference",
+                "setNightlightWhite",
+                "resetCleanReminder",
             };
             static_assert(
                 sizeof(names) / sizeof(names[0]) == COMMAND_TYPE_MAX,

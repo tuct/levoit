@@ -30,6 +30,8 @@ TYPE_MAP = {
     "power_button_held": BinarySensorType.POWER_BUTTON_HELD,
     # Vital Pet Pro only below
     "self_clean_paused": BinarySensorType.SELF_CLEAN_PAUSED,
+    # NeoClassic 650S only below
+    "clean_reminder": BinarySensorType.CLEAN_REMINDER,
 }
 
 TYPE_PROPS = {
@@ -54,6 +56,10 @@ TYPE_PROPS = {
         CONF_ICON: "mdi:power",
     },
     "self_clean_paused": {
+        CONF_ICON: "mdi:broom",
+    },
+    "clean_reminder": {
+        CONF_DEVICE_CLASS: "problem",
         CONF_ICON: "mdi:broom",
     },
 }

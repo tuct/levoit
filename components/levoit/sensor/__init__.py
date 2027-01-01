@@ -44,6 +44,8 @@ TYPE_MAP = {
     "tvoc_level": SensorType.TVOC_LEVEL,
     "self_clean_remaining": SensorType.SELF_CLEAN_REMAINING,
     "auto_clean_filter_used": SensorType.AUTO_CLEAN_FILTER_USED,
+    # NeoClassic 650S only below
+    "clean_progress": SensorType.CLEAN_PROGRESS,
 }
 
 TYPE_PROPS = {
@@ -149,6 +151,11 @@ TYPE_PROPS = {
         CONF_UNIT_OF_MEASUREMENT: "%",
         CONF_ACCURACY_DECIMALS: 1,
         CONF_ICON: "mdi:air-filter",
+    },
+    "clean_progress": {
+        CONF_UNIT_OF_MEASUREMENT: "%",
+        CONF_ACCURACY_DECIMALS: 0,
+        CONF_ICON: "mdi:broom",
     },
 }
 

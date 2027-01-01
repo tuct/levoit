@@ -42,6 +42,7 @@ class LevoitBinarySensor;
 class LevoitButton;
 class LevoitSproutLight;
 class LevoitNightlight;
+class LevoitWhiteNightlight;
 class LevoitTime;
 
 class Levoit : public Component, public uart::UARTDevice, public LevoitHost, public LevoitPlatform {
@@ -64,6 +65,7 @@ class Levoit : public Component, public uart::UARTDevice, public LevoitHost, pub
   void register_light(LevoitSproutLight *light) { sprout_light_ = light; }
   LevoitSproutLight *get_sprout_light() const { return sprout_light_; }
   void register_nightlight(LevoitNightlight *light) { nightlight_ = light; }
+  void register_white_nightlight(LevoitWhiteNightlight *light) { white_nightlight_ = light; }
   void set_fan(LevoitFan *fan) { this->fan_ = fan; }
   LevoitFan *get_fan() const { return this->fan_; }
 #ifdef USE_LEVOIT_TIME
@@ -97,6 +99,9 @@ class Levoit : public Component, public uart::UARTDevice, public LevoitHost, pub
   void send_nightlight_color(bool on, uint8_t red, uint8_t green, uint8_t blue) {
     this->device_.send_nightlight_color(on, red, green, blue);
   }
+  void send_white_light(bool on, uint8_t brightness, uint16_t kelvin) {
+    this->device_.send_white_light(on, brightness, kelvin);
+  }
   void set_used_cadr(uint32_t value) { this->device_.set_used_cadr(value); }
   void set_total_runtime(uint32_t value) { this->device_.set_total_runtime(value); }
   uint8_t get_dry_level_preference() const { return this->device_.get_dry_level_preference(); }
@@ -120,6 +125,7 @@ class Levoit : public Component, public uart::UARTDevice, public LevoitHost, pub
   void fan_changed(int power, int speed, int mode) override;
   void sprout_light_changed(bool on, float brightness, float color_temp, bool breathing) override;
   void nightlight_color_changed(bool on, uint8_t red, uint8_t green, uint8_t blue) override;
+  void white_light_changed(bool on, uint8_t brightness, uint16_t kelvin) override;
 
   // ---- LevoitPlatform: ESPHome's UART, clock, timeouts, preferences, time, network ----
   void write(const uint8_t *data, size_t len) override;
@@ -145,6 +151,7 @@ class Levoit : public Component, public uart::UARTDevice, public LevoitHost, pub
   LevoitFan *fan_{nullptr};
   LevoitSproutLight *sprout_light_{nullptr};
   LevoitNightlight *nightlight_{nullptr};
+  LevoitWhiteNightlight *white_nightlight_{nullptr};
 #ifdef USE_LEVOIT_TIME
   time::RealTimeClock *time_{nullptr};
 #endif

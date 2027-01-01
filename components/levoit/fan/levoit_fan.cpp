@@ -82,7 +82,7 @@ namespace esphome
                 preset_modes = {"Manual", "Sleep", "Humidity"};
             if (model == ModelType::OASISMIST450S)
                 preset_modes = {"Manual", "Auto"};  // no Sleep on this unit
-            if (model == ModelType::CLASSIC300S)
+            if (model == ModelType::CLASSIC300S || model == ModelType::NEOCLASSIC650S)
                 preset_modes = {"Manual", "Sleep", "Auto"};
             // Vital Pet Pro: Pet mode is in the app only, the MCU has none
             if (model == ModelType::VITALPETPRO)
@@ -131,6 +131,14 @@ namespace esphome
                     // The MCU may keep running to dry the filter after an off
                     // request. Wait for its report and allow explicit retries.
                     power_cmd = new_state ? 1 : 0;
+                }
+                else if (parent_ && parent_->get_model() == ModelType::NEOCLASSIC650S)
+                {
+                    // Off always goes out, whatever this entity believes; on only
+                    // when the MCU does not report the unit on already
+                    if (!new_state || !cur_state || parent_->device().state().fan.power != 1)
+                        power_cmd = new_state ? 1 : 0;
+                    this->state = new_state;
                 }
                 else if (new_state != cur_state)
                 {

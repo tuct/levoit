@@ -68,5 +68,25 @@ class LevoitNightlight : public light::LightOutput {
   uint8_t reported_rgb_[3]{0, 0, 0};
 };
 
+// NeoClassic 650S night light (CMD 02 0B 55): brightness 1-100 % and colour
+// temperature 1700-5500 K, the stock ESP's limits.
+class LevoitWhiteNightlight : public light::LightOutput {
+ public:
+  void set_parent(Levoit *parent) { parent_ = parent; }
+  void setup_state(light::LightState *state) override { state_ = state; }
+  light::LightTraits get_traits() override;
+  void write_state(light::LightState *state) override;
+  // The MCU's report; a write_state that only echoes it sends nothing
+  void apply_from_mcu(bool on, uint8_t brightness, uint16_t kelvin);
+
+ private:
+  Levoit *parent_{nullptr};
+  light::LightState *state_{nullptr};
+  bool reported_{false};
+  bool reported_on_{false};
+  uint8_t reported_brightness_{0};
+  uint16_t reported_kelvin_{0};
+};
+
 }  // namespace levoit_component
 }  // namespace esphome

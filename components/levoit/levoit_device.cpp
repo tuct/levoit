@@ -22,6 +22,7 @@
 #include "superior_commands.h"
 #include "oasismist_commands.h"
 #include "classic300s_commands.h"
+#include "neoclassic650s_commands.h"
 #include "decoder_helpers.h"   // format_duration_minutes
 #include "sprout_status.h"
 
@@ -163,6 +164,154 @@ namespace levoit
             nightlight_reported_ = true;
             reported_nightlight_ = reported;
             host_->nightlight_color_changed(on, red, green, blue);
+        }
+
+        void LevoitDevice::send_white_light(bool on, uint8_t brightness, uint16_t kelvin)
+        {
+            WhiteLight wanted = white_light_reported_ ? reported_white_light_ : pending_white_light_;
+            const bool levels_differ = light_low_ != 0 && (wanted.low != light_low_ || wanted.high != light_high_);
+            if (light_low_ != 0)
+            {
+                wanted.low = light_low_;
+                wanted.high = light_high_;
+            }
+            wanted.on = on;
+            if (on)
+            {
+                wanted.brightness = brightness < 1 ? 1 : (brightness > 100 ? 100 : brightness);
+                wanted.kelvin = kelvin < 1700 ? 1700 : (kelvin > 5500 ? 5500 : kelvin);
+                // A brightness that is one of the two steps selects that step
+                if (wanted.brightness == wanted.low)
+                    wanted.level = 1;
+                else if (wanted.brightness == wanted.high)
+                    wanted.level = 2;
+                uint8_t &step = wanted.level == 2 ? wanted.high : wanted.low;
+                light_override_ = light_low_ != 0 && step != wanted.brightness;
+                step = wanted.brightness;
+            }
+            else
+                wanted.brightness = wanted.level == 2 ? wanted.high : wanted.low;
+            this->pending_white_light_ = wanted;
+            // Off: the steps go back while the light is still on, the stock ESP
+            // never sends them with the light off
+            if (on || levels_differ)
+                this->sendCommand(setNightlightWhite);
+            if (!on)
+                this->sendCommand(setNightlightOff);
+            this->request_status_soon_();
+        }
+
+        void LevoitDevice::publish_white_light(const WhiteLight &light)
+        {
+            if (white_light_reported_ && light == reported_white_light_)
+                return;
+            // On at the first report with another step than ours: the host had
+            // set that brightness before this ESP restarted, so leave it alone
+            if (!white_light_reported_ && light.on && light_low_ != 0)
+                light_override_ = light.low != light_low_ || light.high != light_high_;
+            white_light_reported_ = true;
+            reported_white_light_ = light;
+            host_->white_light_changed(light.on, light.brightness, light.kelvin);
+            if (light_low_ == 0)
+            {
+                // First start: the steps are what the MCU has
+                light_low_ = light.low < 1 || light.low > 100 ? 20 : light.low;
+                light_high_ = light.high < 1 || light.high > 100 ? 100 : light.high;
+                platform_->save_u32(PREF_NIGHTLIGHT_LOW, light_low_);
+                platform_->save_u32(PREF_NIGHTLIGHT_HIGH, light_high_);
+            }
+            this->publish_number(NumberType::NIGHTLIGHT_LOW, light_low_);
+            this->publish_number(NumberType::NIGHTLIGHT_HIGH, light_high_);
+            if (!light.on)
+                light_override_ = false;
+            this->sync_light_levels_();
+        }
+
+        // Brings the MCU's two night light steps back to the wanted ones, unless
+        // a brightness from the host is showing. Runs on a changed report, so a
+        // step the MCU does not take is not sent over and over; if it ignores
+        // them while the light is off, the next tap's report corrects it.
+        void LevoitDevice::sync_light_levels_()
+        {
+            if (light_low_ == 0 || !white_light_reported_ || light_override_)
+                return;
+            WhiteLight wanted = reported_white_light_;
+            if (wanted.low == light_low_ && wanted.high == light_high_)
+                return;
+            wanted.low = light_low_;
+            wanted.high = light_high_;
+            wanted.brightness = wanted.level == 2 ? wanted.high : wanted.low;
+            ESP_LOGI(TAG, "Night light steps back to %u %% and %u %%", light_low_, light_high_);
+            this->pending_white_light_ = wanted;
+            this->sendCommand(setNightlightWhite);
+            this->request_status_soon_();
+        }
+
+        void LevoitDevice::apply_timer_report(uint32_t seconds)
+        {
+            const uint16_t mins = static_cast<uint16_t>((seconds + 59) / 60);
+            if (seconds > 0)
+                this->start_esp_timer(seconds);
+            else
+                this->stop_esp_timer();
+            this->publish_number(NumberType::TIMER, mins);
+            this->publish_sensor(SensorType::TIMER_CURRENT, mins);
+            this->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(mins));
+            this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(mins));
+        }
+
+        void LevoitDevice::request_status_soon_()
+        {
+            platform_->set_timeout("neoclassic650s_status", 300, [this]() {
+                this->sendCommand(CommandType::requestHumidifierStatus);
+            });
+        }
+
+        void LevoitDevice::transmit_(const std::vector<uint8_t> &message)
+        {
+            if (this->model_ != ModelType::NEOCLASSIC650S)
+            {
+                platform_->write(message.data(), message.size());
+                return;
+            }
+            if (tx_queue_.size() >= 16)
+            {
+                ESP_LOGW(TAG, "Command queue full, dropped %02X %02X", message[7], message[8]);
+                return;
+            }
+            // Off goes next, and what was still waiting is moot
+            if (message.size() == 13 && message[7] == 0x00 && message[8] == 0x50 && message[12] == 0x00)
+                tx_queue_.resize(tx_waiting_ ? 1 : 0);
+            tx_queue_.push_back(message);
+            if (!tx_waiting_)
+                this->transmit_next_();
+        }
+
+        void LevoitDevice::transmit_next_()
+        {
+            tx_waiting_ = !tx_queue_.empty();
+            if (!tx_waiting_)
+                return;
+            tx_repeats_ = 0;
+            tx_sent_ms_ = platform_->millis();
+            platform_->write(tx_queue_.front().data(), tx_queue_.front().size());
+        }
+
+        void LevoitDevice::transmit_tick_(uint32_t now)
+        {
+            if (!tx_waiting_ || now - tx_sent_ms_ < 2000)
+                return;
+            const std::vector<uint8_t> &frame = tx_queue_.front();
+            if (tx_repeats_ >= 3)
+            {
+                ESP_LOGW(TAG, "No answer to command %02X %02X, dropped", frame[7], frame[8]);
+                tx_queue_.pop_front();
+                this->transmit_next_();
+                return;
+            }
+            tx_repeats_++;
+            tx_sent_ms_ = now;
+            platform_->write(frame.data(), frame.size());
         }
 
         void LevoitDevice::send_aqi_to_mcu(uint16_t aqi)
@@ -381,6 +530,17 @@ namespace levoit
                 host_->switch_changed(type, last);
                 return;
             }
+            // NeoClassic 650S: the stock ESP refuses the display while the unit is off
+            // (11005000) and in Sleep (11018000), where the panel is dark
+            if (type == SwitchType::DISPLAY && this->model_ == ModelType::NEOCLASSIC650S &&
+                (this->state_.fan.power == 0 || this->state_.fan.mode == 1))
+            {
+                ESP_LOGW(TAG, "The display can only be switched with the unit on and not in Sleep");
+                bool last = false;
+                this->state_.get_switch(type, last);
+                host_->switch_changed(type, last);
+                return;
+            }
             // The requested value is the state until the MCU reports back,
             // which is what the builders read through try_get_switch_state.
             this->state_.set_switch(type, state);
@@ -392,6 +552,10 @@ namespace levoit
             {
             case SwitchType::DISPLAY:
                 this->sendCommand(state ? setDisplayOn : setDisplayOff);
+                // NeoClassic 650S: the stock ESP sets the Wi-Fi light again after
+                // the display comes on
+                if (this->model_ == ModelType::NEOCLASSIC650S && state && wifi_led_state_ == WifiLedState::SOLID)
+                    this->sendCommand(setWifiLedOn);
                 // Vital Pet Pro: the display setting follows, as from the stock
                 // ESP (devices/levoit-vital-pet-pro/uart/session4.txt)
                 if (this->model_ == ModelType::VITALPETPRO)
@@ -490,6 +654,35 @@ namespace levoit
                     host_->number_changed(type, last);
                 return;
             }
+            // NeoClassic 650S night light steps: saved here, and sent when they differ
+            if (this->model_ == ModelType::NEOCLASSIC650S &&
+                (type == NumberType::NIGHTLIGHT_LOW || type == NumberType::NIGHTLIGHT_HIGH))
+            {
+                const bool low = type == NumberType::NIGHTLIGHT_LOW;
+                uint8_t &step = low ? light_low_ : light_high_;
+                if (light_low_ != 0 && value >= 1.0f && value <= 100.0f)
+                {
+                    step = static_cast<uint8_t>(std::lround(value));
+                    platform_->save_u32(low ? PREF_NIGHTLIGHT_LOW : PREF_NIGHTLIGHT_HIGH, step);
+                }
+                this->state_.set_number(type, step);
+                host_->number_changed(type, step);
+                this->sync_light_levels_();
+                return;
+            }
+            // NeoClassic 650S: the stock ESP refuses a target in Manual (11016000),
+            // while the unit is off, and without water or tank
+            if (type == NumberType::HUMIDITY_TARGET && this->model_ == ModelType::NEOCLASSIC650S &&
+                (this->state_.fan.power != 1 || (this->state_.fan.mode != 1 && this->state_.fan.mode != 2) ||
+                 this->get_binary_sensor_state(BinarySensorType::TANK_REMOVED) ||
+                 this->get_binary_sensor_state(BinarySensorType::WATER_TANK_EMPTY)))
+            {
+                ESP_LOGW(TAG, "Target humidity can only be set in Auto or Sleep, with the unit on and water in it");
+                float last = 0.0f;
+                if (this->state_.get_number(type, last))
+                    host_->number_changed(type, last);
+                return;
+            }
             // Vital Pet Pro auto clean: ESP settings, saved, nothing to send
             if (this->model_ == ModelType::VITALPETPRO &&
                 (type == NumberType::AUTO_CLEAN_TIME || type == NumberType::AUTO_CLEAN_AFTER))
@@ -536,7 +729,7 @@ namespace levoit
                                                   format_duration_minutes(0));
                     }
                 } else if (this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S ||
-                           this->model_ == ModelType::VITALPETPRO) {
+                           this->model_ == ModelType::VITALPETPRO || this->model_ == ModelType::NEOCLASSIC650S) {
                     // OasisMist 450S, Classic 300S, Vital Pet Pro: the MCU keeps
                     // no timer. Like the stock ESP (devices/levoit-oasismist-450s/uart/session6.txt,
                     // devices/levoit-classic-300s/uart/session12.txt,
@@ -545,6 +738,15 @@ namespace levoit
                     // Classic 300S MCU only shows the timer icon (session9).
                     const uint32_t secs = static_cast<uint32_t>(value) * 60;
                     const uint16_t mins = static_cast<uint16_t>(secs / 60);
+                    // NeoClassic 650S: the MCU gets the seconds once, and 0 when
+                    // the timer ends or is replaced
+                    if (this->model_ == ModelType::NEOCLASSIC650S)
+                    {
+                        if (secs == 0 || this->esp_timer_active_)
+                            this->send_timer_update(0);
+                        if (secs > 0)
+                            this->send_timer_update(secs);
+                    }
                     if (secs > 0)
                         this->start_esp_timer(secs);
                     else
@@ -636,6 +838,9 @@ namespace levoit
 
             case NumberType::HUMIDITY_TARGET:
                 this->sendCommand(setHumidityTarget);
+                // The stock ESP asks for the status after every target change
+                if (this->model_ == ModelType::NEOCLASSIC650S)
+                    this->request_status_soon_();
                 if (this->model_ == ModelType::OASISMIST450S)
                 {
                     // The MCU pushes no status after a target change; the stock
@@ -718,6 +923,18 @@ namespace levoit
             case SelectType::AUTO_MODE:
             {
                 bool sent_auto_profile = false;
+                if (this->model_ == ModelType::NEOCLASSIC650S)
+                {
+                    // The stock ESP's setAutoModeType: the preference alone, the
+                    // mode stays, and refused while the unit is off (11005000)
+                    if (this->state_.fan.power == 1)
+                        this->sendCommand(setAutoPreference);
+                    else
+                        ESP_LOGW(TAG, "The Auto preference can only be set with the unit on");
+                    // Refused, the select goes back with this status
+                    this->request_status_soon_();
+                    break;
+                }
                 if (this->model_ == ModelType::VITALPETPRO)
                 {
                     // Options {"Quiet"(08), "Balanced"(09), "Performance"(0A)}:
@@ -851,6 +1068,26 @@ namespace levoit
                 return;
             }
             ESP_LOGD(TAG, "on_fan_command: power=%d speed_level=%d mode=%d", power, speed_level, mode);
+            if (this->model_ == ModelType::NEOCLASSIC650S)
+            {
+                // As the stock ESP: a mode or level switches the unit on first, and
+                // a level is a Manual setting (it refuses one in Sleep or Auto)
+                // It refuses both without tank (11606000), all but Auto without water
+                // (11605000), and modes with a fault. Power always goes through.
+                if ((speed_level != -1 || mode != -1) && this->mist_blocked_(speed_level == -1 && mode == 2))
+                {
+                    ESP_LOGW(TAG, "No mode or mist level without water and tank, or with a fault");
+                    speed_level = -1;
+                    mode = -1;
+                    host_->fan_changed(this->state_.fan.power, this->state_.fan.speed, this->state_.fan.mode);
+                    if (power == -1)
+                        return;
+                }
+                if (this->state_.fan.power == 0 && power == -1 && (speed_level != -1 || mode != -1))
+                    power = 1;
+                if (speed_level != -1 && mode == -1 && this->state_.fan.mode != 0)
+                    mode = 0;
+            }
             // Superior power follows MCU feedback, including off requests that start drying.
             this->state_.set_fan(this->model_ == ModelType::SUPERIOR6000S ? -1 : power, speed_level, mode);
             this->note_command();
@@ -902,6 +1139,7 @@ namespace levoit
             // (devices/levoit-vital-pet-pro/uart/session25.txt 95.733).
             const bool mode_before_speed = this->model_ == ModelType::EVERESTAIR ||
                                            this->model_ == ModelType::SUPERIOR6000S ||
+                                           this->model_ == ModelType::NEOCLASSIC650S ||
                                            this->model_ == ModelType::VITALPETPRO;
 
             if (power != -1)
@@ -983,6 +1221,8 @@ namespace levoit
                 model_ = ModelType::OASISMIST450S;
             else if (model == "CLASSIC300S")
                 model_ = ModelType::CLASSIC300S;
+            else if (model == "NEOCLASSIC650S")
+                model_ = ModelType::NEOCLASSIC650S;
             else if (model == "VITALPETPRO")
                 model_ = ModelType::VITALPETPRO;
 
@@ -1126,6 +1366,33 @@ namespace levoit
                 platform_->set_timeout("classic300s_boot_status", 1000, [this]() {
                     this->sendCommand(CommandType::setTimerIndicatorOff);
                     this->sendCommand(CommandType::requestHumidifierStatus);
+                });
+            }
+
+            // NeoClassic 650S: the MCU keeps no timer. The stock ESP asks for the
+            // status once at start-up; the queue repeats it until it is answered.
+            if (this->model_ == ModelType::NEOCLASSIC650S) {
+                this->stop_timer();
+                uint32_t low = 0, high = 0;
+                if (platform_->load_u32(PREF_NIGHTLIGHT_LOW, low) && platform_->load_u32(PREF_NIGHTLIGHT_HIGH, high) &&
+                    low >= 1 && low <= 100 && high >= 1 && high <= 100)
+                {
+                    light_low_ = static_cast<uint8_t>(low);
+                    light_high_ = static_cast<uint8_t>(high);
+                }
+                platform_->set_timeout("neoclassic650s_boot_status", 1000, [this]() {
+                    // A countdown ends with a restart of the ESP; take it off the panel
+                    if (!this->esp_timer_active_)
+                    {
+                        this->send_timer_update(0);
+                        this->publish_number(NumberType::TIMER, 0.0f);
+                        this->publish_sensor(SensorType::TIMER_CURRENT, 0.0f);
+                    }
+                    this->sendCommand(CommandType::requestHumidifierStatus);
+                });
+                platform_->set_timeout("neoclassic650s_boot_retry", 15000, [this]() {
+                    if (!this->fan_status_seen_)
+                        this->sendCommand(CommandType::requestHumidifierStatus);
                 });
             }
 
@@ -1303,6 +1570,7 @@ namespace levoit
                 }
                 return;
             }
+            this->transmit_tick_(now);
             this->accrue_filter_(now);
 
             // Every minute: the runtime counter and the filter sensors
@@ -1444,7 +1712,7 @@ namespace levoit
                 }
             }
             else if (this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S ||
-                     this->model_ == ModelType::VITALPETPRO)
+                     this->model_ == ModelType::VITALPETPRO || this->model_ == ModelType::NEOCLASSIC650S)
             {
                 // OasisMist 450S, Classic 300S, Vital Pet Pro: the ESP-side timer
                 // (on_number_command). It ends when the unit is switched off
@@ -1465,6 +1733,8 @@ namespace levoit
                         // Classic 300S: power off, then the icon off (session12)
                         if (this->model_ == ModelType::CLASSIC300S)
                             this->sendCommand(setTimerIndicatorOff);
+                        if (this->model_ == ModelType::NEOCLASSIC650S)
+                            this->send_timer_update(0);
                     }
                     else if (now - esp_timer_last_update_ >= 60000)
                     {
@@ -1664,6 +1934,22 @@ namespace levoit
             if ((this->model_ == ModelType::OASISMIST450S || this->model_ == ModelType::CLASSIC300S) &&
                 (msg[6] != 0x01 || msg[9] != 0))
                 return;
+            if (this->model_ == ModelType::NEOCLASSIC650S)
+            {
+                // The answer to the command in flight: send the next one
+                if ((msg[1] & 0x10) && tx_waiting_ && tx_queue_.front()[2] == msg[2])
+                {
+                    tx_queue_.pop_front();
+                    this->transmit_next_();
+                }
+                if (msg[1] == 0x52 || ((msg[1] & 0x10) && msg[9] != 0))
+                {
+                    ESP_LOGW(TAG, "MCU refused command %02X %02X, code %02X", msg[7], msg[8], msg[9]);
+                    return;
+                }
+                if (msg[6] != 0x02)
+                    return;
+            }
 
             const uint8_t msg_type = msg[1];
             const uint8_t seq = msg[2];
@@ -1726,6 +2012,10 @@ namespace levoit
             {
                 message = build_classic300s_command(this, commandType);
             }
+            else if (this->model_ == ModelType::NEOCLASSIC650S)
+            {
+                message = build_neoclassic650s_command(this, commandType);
+            }
             else if (this->model_ == ModelType::CORE200S || this->model_ == ModelType::CORE300S || this->model_ == ModelType::CORE400S || this->model_ == ModelType::CORE600S)
             {
                 message = build_core_command(this, commandType);
@@ -1748,7 +2038,7 @@ namespace levoit
                 ESP_LOGI(TAG, ">>> Sending command %s", command_type_to_string(commandType));
                 char hex_buf[HEX_DUMP_SIZE];
                 ESP_LOGD(TAG, ">>> TX: %s", hex_dump_(hex_buf, message.data(), message.size()));
-                platform_->write(message.data(), message.size());
+                this->transmit_(message);
                 // update the message counter
                 if (messageUpCounter == 255)
                     messageUpCounter = 16;
@@ -1811,7 +2101,7 @@ namespace levoit
             if (message.size() > 0)
             {
                 ESP_LOGD(TAG, ">>> TX timer update: %" PRIu32 " sec remaining", remaining_secs);
-                platform_->write(message.data(), message.size());
+                this->transmit_(message);
                 if (messageUpCounter == 255)
                     messageUpCounter = 16;
                 else
@@ -1955,7 +2245,7 @@ namespace levoit
             // Superior MCU 1.0.9 rejects pv=01; see uart/status_acks.txt.
             uint8_t pv = 0x01;
             if (this->model_ == ModelType::VITAL100S || this->model_ == ModelType::VITAL200S || this->model_ == ModelType::SPROUT || this->model_ == ModelType::EVERESTAIR || this->model_ == ModelType::ELEVA300X || this->model_ == ModelType::SUPERIOR6000S ||
-                this->model_ == ModelType::VITALPETPRO)
+                this->model_ == ModelType::VITALPETPRO || this->model_ == ModelType::NEOCLASSIC650S)
             {
                 pv = 0x02;
                 ESP_LOGI("TAG", ">>> Sending VITAL ack for: 0x%02X 0x%02X", ptype0, ptype1);
@@ -1982,6 +2272,7 @@ namespace levoit
             // (devices/levoit-vital-pet-pro/uart/session1.txt 6.776 / 6.788)
             const bool echo_sequence = this->model_ == ModelType::CORE600S ||
                                        this->model_ == ModelType::VITAL100S ||
+                                       this->model_ == ModelType::NEOCLASSIC650S ||
                                        this->model_ == ModelType::VITALPETPRO;
             const uint8_t length_high = echo_sequence ? 0x00 : 0xFF;
             std::vector<uint8_t> message = {0xA5, 0x12, 0xFF, 0x04, length_high, 0x00, pv, ptype0, ptype1, 0x00};

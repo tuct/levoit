@@ -50,6 +50,9 @@ TYPE_MAP = {
     "quiet_start": NumberType.QUIET_START,
     "quiet_end": NumberType.QUIET_END,
     "auto_clean_after": NumberType.AUTO_CLEAN_AFTER,
+    # NeoClassic 650S only below: the night light button's two steps
+    "nightlight_low": NumberType.NIGHTLIGHT_LOW,
+    "nightlight_high": NumberType.NIGHTLIGHT_HIGH,
 }
 
 # (min_value, max_value, step, extra_props)
@@ -130,6 +133,16 @@ TYPE_RANGE = {
     "quiet_end": (0.0, 23.75, 0.25, {
         CONF_ICON: "mdi:weather-sunny",
         CONF_UNIT_OF_MEASUREMENT: "h",
+        CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
+    }),
+    "nightlight_low": (1.0, 100.0, 1.0, {
+        CONF_ICON: "mdi:lightbulb-on-30",
+        CONF_UNIT_OF_MEASUREMENT: "%",
+        CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
+    }),
+    "nightlight_high": (1.0, 100.0, 1.0, {
+        CONF_ICON: "mdi:lightbulb-on",
+        CONF_UNIT_OF_MEASUREMENT: "%",
         CONF_ENTITY_CATEGORY: ENTITY_CATEGORY_CONFIG,
     }),
     # Vital Pet Pro: Auto clean runs once this % of the filter is used
