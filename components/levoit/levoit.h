@@ -151,6 +151,7 @@ class Levoit : public Component, public uart::UARTDevice, public LevoitHost, pub
   // Saved counters: one preference object per key the core asks for
   ESPPreferenceObject pref_filter_seconds_;
   ESPPreferenceObject pref_used_cadr_;
+  ESPPreferenceObject pref_filter_use_;
   ESPPreferenceObject pref_total_runtime_;
   // Any other key the core saves (Vital Pet Pro auto clean settings)
   struct ExtraPref {
