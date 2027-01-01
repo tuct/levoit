@@ -316,6 +316,61 @@ static Bytes vital_status(std::initializer_list<uint8_t> tlvs) {
 
 // TLV 0x0A: on the Vital 200S and Eleva 300X an air quality percent (the
 // "Vital 200s" sheet, rows 76-143), no sensor error; other models unchanged.
+// Timers the MCU runs: minutes round up, and the end clears the number. Vital
+// 200S frames from devices/levoit-vital200s/uart/listener/timer_and_reset.txt.
+static void test_mcu_timer_end() {
+  {
+    Rig rig("VITAL200S");
+    // No timer (1737.7882): polling stops
+    rig.feed(hex("A5 12 3B 10 00 86 02 1A 50 00 01 04 00 00 00 00 02 04 00 00 00 00"), 1000);
+    CHECK(!rig.device.is_timer_active());
+    // Set from Home Assistant: the MCU pushes nothing, so the ESP asks again
+    rig.device.on_number_command(NumberType::TIMER, 1);
+    CHECK(rig.device.is_timer_active());
+    // 50 s left (1756.2303), 10 s left (1796.2521)
+    rig.feed(hex("A5 12 3D 10 00 16 02 1A 50 00 01 04 3C 00 00 00 02 04 32 00 00 00"), 11000);
+    CHECK(rig.device.is_timer_active());
+    CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 1);
+    rig.feed(hex("A5 12 41 10 00 3A 02 1A 50 00 01 04 3C 00 00 00 02 04 0A 00 00 00"), 51000);
+    CHECK(rig.device.is_timer_active());
+    CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 1);
+    // The end (1805.5220) still has the 60 s it was set to
+    rig.feed(hex("A5 22 26 10 00 4E 02 1B 50 00 01 04 3C 00 00 00 02 04 00 00 00 00"), 60000);
+    CHECK(!rig.device.is_timer_active());
+    float number = -1;
+    CHECK(rig.device.try_get_number_state(NumberType::TIMER, number) && number == 0);
+    CHECK(rig.host.numbers[NumberType::TIMER] == 0);
+    CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 0);
+    CHECK(rig.host.texts[TextSensorType::TIMER_DURATION_CURRENT] == "Off");
+  }
+  {
+    // The Eleva 300X sends the time left first (uart/saleae/timer.txt 50.7804)
+    Rig rig("ELEVA300X");
+    rig.feed(hex("A5 02 86 13 00 08 02 1B 50 00 02 04 0F 0E 00 00 01 04 10 0E 00 00 03 01 00"), 1000);
+    CHECK(rig.device.is_timer_active());
+    CHECK(rig.host.numbers[NumberType::TIMER] == 60);
+    CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 60);
+  }
+  {
+    // Core 600S: 30 min set, 1798 s, then 50 s left and the end; the first from
+    // devices/levoit-core600s/uart/core600s_dump.txt 52.943457
+    Rig rig("CORE600S");
+    rig.feed(hex("A5 12 15 0C 00 0C 01 65 A2 00 FE 06 00 00 08 07 00 00"), 1000);
+    CHECK(rig.host.numbers[NumberType::TIMER] == 30);
+    CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 30);
+    Bytes f = hex("A5 12 16 0C 00 00 01 65 A2 00 32 00 00 00 08 07 00 00");
+    levoit_finalize_message(f, f[2]);
+    rig.feed(f, 2000);
+    CHECK(rig.device.is_timer_active());
+    CHECK(rig.host.sensors[SensorType::TIMER_CURRENT] == 1);
+    f = hex("A5 12 17 0C 00 00 01 65 A2 00 00 00 00 00 08 07 00 00");
+    levoit_finalize_message(f, f[2]);
+    rig.feed(f, 3000);
+    CHECK(!rig.device.is_timer_active());
+    CHECK(rig.host.numbers[NumberType::TIMER] == 0);
+  }
+}
+
 static void test_vital_air_quality_percent() {
   for (const char *model : {"VITAL200S", "ELEVA300X"}) {
     Rig rig(model);
@@ -3444,6 +3499,7 @@ int main() {
   test_core200s_query_reply();
   test_vital_display_and_pm25();
   test_vital_air_quality_percent();
+  test_mcu_timer_end();
   test_filter_stock_calc();
   test_capabilities();
   test_set_filter_percent();

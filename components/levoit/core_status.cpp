@@ -27,30 +27,9 @@ namespace levoit
           ? (payload[4] | (payload[5] << 8) | (payload[6] << 16) | (payload[7] << 24))
           : remaining_sec;
 
-      uint16_t remaining_min = remaining_sec / 60;
-      uint16_t initial_min = initial_sec / 60;
+      ESP_LOGV(TAG_CORE, "Timer: remaining=%u sec, initial=%u sec", (unsigned)remaining_sec, (unsigned)initial_sec);
 
-      ESP_LOGV(TAG_CORE, "Timer: remaining=%u sec (%u min), initial=%u sec (%u min)", 
-               (unsigned)remaining_sec, remaining_min, (unsigned)initial_sec, initial_min);
-
-      self->publish_number(NumberType::TIMER, initial_min);
-      self->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(initial_min));
-      self->publish_sensor(SensorType::TIMER_CURRENT, remaining_min);
-      self->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(remaining_min));
-
-      if (remaining_min > 0)
-      {
-        self->start_timer();
-      }
-      else
-      {
-        if (self->is_timer_active())
-        {
-          self->stop_timer();
-          self->publish_number(NumberType::TIMER, 0);
-        }
-        self->set_timer_stop_pending(false);  // MCU confirmed timer off
-      }
+      self->apply_mcu_timer(remaining_sec, initial_sec);
     }
     void decode_core_status(LevoitDevice *self,
                             ModelType model,

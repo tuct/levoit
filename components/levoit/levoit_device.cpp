@@ -59,6 +59,29 @@ namespace levoit
                 host_->sensor_changed(type, value);
         }
 
+        void LevoitDevice::apply_mcu_timer(uint32_t remaining_sec, uint32_t initial_sec)
+        {
+            // The last report still has the time as set, with 0 s left: the
+            // timer is over, so the number goes to 0 too.
+            if (remaining_sec == 0)
+                initial_sec = 0;
+            const uint16_t remaining_min = static_cast<uint16_t>((remaining_sec + 59) / 60);
+            const uint16_t initial_min = static_cast<uint16_t>((initial_sec + 59) / 60);
+
+            this->publish_number(NumberType::TIMER, initial_min);
+            this->publish_text_sensor(TextSensorType::TIMER_DURATION_INITIAL, format_duration_minutes(initial_min));
+            this->publish_sensor(SensorType::TIMER_CURRENT, remaining_min);
+            this->publish_text_sensor(TextSensorType::TIMER_DURATION_CURRENT, format_duration_minutes(remaining_min));
+
+            if (remaining_sec > 0)
+            {
+                this->start_timer();
+                return;
+            }
+            this->stop_timer();
+            this->set_timer_stop_pending(false); // MCU confirmed timer off
+        }
+
         void LevoitDevice::publish_number(NumberType type, float value)
         {
             if (this->state_.set_number(type, value))
@@ -895,6 +918,14 @@ namespace levoit
                 } else {
                     // Other models: direct stop or set
                     this->sendCommand(value == 0 ? setTimerStop : setTimerMinutes);
+                    // The Vital 200S does not push a new timer. Ask for it every
+                    // 10 s, first after 10 s, as the stock ESP does
+                    // (timer_and_reset.txt 1746.1692-1756.2303).
+                    if (value > 0 && this->model_ == ModelType::VITAL200S)
+                    {
+                        this->start_timer();
+                        last_check_ = platform_->millis();
+                    }
                 }
                 break;
 

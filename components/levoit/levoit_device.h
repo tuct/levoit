@@ -173,6 +173,9 @@ class LevoitDevice {
   void publish_filter_stats_now();
   // EverestAir: push computed filter % to the MCU panel when it changes
   void push_filter_pct_if_changed(float filter_left);
+  // The timer as the MCU reports it. Minutes are rounded up: with 50 s left the
+  // timer still runs (devices/levoit-vital200s/uart/listener/timer_and_reset.txt).
+  void apply_mcu_timer(uint32_t remaining_sec, uint32_t initial_sec);
   void start_timer(){this->timer_active_ = true; this->timer_stop_pending_ = false;};
   void stop_timer(){this->timer_active_ = false;};
   bool is_timer_active() const { return this->timer_active_; };
