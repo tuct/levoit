@@ -55,44 +55,47 @@ second RX.
 
 Over Wi-Fi, with the 5V of the device as the supply:
 
-1. Connect the listener to the computer with the USB cable. Do not connect
-   it to the device yet.
-2. Flash the listener:
+1. Flash the listener. For the first flash, use the USB cable, and do not
+   connect the listener to the device at the same time:
    ```
    esphome run tools/uart-listener/uart-listener.yaml
    ```
-3. Disconnect the USB cable.
-4. Connect the listener to the device, as the table in [Wiring](#wiring) shows.
-5. Remove the bridge between EN and GND, if there is one.
-6. Connect the power of the device.
-7. Start the recorder:
+   A XIAO that runs a device config already can get the listener over
+   Wi-Fi. Set `name:` in `uart-listener.yaml` to the name of that device
+   config, and use the same `secrets.yaml`.
+2. Connect the listener to the device, as the table in [Wiring](#wiring)
+   shows.
+3. Remove the bridge between EN and GND, if there is one.
+4. Connect the power of the device.
+5. Start the recorder:
    ```
    python tools/uart-listener/record.py --esphome tools/uart-listener/uart-listener.yaml --title "Vital 200S cold_boot" cold_boot.txt
    ```
-8. Do the action on the device.
-9. Press Ctrl+C to stop the recorder.
+6. Do the action on the device.
+7. Press Ctrl+C to stop the recorder.
 
 If the recorder cannot find the listener by name, add
-`--device <IP address>`. After the first flash, you can flash the listener
-over Wi-Fi.
+`--device <IP address>`.
 
 Over USB, with USB as the only supply: connect only the two lines and GND.
-In step 7, use `--port COM5` (or `/dev/ttyACM0` on Linux) instead of
+In step 5, use `--port COM5` (or `/dev/ttyACM0` on Linux) instead of
 `--esphome ...`.
 
-The recorder gets only the lines after it connects. If the listener made
-lines before that, the header of the capture file gives their number.
+### History
 
-To record a cold boot of the device, the listener must run before the device
-gets power:
+The listener keeps the last 64 kB of lines (`history_size`), which is
+approximately one to two minutes of traffic. When a log client connects,
+the listener sends the history first, then the new lines. Thus the recorder
+gets the lines from the start, also when it connects some seconds after the
+power on. The recorder drops the lines that it has already. If the history
+no longer holds the first lines, the header of the capture file says so.
 
-1. Disconnect the 5V wire of the listener from the device.
-2. Connect the listener to the computer with the USB cable.
-3. Start the recorder with `--port`.
-4. Connect the power of the device.
-
-With the 5V of the device as the supply, the listener starts at the same
-time as the MCU, and it does not receive the first frames.
+Times in the capture file are seconds since the listener started. With the
+5V of the device as the supply, the listener starts with the device, so the
+times are approximately the seconds since the power on. The header gives the
+time at which the listener starts to receive. The listener does not receive
+the frames before that time. To record these frames too, supply the listener
+from USB and connect the power of the device after the recorder starts.
 
 The recorder writes two files:
 
@@ -108,7 +111,8 @@ problems:
 - `partial`: a frame stopped before its end.
 - `not a frame`: bytes outside a frame, for example the boot log of the
   module.
-- `lost`: lines that the listener could not send to the computer in time.
+- `lost`: lines that the listener could not send to the computer in time,
+  or that left the history before the recorder got them.
 
 The recorder writes a note after the bytes of each line with a problem. Only
 frames without a note show the real traffic.
@@ -133,10 +137,12 @@ The listener then splits the bytes into frames: `A5`, type, sequence, length
 Each frame is one log line:
 
 ```
-[I][uart_listener:158]: 42 12345678 M F A5 22 40 07 00 91 02 05 55 00 03 01 00
+[I][uart_listener:230]: 3F2A 42 12345678 M F A5 22 40 07 00 91 02 05 55 00 03 01 00
 ```
 
-The fields are the line number, the start time in µs, the line (`M` = MCU TX,
-`E` = ESP TX), the kind (`F` frame, `P` partial, `R` not a frame) and the
-bytes. The line number increases by one for each line, so a gap shows a lost
-line.
+The fields are the boot id, the line number, the time in µs since the
+listener started, the line (`M` = MCU TX, `E` = ESP TX), the kind (`F` frame,
+`P` partial, `R` not a frame, `S` start) and the bytes. The boot id changes
+at each start of the listener. The line number increases by one for each
+line, so a gap shows a lost line. The `S` line is line 0: the time at which
+the two UARTs receive.

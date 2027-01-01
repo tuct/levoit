@@ -3,8 +3,14 @@
 #include <cinttypes>
 #include <cstring>
 
+#include "esphome/core/defines.h"
 #include "esphome/core/log.h"
 
+#ifdef USE_API
+#include "esphome/components/api/api_server.h"
+#endif
+
+#include <esp_random.h>
 #include <esp_timer.h>
 #include <soc/soc_caps.h>
 
@@ -29,9 +35,15 @@ static const int LINE_QUEUE = 24;
 // FULL_THRESHOLD bytes. The byte times are counted back from the event.
 static const uint8_t RX_TIMEOUT_BYTES = 2;
 static const int FULL_THRESHOLD = 100;
+// Lines logged in one loop() while the history is replayed, so the API and the
+// logger keep up.
+static const int REPLAY_LINES_PER_LOOP = 4;
+// Bytes a history line costs besides its data (the record and the deque).
+static const size_t RECORD_OVERHEAD = sizeof(int64_t) * 4;
 
 void UartListener::setup()
 {
+    boot_id_ = (uint16_t) (esp_random() & 0xFFFF);
     lines_ = xQueueCreate(LINE_QUEUE, sizeof(Line));
     if (lines_ == nullptr)
     {
@@ -70,7 +82,13 @@ void UartListener::setup()
             mark_failed();
             return;
         }
-        if (xTaskCreate(task_, i == 0 ? "listen_mcu" : "listen_esp", 4096, &ch, 12, nullptr) != pdPASS)
+    }
+    // The first line of each start: the time at which both UARTs receive.
+    // Stored before the receive tasks start, so it is line 0.
+    keep_(Record{next_no_.fetch_add(1), esp_timer_get_time(), 'M', 'S', {}});
+    for (int i = 0; i < 2; i++)
+    {
+        if (xTaskCreate(task_, i == 0 ? "listen_mcu" : "listen_esp", 4096, &ch_[i], 12, nullptr) != pdPASS)
         {
             ESP_LOGE(TAG, "No memory for the receive task");
             mark_failed();
@@ -158,24 +176,68 @@ void UartListener::put_(Channel &ch, char kind, int64_t t_us, const uint8_t *dat
         dropped_.fetch_add(1);
 }
 
+void UartListener::keep_(Record &&r)
+{
+    history_bytes_ += r.data.size() + RECORD_OVERHEAD;
+    history_.push_back(std::move(r));
+    while (history_bytes_ > history_size_ && history_.size() > 1)
+    {
+        history_bytes_ -= history_.front().data.size() + RECORD_OVERHEAD;
+        history_.pop_front();
+        if (cursor_ > 0)
+            cursor_--;  // a line that was not logged yet is lost: the line numbers show it
+    }
+}
+
+void UartListener::log_(const Record &r)
+{
+    static const char H[] = "0123456789ABCDEF";
+    char *p = hex_;
+    for (size_t i = 0; i < r.data.size(); i++)
+    {
+        if (i > 0)
+            *p++ = ' ';
+        *p++ = H[r.data[i] >> 4];
+        *p++ = H[r.data[i] & 0x0F];
+    }
+    *p = '\0';
+    ESP_LOGI(TAG, "%04X %" PRIu32 " %" PRId64 " %c %c %s", boot_id_, r.no, r.t_us, r.dir, r.kind, hex_);
+}
+
+uint8_t UartListener::log_subscribers_() const
+{
+    uint8_t n = 0;
+#ifdef USE_API
+    if (api::global_api_server != nullptr)
+    {
+        for (auto &client : api::global_api_server->active_clients())
+            if (client->get_log_subscription_level() >= ESPHOME_LOG_LEVEL_INFO)
+                n++;
+    }
+#endif
+    return n;
+}
+
 void UartListener::loop()
 {
     if (!ok_)
         return;
     while (xQueueReceive(lines_, &out_, 0) == pdTRUE)
+        keep_(Record{out_.no, out_.t_us, out_.dir, out_.kind, std::vector<uint8_t>(out_.data, out_.data + out_.len)});
+
+    // A new log client gets the history from its oldest line.
+    const uint8_t subscribers = log_subscribers_();
+    if (subscribers > subscribers_)
     {
-        char *p = hex_;
-        for (size_t i = 0; i < out_.len; i++)
-        {
-            static const char H[] = "0123456789ABCDEF";
-            if (i > 0)
-                *p++ = ' ';
-            *p++ = H[out_.data[i] >> 4];
-            *p++ = H[out_.data[i] & 0x0F];
-        }
-        *p = '\0';
-        ESP_LOGI(TAG, "%" PRIu32 " %" PRId64 " %c %c %s", out_.no, out_.t_us, out_.dir, out_.kind, hex_);
+        ESP_LOGI(TAG, "Log client connected: replay of %u history lines", (unsigned) history_.size());
+        cursor_ = 0;
     }
+    subscribers_ = subscribers;
+
+    const bool replay = history_.size() - cursor_ > (size_t) REPLAY_LINES_PER_LOOP;
+    for (int i = 0; cursor_ < history_.size() && (!replay || i < REPLAY_LINES_PER_LOOP); i++)
+        log_(history_[cursor_++]);
+
     const uint32_t dropped = dropped_.load();
     if (dropped != reported_dropped_)
     {
@@ -199,6 +261,7 @@ void UartListener::dump_config()
     ESP_LOGCONFIG(TAG, "  MCU TX: GPIO%d on UART%d", pins_[0], (int) PORTS[0]);
     ESP_LOGCONFIG(TAG, "  ESP TX: GPIO%d on UART%d", pins_[1], (int) PORTS[1]);
     ESP_LOGCONFIG(TAG, "  Baud rate: %" PRIu32 ", frame gap: %" PRIu32 " us", baud_, gap_us_);
+    ESP_LOGCONFIG(TAG, "  History: %" PRIu32 " bytes, boot id %04X", history_size_, boot_id_);
 }
 
 }  // namespace uart_listener

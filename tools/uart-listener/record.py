@@ -11,8 +11,10 @@ From a log that is already saved (for example `esphome logs ... > x.log`):
     python tools/uart-listener/record.py --log x.log cold_boot.txt
 
 The capture file has the format of the decoded Logic 2 captures: a header,
-then one frame on each line, time (s), direction, raw bytes. Times start at
-the first line. A line that is not a valid frame has a note after the bytes.
+then one frame on each line, time (s), direction, raw bytes. Times are
+seconds since the listener started. A line that is not a valid frame has a
+note after the bytes. The listener sends its history again to each new log
+client; the lines the recorder already has are dropped.
 When recording live, the raw log is also written to <capture>.log, so the
 capture can be made again with --log.
 """
@@ -23,7 +25,7 @@ import subprocess
 import sys
 
 LINE = re.compile(
-    r"\[uart_listener(?::\d+)?\]:\s+(\d+) (-?\d+) ([ME]) ([FPR]) ([0-9A-F]{2}(?: [0-9A-F]{2})*)"
+    r"\[uart_listener(?::\d+)?\]:\s+([0-9A-F]{4}) (\d+) (-?\d+) ([ME]) ([FPRS]) ?([0-9A-F]{2}(?: [0-9A-F]{2})*)?"
 )
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 WARN = re.compile(r"\[uart_listener(?::\d+)?\]:\s+(Line queue full.*|.*receive errors)")
@@ -40,7 +42,7 @@ class Capture:
     def __init__(self):
         self.rows = []
         self.notes = []
-        self.t0 = None
+        self.boot = None
         self.last_no = None
         self.counts = {"frames": 0, "bad": 0, "partial": 0, "raw": 0, "lost": 0}
 
@@ -52,20 +54,24 @@ class Capture:
             if w:
                 self.notes.append(w.group(1))
             return None
-        no, t_us, d, kind, hexs = int(m[1]), int(m[2]), m[3], m[4], m[5]
+        boot, no, t_us, d, kind, hexs = m[1], int(m[2]), int(m[3]), m[4], m[5], m[6] or ""
+        if boot != self.boot:
+            if self.boot is not None:
+                self.notes.append(f"the listener started again before line {len(self.rows) + 1}; "
+                                  "times start at 0 again")
+            self.boot, self.last_no = boot, None
+        elif no <= self.last_no:
+            return None  # the history again, for a new log client: already recorded
         if self.last_no is None and no > 0:
-            self.notes.append(f"the first recorded line is listener line {no}: "
-                              f"{no} earlier lines came before the recorder connected")
-        if self.last_no is not None and no != self.last_no + 1:
-            if no <= self.last_no:
-                self.notes.append(f"listener restarted at line {len(self.rows) + 1}")
-                self.t0 = None
-            else:
-                self.counts["lost"] += no - self.last_no - 1
+            self.notes.append(f"the first recorded line is listener line {no}: the {no} lines "
+                              "before it are no longer in the history of the listener")
+        if self.last_no is not None and no > self.last_no + 1:
+            self.counts["lost"] += no - self.last_no - 1
         self.last_no = no
-        if self.t0 is None:
-            self.t0 = t_us - (self.rows[-1][0] * 1e6 if self.rows else 0)
-        t = (t_us - self.t0) / 1e6
+        t = t_us / 1e6
+        if kind == "S":
+            self.notes.append(f"the listener receives from {t:.4f} s after it started")
+            return None
         b = bytes.fromhex(hexs)
         note = ""
         if kind == "F":
@@ -92,7 +98,7 @@ class Capture:
         hdr = [
             f"# {title}, decoded frames",
             "# Source: tools/uart-listener (ESP32, RX only), MCU TX = MCU->ESP, ESP TX = ESP->MCU, 115200 8N1.",
-            "# One frame per line: time (s), direction, raw bytes. " + ", ".join([summary] + extra) + ".",
+            "# One frame per line: time (s since the listener started), direction, raw bytes. " + ", ".join([summary] + extra) + ".",
         ] + [f"# Note: {n}" for n in self.notes]
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(hdr) + "\n")

@@ -11,6 +11,7 @@ UartListener = uart_listener_ns.class_("UartListener", cg.Component)
 CONF_MCU_TX_PIN = "mcu_tx_pin"
 CONF_ESP_TX_PIN = "esp_tx_pin"
 CONF_FRAME_GAP = "frame_gap"
+CONF_HISTORY_SIZE = "history_size"
 
 
 def _different_pins(config):
@@ -31,6 +32,10 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(
                 CONF_FRAME_GAP, default="5ms"
             ): cv.positive_time_period_microseconds,
+            # Lines kept for a log client that connects later (0 = none).
+            cv.Optional(CONF_HISTORY_SIZE, default="64kB"): cv.All(
+                cv.validate_bytes, cv.int_range(min=0, max=196608)
+            ),
         }
     ).extend(cv.COMPONENT_SCHEMA),
     _different_pins,
@@ -44,3 +49,4 @@ async def to_code(config):
     cg.add(var.set_pins(config[CONF_MCU_TX_PIN], config[CONF_ESP_TX_PIN]))
     cg.add(var.set_baud_rate(config[CONF_BAUD_RATE]))
     cg.add(var.set_frame_gap_us(config[CONF_FRAME_GAP].total_microseconds))
+    cg.add(var.set_history_size(config[CONF_HISTORY_SIZE]))
