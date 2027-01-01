@@ -2494,8 +2494,12 @@ namespace levoit
             // (devices/levoit-vital-pet-pro/uart/session1.txt 6.776 / 6.788).
             // Eleva 300X: the same, 04 00 and the MCU's sequence in all 349
             // stock ACKs of devices/levoit-eleva-300x/uart/saleae/filter_reset.txt.
+            // Vital 200S: the same, 04 00 and the MCU's sequence in all 37 stock
+            // ACKs of devices/levoit-vital200s/uart/listener/boot.txt (90.2615 for
+            // 02 00 55, 141.8056 for 02 42 51).
             const bool echo_sequence = this->model_ == ModelType::CORE600S ||
                                        this->model_ == ModelType::VITAL100S ||
+                                       this->model_ == ModelType::VITAL200S ||
                                        this->model_ == ModelType::VITALPETPRO ||
                                        this->model_ == ModelType::ELEVA300X ||
                                        this->model_ == ModelType::NEOCLASSIC650S;
