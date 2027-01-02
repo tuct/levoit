@@ -3,13 +3,15 @@
 # its start time, over Wi-Fi and USB; record.py writes the log to a capture
 # file. Refer to README.md.
 #
-# The pins are the default wiring of the ESP32-C3 configs (for example
-# devices/levoit-vital200s/levoit-vital200s-c3.yaml): a XIAO ESP32-C3 that
-# is already wired for the device listens without new wires.
+# Set the baud rate and the pins for your device. The pins are those of the
+# ESP32-C3 config of the device: a XIAO ESP32-C3 that is already wired for the
+# device listens without new wires. RX is GPIO5 in all of them. TX is GPIO6 or
+# GPIO4 (refer to README.md).
 
 substitutions:
   mcu_tx_pin: GPIO5  # XIAO D3, the RX pin of the device configs (MCU TX, MCU->ESP)
-  esp_tx_pin: GPIO6  # XIAO D4, the TX pin of the device configs (MCU RX, ESP->MCU)
+  esp_tx_pin: GPIO6  # XIAO D4, the TX pin of the device configs (MCU RX, ESP->MCU); some use GPIO4 (D2)
+  baud_rate: "115200"  # 9600 for the Classic 300S, LV600S and OasisMist 450S
 
 esphome:
   name: uart-listener
@@ -49,3 +51,4 @@ wifi:
 uart_listener:
   mcu_tx_pin: ${mcu_tx_pin}
   esp_tx_pin: ${esp_tx_pin}
+  baud_rate: ${baud_rate}

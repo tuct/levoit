@@ -15,6 +15,30 @@ is more accurate, but the listener can record for hours.
 The output has the same format as the decoded Logic 2 captures in
 [`devices/levoit-eleva-300x/uart/saleae/`](../../devices/levoit-eleva-300x/uart/saleae/).
 
+## Devices
+
+The listener is for all Levoit devices, not only for the Vital models. Set
+`baud_rate` in `uart-listener.yaml` for your device:
+
+| Device | `baud_rate` |
+|---|---|
+| Levoit Classic 300S, LV600S, OasisMist 450S | `9600` |
+| All other devices in this repo, Philips also | `115200` |
+
+All known devices use 8 data bits, no parity and 1 stop bit (8N1). The listener
+has no other setting.
+
+- **Levoit devices:** all models use the same frame (`A5`, type, sequence,
+  length, checksum, payload). Only the payload is different: some models send
+  TLV data, other models send bytes at fixed positions. The listener does not
+  decode the payload, so it records both.
+- **Philips and other devices:** their frames do not start with `A5`. The
+  listener records the bytes as `not a frame`. It starts a new line after a
+  pause of 5 ms, and at each `A5` byte. It does not check the checksum.
+
+For a new device, start with `115200`. If the capture has almost only
+`not a frame` lines and the log shows receive errors, use `9600`.
+
 ## What you need
 
 - A spare ESP32 board. The configuration is for the Seeed XIAO ESP32-C3, on
@@ -33,11 +57,19 @@ The output has the same format as the decoded Logic 2 captures in
 | GPIO6 (XIAO D4) | The ESP TX line (ESP->MCU), which is the MCU RX line |
 | GND | GND of the device |
 
-These are the RX and TX pins of the ESP32-C3 device configs (for example
+These are the RX and TX pins of the ESP32-C3 config of the Vital 100S, Vital
+200S, Everest Air and OasisMist 450S (for example
 [`levoit-vital200s-c3.yaml`](../../devices/levoit-vital200s/levoit-vital200s-c3.yaml)).
+The ESP32-C3 configs of the other Levoit models have TX on GPIO4 (XIAO D2). For
+these models, set `esp_tx_pin: GPIO4`.
+
 A XIAO ESP32-C3 that is wired as in the section "Add your own ESP32" of the
 device README is already connected. The listener uses its TX wire as a
 second RX.
+
+> **CAUTION:** Measure the voltage of the two lines before you connect them. An
+> ESP32 accepts 3.3 V only. If the device README shows a voltage divider, use it
+> for the listener too.
 
 > **WARNING:** Do not bridge EN and GND on the debug header. The bridge holds
 > the stock module in reset. The stock module must control the device while
@@ -80,6 +112,42 @@ If the recorder cannot find the listener by name, add
 Over USB, with USB as the only supply: connect only the two lines and GND.
 In step 5, use `--port COM5` (or `/dev/ttyACM0` on Linux) instead of
 `--esphome ...`.
+
+### Capture first, flash the ESP later
+
+You can use one spare ESP32 for the two jobs. First it records the stock
+module. Later, the same ESP32 controls the device with the firmware of this
+repo. The wires stay as they are.
+
+This is useful for a device that the component does not support yet. Record the
+captures, share them in an issue, and continue to use the device with the stock
+module and its app. Flash the ESP32 when a config for your model is available.
+
+Before you change to the device config, make sure that you have all the
+captures that you need. The list of useful captures is in
+[Capturing UART](../../docs/capturing-uart.md#capturing-a-uart-dump). After the
+change, the stock module is off, so you cannot record it.
+
+1. Make sure that the two pins in the device config are the pins that you
+   wired.
+2. Disconnect the power of the device.
+3. Hold the stock module in reset: bridge EN and GND, as the section "Add your
+   own ESP32" of the device README shows.
+4. Connect the power of the device. The listener starts, and the stock module
+   stays off.
+5. Flash the device config over Wi-Fi. Use the same `secrets.yaml` as for the
+   listener, and the IP address of the listener:
+   ```
+   esphome run devices/<model>/<config>.yaml --device <IP address>
+   ```
+6. Look at the log. The status of the MCU must come in.
+
+> **WARNING:** Do not flash the device config before you do step 3. The device
+> config has a TX pin. If the stock module is not in reset, the two modules
+> transmit on the same line.
+
+To record the stock module again, flash the listener over Wi-Fi first. Then
+disconnect the power and remove the bridge between EN and GND.
 
 ### Record helpers
 
@@ -159,7 +227,8 @@ frames without a note show the real traffic.
 ## Other boards
 
 Change `board:` and the two pins in `uart-listener.yaml`. Use two pins that
-are not strapping pins. On an ESP32-C3, keep `hardware_uart: USB_SERIAL_JTAG`:
+are not strapping pins. To use the board for the device later, use the pins of
+its device config. On an ESP32-C3, keep `hardware_uart: USB_SERIAL_JTAG`:
 the ESP32-C3 has two UARTs, and the listener uses both. An ESP32 or ESP32-S3
 has three UARTs, and the listener uses UART1 and UART2.
 
@@ -168,7 +237,8 @@ has three UARTs, and the listener uses UART1 and UART2.
 Each line has a UART in RX mode only, with no TX pin. The UART driver sends
 an event when the FIFO holds 100 bytes, or after the line is idle for
 2 byte times. The listener counts back from the time of the event, at
-87 µs for each byte at 115200 baud, to get the start time of each byte.
+87 µs for each byte at 115200 baud (1,042 µs at 9600 baud), to get the start
+time of each byte.
 The listener then splits the bytes into frames: `A5`, type, sequence, length
 (2 bytes), checksum, then the payload. A pause of more than 5 ms
 (`frame_gap`) ends an incomplete frame.
