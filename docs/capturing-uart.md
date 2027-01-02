@@ -8,7 +8,8 @@ the starting point to support a new model or firmware revision.
 
 ### Capturing a UART Dump
 
-The ESP32 and MCU communicate over UART at **115200 baud, 8N1**. Refer to [Levoit UART Protocol Details](../LEVOIT_UART.md) for a full description of the packet format. To capture traffic:
+The ESP32 and MCU communicate over UART at **115200 baud, 8N1**. The Levoit
+Classic 300S, LV600S and OasisMist 450S use **9600 baud, 8N1**. Refer to [Levoit UART Protocol Details](../LEVOIT_UART.md) for a full description of the packet format. To capture traffic:
 
 > Refer to the individual device README for the teardown steps, PCB photos, and the exact solder points for your model.
 
@@ -17,7 +18,7 @@ The ESP32 and MCU communicate over UART at **115200 baud, 8N1**. Refer to [Levoi
    > **Note:** You use the debug pin header RX/TX pins to flash the ESP32. They are **not** the UART line between the ESP32 and the MCU. Connect to the dedicated ESP↔MCU communication pads (test points or vias near the ESP32), not to the header.
 3. Connect a logic analyzer to both the **ESP TX** and **MCU TX** lines, with a shared GND.
 4. In **Saleae Logic 2**, add an **Async Serial** analyzer on each channel:
-   - Baud rate: `115200`
+   - Baud rate: `115200` (`9600` for the Classic 300S, LV600S and OasisMist 450S)
    - Bits per frame: `8`
    - Stop bits: `1`
    - No parity
@@ -51,6 +52,11 @@ A spare ESP32 can record the two lines instead of a logic analyzer. The
 module keeps control of the device. It gives each frame its start time, and
 it writes the same text format as the decoded Logic 2 captures. Use it for
 long recordings, or if you do not have a logic analyzer.
+
+The listener is for all Levoit devices, at 115200 and 9600 baud. It also records
+the bytes of other devices. You can start with the capture and flash the same
+ESP32 with the device config later. Refer to
+[Capture first, flash the ESP later](../tools/uart-listener/README.md#capture-first-flash-the-esp-later).
 
 ### Decoding with the Logic 2 HLA
 

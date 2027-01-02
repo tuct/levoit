@@ -92,6 +92,9 @@ on them in both directions as you operate the device.
 For the full method, including baud rate, the Logic 2 setup and the frame
 decoder, refer to **[Capturing and decoding a UART dump](./capturing-uart.md)**.
 
+No logic analyzer? The ESP32 that you add in step 5 can record the dumps first.
+Refer to [Capture first, flash the ESP later](../tools/uart-listener/README.md#capture-first-flash-the-esp-later).
+
 Where possible, capture one action in each dump. Give each dump a label. A file
 named `filter_reset.txt` that contains exactly one filter reset is worth far
 more than a long recording of everything. Contributors decoded the Philips 900
